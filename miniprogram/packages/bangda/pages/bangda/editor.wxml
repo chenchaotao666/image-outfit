@@ -1,8 +1,51 @@
 <view wx:if="{{view === 'editor' || view === 'publish'}}" class="bd-editor">
- <view wx:if="{{view === 'editor'}}" class="bd-editor-top"><button class="bd-pill-black" bindtap="showTemplates">搭配模板</button><button wx:if="{{requestId && canvasItems.length}}" class="bd-advice-button" bindtap="showAdvice" aria-label="搭配建议">⌣</button><view></view><button wx:if="{{requestId}}" class="bd-pill" bindtap="editorRequest">用户需求</button><button wx:if="{{requestId}}" class="bd-pill" bindtap="imageProfile">用户形象</button><button wx:else class="bd-pill" bindtap="showAdvice">更多 ⋮</button></view>
- <view class="bd-canvas-wrap"><view class="bd-canvas bd-collage"><view wx:if="{{showTemplate && view === 'editor'}}" class="bd-template-overlay"><view wx:for="{{templateSlots}}" wx:key="index" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.size}}%;height:{{item.size}}%"><image src="{{asset}}shirt-orange.png" /></view></view><view wx:for="{{canvasItems}}" wx:key="id" class="bd-canvas-piece {{activeItem === item.id && view === 'editor' ? 'bd-piece-active' : ''}}" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.size}}%;height:{{item.size}}%;z-index:{{item.z}}" data-id="{{item.id}}" bindtap="selectCanvas" bindtouchstart="dragStart" catchtouchmove="dragMove" bindtouchend="dragEnd"><image src="{{item.editorImage || item.image}}" mode="aspectFit" /><button wx:if="{{activeItem === item.id && view === 'editor'}}" data-id="{{item.id}}" catchtap="removeCanvas" class="bd-piece-remove" aria-label="移除单品">×</button><view wx:if="{{activeItem === item.id && view === 'editor'}}" class="bd-piece-resize" data-id="{{item.id}}" catchtouchstart="resizeStart" catchtouchmove="resizeMove" catchtouchend="resizeEnd">⌑</view></view></view>
- <view wx:if="{{view === 'editor'}}" class="bd-editor-tools"><button wx:for="{{['down','up','zoom','minus']}}" wx:key="*this" data-action="{{item}}" bindtap="transform"><image src="{{asset}}{{item}}-orange.png" /><text>{{['置底','置顶','放大','缩小'][index]}}</text></button></view></view>
- <view wx:if="{{view === 'editor'}}" class="bd-editor-strip"><view class="bd-piece-list"><view wx:for="{{selected}}" wx:key="id" data-id="{{item.id}}" bindtap="selectCanvas"><image src="{{item.image}}" mode="aspectFit" /><button wx:if="{{canvasItems.length}}" class="bd-small-remove" data-id="{{item.id}}" catchtap="removeCanvas" aria-label="取消选择">×</button></view></view><button class="bd-editor-support" bindtap="support"><image src="{{asset}}support.jpg" /></button></view>
- <view wx:if="{{view === 'publish'}}" class="bd-publish-form"><view class="bd-price">¥{{total}}</view><view class="bd-heading">搭配名称</view><textarea value="{{outfitTitle}}" data-key="outfitTitle" data-field="outfitTitle" bindinput="textInput" placeholder="我的搭配" maxlength="20"></textarea><view class="bd-heading">搭配说明</view><textarea value="{{note}}" data-key="note" data-field="note" bindinput="textInput" placeholder="我的搭配" maxlength="500"></textarea></view>
- <view class="bd-footer"><button wx:if="{{view === 'editor'}}" class="bd-icon-button" bindtap="selectProducts"><image src="{{asset}}shirt-dark.png" /><text>单品库</text></button><button wx:if="{{view === 'editor'}}" class="bd-icon-button" data-favorite="1" bindtap="selectProducts"><image src="{{asset}}heart-dark.png" /><text>收藏夹</text></button><button wx:if="{{view === 'editor'}}" class="bd-black" bindtap="nextOutfit">下一步</button><button wx:else class="bd-black bd-full" bindtap="publish">提交</button></view>
+ <view wx:if="{{view === 'editor'}}" class="bd-editor-top"><button class="bd-pill-black" bindtap="showTemplates">搭配模板</button><button wx:if="{{layout !== null}}" class="bd-template-toggle" bindtap="toggleTemplate" aria-label="{{showTemplate ? '隐藏模板轮廓' : '显示模板轮廓'}}"><view class="bd-template-eye {{showTemplate ? 'bd-template-eye-close' : ''}}"></view></button><button wx:if="{{requestId && canvasItems.length}}" class="bd-advice-button" bindtap="showAdvice" aria-label="搭配建议">⌣</button><view></view><button class="bd-try-on" bindtap="openFitting" aria-label="{{tryOnId ? '模特试穿，已附试穿图' : '模特试穿'}}">{{tryOnId ? '模特试穿 ✓' : '模特试穿'}}</button><button wx:if="{{requestId}}" class="bd-pill" bindtap="editorRequest">用户需求</button><button wx:if="{{requestId}}" class="bd-pill" bindtap="imageProfile">用户形象</button></view>
+ <block wx:if="{{view === 'publish' && tryOnId}}"><include src="../../../../shared/look-view-switch.wxml" /></block>
+ <view class="bd-canvas-wrap" hidden="{{view === 'publish' && tryOnId && showLookFitting}}"><view class="bd-canvas bd-collage"><image wx:if="{{showTemplate && view === 'editor'}}" class="bd-template-guide" src="{{asset}}template-{{layout}}.svg" mode="aspectFit" aria-hidden="true" />
+   <view wx:for="{{canvasItems}}" wx:key="id" class="bd-canvas-piece" id="canvas-piece-{{index}}"
+     data-active="{{activeItem === item.id}}" pose="{{item.x + ',' + item.y + ',' + item.size + ',' + (item.heightRatio || 1)}}"
+     change:pose="{{canvasGesture.syncPose}}" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.size}}%;height:{{item.size * (item.heightRatio || 1)}}%">
+     <view class="bd-piece-layer" style="z-index:{{item.z}}">
+       <image src="{{item.editorImage || item.image}}" mode="aspectFit" data-id="{{item.id}}" data-src="{{item.editorImage || item.image}}" bindload="garmentLoaded" />
+       <view wx:if="{{view === 'editor'}}" class="bd-canvas-frame"
+         style="{{canvasGesture.frameStyle(garmentMetrics[item.id], item.heightRatio)}}" data-id="{{item.id}}" data-index="{{index}}"
+         bindtouchstart="{{canvasGesture.start}}" catchtouchmove="{{canvasGesture.move}}" bindtouchend="{{canvasGesture.end}}" bindtouchcancel="{{canvasGesture.end}}" />
+     </view>
+     <view wx:if="{{view === 'editor' && activeItem === item.id}}" class="bd-selection-controls"
+       style="{{canvasGesture.frameStyle(garmentMetrics[item.id], item.heightRatio)}}">
+         <button data-id="{{item.id}}" catchtap="removeCanvas" class="bd-piece-remove" aria-label="从画布移除"><image src="{{asset}}close-white.png" mode="aspectFit" /></button>
+         <view class="bd-piece-resize" data-id="{{item.id}}" data-index="{{index}}" data-resize="{{true}}" data-frame="{{canvasGesture.frame(garmentMetrics[item.id], item.heightRatio)}}"
+           catchtouchstart="{{canvasGesture.start}}" catchtouchmove="{{canvasGesture.move}}" catchtouchend="{{canvasGesture.end}}" catchtouchcancel="{{canvasGesture.end}}" aria-label="拖动缩放单品"><image src="{{asset}}resize-white.svg" mode="aspectFit" /></view>
+     </view>
+   </view></view>
+ <view wx:if="{{view === 'editor'}}" class="bd-editor-tools">
+   <button wx:for="{{['down','up','zoom','minus']}}" wx:key="*this" data-action="{{item}}" bindtap="transform">
+     <image src="{{asset}}{{item}}{{index < 2 ? '-orange.png' : '-orange.svg'}}" mode="aspectFit" aria-hidden="true" />
+     <text>{{['置底','置顶','放大','缩小'][index]}}</text>
+   </button>
+ </view></view>
+ <view wx:if="{{view === 'editor'}}" class="bd-editor-strip"><view class="bd-piece-list"><view wx:for="{{selected}}" wx:key="id" data-id="{{item.id}}" bindtap="selectCanvas"><image src="{{item.image}}" mode="aspectFit" /><button class="bd-small-remove" data-id="{{item.id}}" catchtap="removeSelected" aria-label="从已选单品移除"><image src="{{asset}}close-white.png" mode="aspectFit" /></button></view></view><button class="bd-editor-support" bindtap="support" aria-label="联系客服"><image src="{{asset}}support.jpg" mode="aspectFill" /></button></view>
+ <view wx:if="{{view === 'publish' && tryOnId}}" class="bd-preview-fitting" hidden="{{!showLookFitting}}">
+   <try-on-image fitting-id="{{tryOnId}}" framed="{{true}}" style="display:block;height:100%" />
+ </view>
+ <view wx:if="{{view === 'publish'}}" class="bd-publish-form"><view class="bd-price">¥{{total}}</view><view class="bd-heading">搭配名称</view><textarea value="{{outfitTitle}}" data-key="outfitTitle" data-field="outfitTitle" bindinput="textInput" placeholder="我的搭配" maxlength="20"></textarea><view class="bd-heading">搭配说明</view><textarea value="{{note}}" data-key="note" data-field="note" bindinput="textInput" placeholder="我的搭配" maxlength="500"></textarea>
+   <view class="bd-heading">推荐该搭配适宜着装场合</view>
+   <view class="bd-outfit-occasions">
+     <button wx:for="{{occasions}}" wx:key="*this" data-occasion="{{item}}" bindtap="chooseOutfitOccasion" aria-label="{{item}}" aria-pressed="{{outfitOccasion === item}}">
+       <image src="{{asset}}occasion-{{index}}.jpg" mode="widthFix" />
+       <text wx:if="{{outfitOccasion === item}}" class="bd-occasion-check">✓</text>
+     </button>
+   </view>
+ </view>
+ <view class="bd-footer"><button wx:if="{{view === 'editor'}}" class="bd-icon-button" data-source="wardrobe" bindtap="selectProducts"><image src="{{asset}}shirt-dark.png" /><text>我的衣橱</text></button><button wx:if="{{view === 'editor'}}" class="bd-icon-button" bindtap="selectProducts"><image src="{{asset}}shirt-dark.png" /><text>单品库</text></button><button wx:if="{{view === 'editor'}}" class="bd-black" bindtap="nextOutfit">下一步</button><button wx:else class="bd-black bd-full" bindtap="publish" disabled="{{savingOutfit}}">{{requestId ? '提交方案' : '保存'}}</button>
+   <block wx:if="{{view === 'publish' && sheet === 'save-outfit-album'}}">
+     <view class="bd-album-backdrop" bindtap="closeSheet" catchtouchmove="noop"></view>
+     <view class="bd-album-menu">
+       <view class="bd-album-prompt">保存到哪个分类？</view>
+       <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="bd-album-options">
+         <button wx:for="{{outfitAlbums}}" wx:key="*this" data-album="{{item}}" bindtap="publish">{{item}}</button>
+       </scroll-view>
+     </view>
+   </block>
+ </view>
 </view>

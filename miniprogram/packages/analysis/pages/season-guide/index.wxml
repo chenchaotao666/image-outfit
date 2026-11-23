@@ -9,6 +9,7 @@
    <view class="season-keywords">{{item.keywords}}</view><view class="season-arrow"></view>
    <view class="season-lead"><view>{{item.intro}}</view><view>{{item.colorAdvice}}</view></view>
    <view class="season-outfit" wx:for="{{item.first}}" wx:for-item="look" wx:key="id"><image src="{{look.src}}" mode="widthFix" data-src="{{look.src}}" bindtap="openPhoto"/><view class="season-palette"><view wx:for="{{look.colors}}" wx:for-item="color" wx:key="index" style="background:{{color}}"></view></view></view>
+   <view wx:if="{{item.outfit}}" class="season-advice"><view>{{item.outfit.title}}</view><text>{{item.outfit.top}} · {{item.outfit.bottom}} · {{item.outfit.layer}}</text><text>{{item.outfit.shoes}} · {{item.outfit.accessory}}</text><text>{{item.outfit.reason}}</text></view>
    <view class="season-advice"><view>{{item.advice}}</view><text>图片为{{item.name}}搭配示范，可按自己的衣橱替换单品。</text></view>
    <view class="season-outfit" wx:for="{{item.second}}" wx:for-item="look" wx:key="id"><image src="{{look.src}}" mode="widthFix" data-src="{{look.src}}" bindtap="openPhoto"/><view class="season-palette"><view wx:for="{{look.colors}}" wx:for-item="color" wx:key="index" style="background:{{color}}"></view></view></view>
   </view>

@@ -208,7 +208,8 @@ function view(report,groups,wardrobe){
  const completion={count:measuredGroups,total:9,percent:Math.round(measuredGroups/9*100),example:report.mode==='demo',label:report.mode==='demo'?'示例报告':'面部项目覆盖率'};
 
  const styleCombination={source:'根据本报告的量感、曲直与动静建议组合，试穿后调整。',rows:referenceStyles.map(x=>({key:x.key,label:x.garmentTitle,value:x.selected===null?'待补充':x.garmentItems[x.selected],advice:x.suggestion})),note:'量感用于比较面料与轮廓的视觉分量；曲直用于选择线条，不决定衣服大小；动静用于安排细节数量。肩线、衣长与松量仍以实际身形和舒适度为准。'};
- const overview=[{label:'脸型倾向',value:a.face.label,note:({low:'可信度较低',medium:'可信度中等',high:'可信度较高',unknown:'可信度未知'})[a.face.confidence]+' · 照片视觉估计',chapter:0},{label:'风格方向',value:['稳重绅士','潮流前卫','儒雅精致','阳光少年','欧美冷峻','随性自然'][d.styleIndex],note:'结合照片与偏好，属于穿搭建议',chapter:1},{label:'配色方向',value:a.color.label,note:referenceColors[2].label+' · 以实物试色复核',chapter:2}];
+ const catalog=require('../../../shared/guides/style-catalog');
+ const overview=[{label:'脸型倾向',value:a.face.label,note:({low:'可信度较低',medium:'可信度中等',high:'可信度较高',unknown:'可信度未知'})[a.face.confidence]+' · 照片视觉估计',chapter:0},{label:'风格方向',value:catalog.names(report)[catalog.index(report)],note:'结合照片与偏好，属于穿搭建议',chapter:1},{label:'配色方向',value:a.color.label,note:referenceColors[2].label+' · 以实物试色复核',chapter:2}];
  for(const item of referenceStyles){
   if(item.key==='volume')Object.assign(item,require('./style-interpretation').volumeInterpretation(item.selected,item.label,d.scaleEvidence?.volume,report.mode==='demo'));
   else if(item.key==='curvature')Object.assign(item,require('./style-interpretation').curvatureInterpretation(item.selected,item.label,d.scaleEvidence?.curvature,report.mode==='demo'));
@@ -255,6 +256,12 @@ function view(report,groups,wardrobe){
    item.detailText=available?'依据：Face++ 高阶版返回肤色色调「'+['偏黄','中性','偏红'][code]+'」，按配色参考规则映射为「'+item.label+'」。规则：偏黄→暖肤色倾向，中性→中性肤色倾向，偏红→冷肤色倾向。':'Face++ 未返回可用的肤色色调，或返回了不适合判断的结果。';
    item.detailAdvice='这是产品的配色参考规则，并非 Face++ 直接返回的个人冷暖分类，尚未经过个人色彩测试验证。光线和皮肤泛红可能影响结果，最终以同一光线下的试穿效果为准。';
   }
+ }
+ if(report.profile?.gender==='女'){
+  const art='/assets/report/women/';
+  for(const group of groups)group.diagram=art+'diagram-'+group.id+'.jpg';
+  for(const item of referenceStyles){item.faceImage=art+item.key+'.jpg';item.image=art+'clothes-'+item.key+'.jpg';}
+  for(const item of referenceColors)item.image=art+item.key+'.jpg';
  }
  return {skinAdvanced:skinAdvanced(report),copy:reportCopy(report),overview,styleCombination,referenceStyles,referenceColors,referenceBody,completion,acquisition:ACQUISITION,wardrobeSummary:wardrobe.map(w=>w.name+' '+w.percent+'%').join('；'),seasonSummary:'围绕「'+a.color.label+'」安排四季搭配，通过面料厚薄、层次和单品比例适应温度变化。'+a.style.summary,occasionSummary:'TPO 指时间、地点与场合。结合你的常用场景，分别安排'+a.occasions.map(o=>o.occasion).join('、')+'的着装。',hairSummary:a.hair.summary,bodyFields:BODY_FIELDS.map(([id,label])=>({id,label,value:String(measuredBody[id]||'')}))};
 }

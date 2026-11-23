@@ -1,0 +1,6 @@
+<view wx:if="{{fittingId}}" class="fitting-photo {{framed ? 'fitting-framed' : ''}}">
+  <text wx:if="{{!framed}}">模特试穿</text>
+  <image wx:if="{{image}}" src="{{image}}" mode="{{framed ? 'aspectFit' : 'widthFix'}}" aria-label="这套搭配的模特试穿图" />
+  <button wx:elif="{{error}}" bindtap="loadImage">{{error}} · 重试</button>
+  <text wx:else>正在加载…</text>
+</view>

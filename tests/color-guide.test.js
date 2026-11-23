@@ -17,6 +17,7 @@ test('color guide selects only valid provider hue and preserves missing-data fal
  }
  assert.equal(view({}).ruleId,'general-color');
 });
-test('unmatched gender never gets substituted male imagery',()=>{
- const g=view({profile:{gender:'女'}});assert.ok(g.sections.every(s=>s.images.length===0));assert.equal(g.palettes.length,4);
+test('women receive matching imagery and unknown profiles keep the palette without photos',()=>{
+ const g=view({profile:{gender:'女'}});assert.ok(g.sections.every(s=>s.images.length===2&&s.images.every(x=>x.gender==='女')));assert.equal(g.palettes.length,4);
+ assert.ok(view({}).sections.every(s=>!s.images.length));
 });

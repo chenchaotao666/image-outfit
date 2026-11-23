@@ -1,5 +1,13 @@
 {
   "navigationStyle": "custom",
-  "navigationBarTitleText": "My衣橱管家",
-  "disableScroll": false
+  "navigationBarTitleText": "我的衣橱",
+  "disableScroll": false,
+  "usingComponents": {
+    "subcategory-bar": "./subcategory-bar/index",
+    "community-panel": "/packages/bangda/pages/bangda/panel",
+    "closet-cover": "/components/closet-cover/index",
+    "try-on-image": "/components/try-on-image/index",
+    "wardrobe-nav": "/components/wardrobe-nav/index"
+  },
+  "componentPlaceholder": { "community-panel": "view" }
 }

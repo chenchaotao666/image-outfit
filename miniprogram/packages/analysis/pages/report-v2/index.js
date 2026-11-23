@@ -1,5 +1,6 @@
 const accountReports=require('../../../../shared/account-reports');
 const store=require('../../../../shared/report-store');const model=require('../../utils/report-v2');
+const reportTabs=['形象DNA','风格DNA','色彩DNA','季节搭配','衣橱规划','TPO场合形象','发型'];
 function evidenceView(report,id,full=false){
  const e=report.photoEvidence||report.geometry?.photoEvidence;
  if(!e||e.version!=='photo-evidence-1'||!e.photo)return {missing:true,message:report.mode==='demo'?'示例报告没有本人照片。':'此旧报告未保存照片标注，重新分析原照片后可查看。'};
@@ -32,14 +33,18 @@ function evidenceView(report,id,full=false){
 function simpleEvidence(report,group){
  const guides={thirds:[['上庭','发际线到眉线'],['中庭','眉线到鼻底'],['下庭','鼻底到下巴最低处']],fiveEyes:[['五眼怎么看','从一侧脸边到另一侧，依次比较外侧留白、眼宽、眼间距、眼宽、外侧留白。']],outline:[['脸型怎么看','结合额头、颧部和下颌的宽窄，以及脸长和下巴轮廓判断。']],triangle:[['面部三角','比较双眼与鼻部之间的位置关系。']],brows:[['眉型怎么看','看眉毛的长短、粗细、眉峰高度和眉尾走向。']],eyes:[['眼型怎么看','比较眼睛的宽度、高度和内眼角形状。']],nose:[['鼻型怎么看','观察两侧鼻翼之间的宽度。']],lips:[['唇型怎么看','比较嘴巴的宽度、唇部高度和嘴角形状。']],chin:[['下巴怎么看','结合下巴的宽窄、长短和轮廓角度判断。']]};
  const items=(guides[group.id]||[]).map(([name,text],i)=>{if(group.id==='thirds'){const rows=group.rows.filter(r=>r.label.startsWith(name));const share=rows.find(r=>r.label.includes('占比'));const n=share&&Number.parseFloat(share.display);if(Number.isFinite(n))text+='，约占全脸三庭总长的 '+Math.round(n*100)+'%。';}return {name,text};});
- return {title:group.title+' · 怎么看',diagram:'/assets/report/diagram-'+group.id+'.png',evidence:evidenceView(report,group.id),paragraphs:['检测结果：'+(group.conclusions||[]).join('、'),'根据本次照片由 Face++ 检测。'],items};
+ return {title:group.title+' · 怎么看',diagram:group.diagram,evidence:evidenceView(report,group.id),paragraphs:['检测结果：'+(group.conclusions||[]).join('、'),'根据本次照片由 Face++ 检测。'],items};
 }
 Page({
- openStyleGuide(){const report=this.data.report;wx.navigateTo({url:'/packages/style-guide/pages/detail/index'+(report.mode==='demo'?'':'?id='+encodeURIComponent(report.id))});},
- openWardrobeGuide(){const report=this.data.report;wx.navigateTo({url:'/packages/wardrobe-guide/pages/detail/index'+(report.mode==='demo'?'':'?id='+encodeURIComponent(report.id))});},
+ openGuide(path,section){
+  const query=this.reportId?'?id='+encodeURIComponent(this.reportId):'?sample='+this.sampleKind;
+  wx.navigateTo({url:'/packages/'+path+'/index'+query+(section?'&section='+section:'')});
+ },
+ openStyleGuide(){this.openGuide('style-guide/pages/detail');},
+ openWardrobeGuide(){this.openGuide('wardrobe-guide/pages/detail');},
  wardrobeBasis(){const p=this.data.vm.wardrobePlan;this.setData({dialog:{title:'衣橱规划 · 规则与依据',paragraphs:[p.evidence,p.unit,'单品占比由建议数量除以总数，再按小数余数从大到小分配剩余百分点，合计保持 100%。'],items:[...p.facts,...p.decisions.map(x=>({name:x.name+' · '+x.id,text:x.reason})),...p.sources.map(x=>({name:x.title,text:x.url}))]}});},
- openSeasonGuide(){const report=this.data.report;wx.navigateTo({url:'/packages/analysis/pages/season-guide/index'+(report.mode==='demo'?'':'?id='+encodeURIComponent(report.id))});},
- openColorGuide(){const report=this.data.report;wx.navigateTo({url:'/packages/analysis/pages/color-guide/index'+(report.mode==='demo'?'':'?id='+encodeURIComponent(report.id))});},
+ openSeasonGuide(){this.openGuide('analysis/pages/season-guide');},
+ openColorGuide(){this.openGuide('analysis/pages/color-guide');},
  colorBasis(){const g=this.data.vm.colorGuide;this.setData({dialog:{title:'色彩推荐依据',paragraphs:[g.reason,g.sourceScope,g.scope],items:[{name:'采用规则',text:g.ruleId+' · '+g.version},...g.sources.map(s=>({name:s.title,text:s.url}))]}});},
  colorPhoto(e){const photo=this.data.vm.colorGuide.sections.flatMap(s=>s.images).find(x=>x.src===e.currentTarget.dataset.src);if(photo)this.setData({dialog:{title:photo.alt,image:photo.src,paragraphs:['穿搭组合参考，可根据自己的衣橱替换单品。'],items:[]}});},
  openSkinImage(e){
@@ -58,20 +63,22 @@ Page({
  },
  skinDragMove(e){if(!this.skinDragging||!this.skinDragRect)return;const touch=e.touches?.[0]||e.changedTouches?.[0];if(!Number.isFinite(touch?.clientX))return;const value=Math.max(0,Math.min(100,(touch.clientX-this.skinDragRect.left)/this.skinDragRect.width*100));this.setData({'dialog.skinViewer.compare':value});},
  skinDragEnd(){this.skinDragging=false;this.skinDragRect=null;},
- data:{report:null,vm:null,active:0,dialog:null,expanded:{},bodyDraft:[],manualError:'',tabs:['形象DNA','风格DNA','色彩DNA','季节搭配','衣橱规划','TPO场合形象','发型'],chartWidth:300,chartHeight:300,wardrobeWidth:200,missing:false},
- onLoad(q){this.reportId=q.id;this.loadReport();},
+ data:{report:null,vm:null,active:0,dialog:null,expanded:{},bodyDraft:[],manualError:'',tabs:reportTabs,chartWidth:300,chartHeight:300,wardrobeWidth:200,missing:false},
+ onLoad(q){this.reportId=q.id;this.sampleKind=q.sample==='women'?'women':'men';this.loadReport();},
  async loadReport(){
   const id=this.reportId;
   this.setData({loadError:''});
   try{
-   const local=id?store.get(id):model.sample();
+   const local=id?store.get(id):require('../../../../shared/sample-report').preview(this.sampleKind);
    const report=id&&id.startsWith('ai-')&&(!local||local.accountReport)?await accountReports.load(id):local;
    if(!report?.analysis?.details)return this.setData({missing:true});
    const w=Math.min(320,wx.getWindowInfo().windowWidth-64);
-   this.setData({report,vm:model.view(report),chartWidth:w,chartHeight:w,wardrobeWidth:Math.round(w*.64)},()=>{this.draw();this.positions();});
+   this.setData({report,tabs:report.profile.gender==='女'?[...reportTabs,'妆容']:reportTabs,vm:model.view(report),chartWidth:w,chartHeight:w,wardrobeWidth:Math.round(w*.64)},()=>{this.draw();this.positions();});
   }catch(error){this.setData(error.status===404?{missing:true}:{loadError:error.message||'读取报告失败'});}
  },
- toggleSection(e){const kind=e.currentTarget.dataset.kind;this.setData({['expanded.'+kind]:!this.data.expanded[kind]});setTimeout(()=>this.positions(),100);},
+ toggleSection(e){const kind=e.currentTarget.dataset.kind;
+  if(this.data.vm.women&&['hair','occasions','makeup'].includes(kind))return this.openGuide('analysis/pages/look-guide',kind);
+  this.setData({['expanded.'+kind]:!this.data.expanded[kind]});setTimeout(()=>this.positions(),100);},
  acquire(){this.setData({dialog:{title:'如何补齐报告数据',paragraphs:['已有数据直接展示；补充数据需要对应的照片、实测或模型。以下说明区分已支持与尚未接入的能力。'],items:this.data.vm.acquisition}});},
  editMeasurements(){this.setData({bodyDraft:this.data.vm.bodyFields.map(x=>({...x})),manualError:'',dialog:{title:'填写身体尺量数据',editBody:true,paragraphs:['请填写软尺实际测得的厘米值，可只填已测项目。空白表示未提供，保存后会清除该项旧值。数据会标记为用户尺量，不会作为照片自动测量结果。'],items:[]}});},
  measurementInput(e){const id=e.currentTarget.dataset.field;this.setData({bodyDraft:this.data.bodyDraft.map(x=>x.id===id?{...x,value:e.detail.value}:x),manualError:''});},
@@ -83,14 +90,14 @@ Page({
  editSkin(){const a=this.data.report.skinSelfReport||{};this.setData({skinDraft:[{id:'tzone',label:'额头、鼻部、下巴：日常更接近哪种肤感？',value:a.tzone||''},{id:'cheeks',label:'双颊：日常更接近哪种肤感？',value:a.cheeks||''}],skinOptions:[{id:'oily',label:'经常油亮'},{id:'balanced',label:'较均衡'},{id:'dry',label:'经常干燥'},{id:'unknown',label:'不确定'}],manualError:'',dialog:{title:'补充日常肤感',editSkin:true,paragraphs:['按近期日常体验填写，不按这一张照片的反光选择。仅用于整理本人自述，不能诊断皮肤问题；不确定时可保留待补充。'],items:[]}});},
  skinAnswer(e){const {field,value}=e.currentTarget.dataset;this.setData({skinDraft:this.data.skinDraft.map(x=>x.id===field?{...x,value}:x),manualError:''});},
  async saveSkin(){if(this.data.skinDraft.some(x=>!x.value))return this.setData({manualError:'请回答两个区域的肤感，也可以选择“不确定”。'});const report={...this.data.report,skinSelfReport:Object.fromEntries(this.data.skinDraft.map(x=>[x.id,x.value]))};try{await accountReports.update(report,'skinSelfReport');this.setData({report,vm:model.view(report),dialog:null});setTimeout(()=>{this.draw();this.positions();},100);}catch(e){this.setData({manualError:e.message||'保存失败，请重试'});}},
- inspiration(e){const lists={looks:this.data.vm.looks,occasions:this.data.vm.occasionGallery,hair:this.data.vm.hairstyles};const list=lists[e.currentTarget.dataset.kind];const item=list&&list[Number(e.currentTarget.dataset.index)];if(!item)return;this.setData({dialog:{title:item.title,image:item.image,paragraphs:[item.note,'这是固定风格参考图，用来理解造型思路。你的具体建议见下方个性化清单。'],items:[]}});},
+ inspiration(e){const lists={looks:this.data.vm.looks,occasions:this.data.vm.occasionGallery,hair:this.data.vm.hairstyles,makeup:this.data.vm.makeupGallery};const list=lists[e.currentTarget.dataset.kind];const item=list&&list[Number(e.currentTarget.dataset.index)];if(!item)return;this.setData({dialog:{title:item.title,image:item.image,paragraphs:[item.note,'这是固定风格参考图，用来理解造型思路。你的具体建议见下方个性化清单。'],items:[]}});},
  onPageScroll(e){this.scrollTop=e.scrollTop;if(this.jumpLock)return;const tops=this.chapterTops||[];let n=0;tops.forEach((y,i)=>{if(e.scrollTop+110>=y)n=i;});if(n!==this.data.active)this.setData({active:n});},
  onShow(){setTimeout(()=>this.positions(),300);},
  positions(){wx.createSelectorQuery().selectAll('.chapter').boundingClientRect(rects=>{if(rects)this.chapterTops=rects.map(r=>r.top+(this.scrollTop||0));}).exec();},
  tab(e){const active=Number(e.currentTarget.dataset.index);this.jumpLock=true;this.setData({active});wx.pageScrollTo({selector:'#chapter-'+active,offsetTop:-52,duration:260});setTimeout(()=>{this.jumpLock=false;},450);},
  explain(e){const id=e.currentTarget.dataset.id;if(this.data.report.geometry?.provider==='Face++'&&['detection','skin'].includes(id)){this.setData({dialog:{title:'Face++ 检测依据',paragraphs:['面部特征使用 facialfeatures，皮肤使用 skinanalyze_advanced。','分类与指标直接来自接口；DeepSeek 只生成穿搭建议。','Face++ 未返回定位的项目不补画标记，未提供的指标不由本地算法补算。'],items:this.data.vm.groups.map(g=>({name:g.title,text:g.rows.map(r=>r.label+' '+r.display).join('；')}))}});return;}const group=this.data.vm.groups.find(g=>g.id===id);if(group && this.data.report.geometry?.provider==='Face++'){this.setData({dialog:simpleEvidence(this.data.report,group)});return;}if(group){this.setData({dialog:{title:group.title+' · 数据依据',evidence:evidenceView(this.data.report,id),paragraphs:[group.reason,group.evidenceObservation||group.observation,'来源：'+group.source,this.data.report.geometry?.provider==='Face++'?'分类和数值由 Face++ 返回，长度单位口径待确认，不使用本地虹膜估算。':'比例、角度来自照片投影；标注 mm 的长度由虹膜尺度先验估算，未标定实测。保留两位小数不代表达到 0.01 mm 精度。',group.action?'补拍建议：使用均匀自然光下的单人正脸照，完整露出额头与下巴，平视镜头，自然睁眼闭唇。若提示服务不可用，应检查本地服务，不必反复换照片。':''].filter(Boolean),items:group.rows.map(r=>({name:r.label+' · '+r.display,text:r.formula||'由旧版照片关键点计算。旧版未保存详细公式，可重新检测生成新版记录。'}))}});return;}
  if(id==='detection'){const summary=this.data.vm.measurementSummary;this.setData({dialog:{title:'这份报告检查了什么',evidence:evidenceView(this.data.report,id),paragraphs:[summary.example?'这是固定示例，未读取或检测你的照片。':'几何算法版本：'+summary.version,'几何计算：脸部关键点的投影距离、比例与角度。AI 观察：脸型倾向、眉眼外观、服装风格与配色建议。','新版三庭使用头发与额头交界估计发际线，结合眉线、鼻底和下巴计算三段占比；新增虹膜尺度毫米估算；皮肤毛孔、毛发密度和身体厘米尺寸没有可靠测量。','质量门槛是拍摄筛查规则，不是检测准确率。图中的头像是通用示意，不是你的照片关键点。'],items:[...summary.checks.map(c=>({name:c.passed?'拍摄检查通过':'建议重拍',text:c.label})),...this.data.vm.groups.map(g=>({name:g.title+' · '+g.source,text:g.rows.length?g.rows.map(r=>r.label).join('；'):g.reason}))]}});return;}
- const explanations={style:['风格规则说明','量感与动静是造型建议维度，属于模型照片估计。','六轴仅标记本次推荐风格的位置。报告没有六类风格的独立分值，因此不画评分面积、不推定相邻风格，也不表示概率。',this.data.report.analysis.details.styleReason],color:['配色依据','明度、纯度与冷暖倾向来自本次照片观察，不是专业色彩仪器测量。','强光、阴影、白平衡、滤镜和妆容都会改变结果。请在自然光下用实际衣料试色。'],body:['身体数据说明','BMI由你填写的体重kg除以身高m的平方计算。这里不提供健康诊断。','未标定的单张照片不输出厘米级肩宽、围度和四肢长度。'],wardrobe:['衣橱规划规则','按常用场景规划目标件数，所有品类合计100%。这是建议的目标衣橱，不是识别你现有衣服的数量。','基础色比例由场景和风格偏好决定；可在下一次检测中修改偏好。'],skin:['皮肤外观说明','当前仅描述照片中的可见外观，无法可靠测量毛孔、黑头或判定油性/干性肤质。','没有专用检测依据时保持未评估，不生成健康分数。']};const a=explanations[id]||['报告说明',...this.data.report.analysis.warnings];this.setData({dialog:{title:a[0],evidence:evidenceView(this.data.report,id),paragraphs:a.slice(1),items:[]}});
+ const explanations={style:['风格规则说明','量感与动静是造型建议维度，属于模型照片估计。','雷达图标记本次推荐的穿搭方向，各轴对应一种风格。',this.data.report.analysis.details.styleReason],color:['配色依据','明度、纯度与冷暖倾向来自本次照片观察，不是专业色彩仪器测量。','强光、阴影、白平衡、滤镜和妆容都会改变结果。请在自然光下用实际衣料试色。'],body:['身体数据说明','BMI由你填写的体重kg除以身高m的平方计算。这里不提供健康诊断。','未标定的单张照片不输出厘米级肩宽、围度和四肢长度。'],wardrobe:['衣橱规划规则','按常用场景规划目标件数，所有品类合计100%。这是建议的目标衣橱，不是识别你现有衣服的数量。','基础色比例由场景和风格偏好决定；可在下一次检测中修改偏好。'],skin:['皮肤外观说明','当前仅描述照片中的可见外观，无法可靠测量毛孔、黑头或判定油性/干性肤质。','没有专用检测依据时保持未评估，不生成健康分数。']};const a=explanations[id]||['报告说明',...this.data.report.analysis.warnings];this.setData({dialog:{title:a[0],evidence:evidenceView(this.data.report,id),paragraphs:a.slice(1),items:[]}});
  },
  outfit(e){const o=this.data.vm.outfits[Number(e.currentTarget.dataset.index)];this.setData({dialog:{title:o.season+' · '+o.title,colors:o.colors,paragraphs:[o.reason,'配图为单品组合示意，不是本人试穿效果。'],items:o.items.map(x=>({name:x.name,text:x.value}))}});},
  detail(e){const kind=e.currentTarget.dataset.kind,i=Number(e.currentTarget.dataset.index||0),a=this.data.report.analysis;let dialog;
@@ -109,8 +116,8 @@ Page({
  draw(){if(!this.data.vm)return;const w=this.data.chartWidth,h=w,cx=w/2,cy=h/2,r=w*.30;
   const c=wx.createCanvasContext('radar');c.setFontSize(10);c.setTextAlign('center');c.setTextBaseline('middle');
   for(let ring=5;ring>=1;ring--){c.beginPath();c.arc(cx,cy,r*ring/5,0,Math.PI*2);c.closePath();c.setFillStyle(ring%2?'#eafafa':'#dcf7f9');c.fill();}
-  this.data.vm.radar.forEach((v,i)=>{const a=-Math.PI/2+i*Math.PI/3;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.setStrokeStyle('#a1e0e2');c.stroke();c.setFillStyle('#7b9494');c.fillText(v.name,cx+Math.cos(a)*r*1.35,cy+Math.sin(a)*r*1.35);});
-  this.data.vm.radar.forEach((v,i)=>{if(!v.selected)return;const a=-Math.PI/2+i*Math.PI/3,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.setStrokeStyle('#00b8c2');c.setLineWidth(2);c.stroke();c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.setFillStyle('#00b8c2');c.fill();});c.draw();
+  this.data.vm.radar.forEach((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/this.data.vm.radar.length;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.setStrokeStyle('#a1e0e2');c.stroke();c.setFillStyle('#7b9494');c.fillText(v.name,cx+Math.cos(a)*r*1.35,cy+Math.sin(a)*r*1.35);});
+  this.data.vm.radar.forEach((v,i)=>{if(!v.selected)return;const a=-Math.PI/2+i*2*Math.PI/this.data.vm.radar.length,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.setStrokeStyle('#00b8c2');c.setLineWidth(2);c.stroke();c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.setFillStyle('#00b8c2');c.fill();});c.draw();
   const d=wx.createCanvasContext('wardrobe'),dw=this.data.wardrobeWidth,dc=dw/2,dr=dw*.34;let a=-Math.PI/2;this.data.vm.wardrobe.forEach(x=>{const end=a+Math.PI*2*x.percent/100;d.beginPath();d.arc(dc,dc,dr,a,end);d.setLineWidth(dr*.55);d.setStrokeStyle(x.color);d.stroke();a=end;});d.draw();
   if(!this.data.vm.stylingScore.complete)return;const gauge=wx.createCanvasContext('completion'),gc=w/2,gy=w*.40,gr=w*.32,score=this.data.vm.stylingScore;
   for(let i=0;i<10;i++){const a=Math.PI+i*Math.PI/10,b=Math.PI+(i+1)*Math.PI/10-.018;gauge.beginPath();gauge.moveTo(gc,gy);gauge.arc(gc,gy,gr,a,b);gauge.closePath();gauge.setFillStyle(i%2?'#e8fafb':'#d9f6f8');gauge.fill();gauge.beginPath();gauge.arc(gc,gy,gr,a,b);gauge.setLineWidth(2);gauge.setStrokeStyle('#94e7eb');gauge.stroke();}

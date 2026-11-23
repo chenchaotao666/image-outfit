@@ -1,4 +1,5 @@
 @import "styles/common.wxss";
+@import "styles/analysis.wxss";
 @import "styles/home.wxss";
 @import "styles/closet.wxss";
 @import "styles/upload.wxss";
@@ -6,5 +7,35 @@
 @import "styles/outfits.wxss";
 @import "styles/settings.wxss";
 @import "reference.wxss";
+@import "../../../../shared/look-view-switch.wxss";
 @import "styles/upload-editor.wxss";
 @import "styles/icons.wxss";
+
+.workspace-bounded { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.workspace-bounded > .workspace-body { position: relative; flex: 1; min-height: 0; }
+.workspace-bounded > .workspace-nav { display: block; flex: none; }
+.workspace-bounded .closet-app.tab-viewport, .workspace-bounded .bd-app.tab-viewport { position: absolute; }
+
+.tab-viewport .wardrobe-view,
+.tab-viewport .inspiration-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.tab-viewport .wardrobe-body { flex: 1; min-height: 0; }
+.tab-viewport .category-rail { overflow-y: auto; }
+.tab-viewport .wardrobe-products { display: flex; flex-direction: column; padding-bottom: 0; }
+.tab-viewport .category-cover, .tab-viewport .subcategory-tabs,
+.tab-viewport .filter-hint,
+.tab-viewport .nav-spacer, .tab-viewport .inspiration-heading,
+.tab-viewport .inspiration-view > .outline-button { flex: none; }
+.tab-viewport .wardrobe-results, .tab-viewport .outfit-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.tab-viewport .wardrobe-results { margin: 0 -32rpx; padding: 0 32rpx 40rpx; }
+.tab-viewport .outfit-results { margin: 0 -34rpx; padding: 0 34rpx 40rpx; }

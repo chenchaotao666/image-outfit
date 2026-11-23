@@ -92,7 +92,7 @@ test('missing data and unclassified policies stay explicit across all module tem
 test('all prompt files are loaded and color inputs stay relevant to the task',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const root=path.resolve(__dirname,'../config/llm-prompt'),config=prompts.config;
- const registered=[config.system,config.output,...config.details,config.repair,config.repairUser];
+ const registered=[config.system,config.output,...config.details,config.women.details,config.repair,config.repairUser];
  const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.relative(root,path.join(dir,e.name)).replaceAll('\\','/')]);
  assert.deepEqual(walk(root).filter(f=>f.endsWith('-LLM提示词.txt')).sort(),[...registered].sort());
  const color=fs.readFileSync(path.join(root,'色彩DNA/面部色彩属性/面部色彩属性-LLM提示词.txt'),'utf8');

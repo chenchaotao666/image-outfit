@@ -47,6 +47,12 @@ function load(){
  if(!p||![p.temperature,p.repairTemperature].every(x=>typeof x==='number'&&x>=0&&x<=2)||![p.maxTokens,p.v2MaxTokens].every(x=>Number.isInteger(x)&&x>0))throw Error('LLM生成参数无效');
  for(const key of ['task','cropTemplate','judgmentInstruction','knowledgeInstruction'])if(typeof config[key]!=='string'||!config[key].trim())throw Error('缺少LLM配置 '+key);
  const output=read(config.output),core=config.details.map(read).join('');
+ let womenCore=core;
+ for(const [original,replacement] of Object.entries(config.women.policies)){
+  if(!resolveFile(replacement))throw Error('缺少女性推荐配置 '+replacement);
+  womenCore=womenCore.replaceAll('{{'+original+'}}','{{'+replacement+'}}');
+ }
+ womenCore+='\n'+read(config.women.details);
  const result={config,system:read(config.system)+output,details:core,repair:read(config.repair),repairUser:read(config.repairUser)};
  result.hash=crypto.createHash('sha256').update(JSON.stringify({config,files,registry,fileValues})).digest('hex');
  result.render=input=>{
@@ -66,7 +72,7 @@ function load(){
    values[name]=value??null;
   }
   const render=text=>text.replace(/\{\{([^{}]+)\}\}/g,(_,key)=>JSON.stringify(values[key]));
-  return {system:render(result.system),details:render(result.details),repair:render(result.repair),repairUser:render(result.repairUser)};
+  return {system:render(result.system),details:render(profile.gender==='女'?womenCore:result.details),repair:render(result.repair),repairUser:render(result.repairUser)};
  };
  result.crop=crop=>config.cropTemplate.replaceAll('{{name}}',crop.name).replaceAll('{{id}}',crop.id);
  return result;

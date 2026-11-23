@@ -1,0 +1,21 @@
+<view wx:if="{{missing}}" class="empty">未找到这项造型建议，请返回报告查看。</view>
+<view wx:if="{{guide}}" class="guide {{guide.light ? 'light' : ''}}">
+ <view class="intro">
+  <image class="cover" src="{{guide.cover}}" mode="aspectFill"/>
+  <view class="intro-copy"><text wx:if="{{demo}}" class="sample">示例报告</text><view class="title">{{guide.title}}</view><view class="summary">{{guide.summary}}</view></view>
+ </view>
+ <view wx:if="{{guide.gallery}}" class="gallery">
+  <view class="heading">造型示范</view>
+  <view class="photos"><view wx:for="{{guide.gallery}}" wx:key="image" class="photo" bindtap="previewPhoto" data-src="{{item.image}}">
+   <image src="{{item.image}}" mode="aspectFill"/><text>{{item.title}}</text>
+  </view></view>
+ </view>
+ <view class="parts">
+  <view wx:for="{{guide.parts}}" wx:key="name" class="part">
+   <image wx:if="{{item.image}}" class="part-photo" src="{{item.image}}" mode="aspectFill" bindtap="previewPhoto" data-src="{{item.image}}"/>
+   <view class="part-copy"><view class="heading">{{item.name}}</view><view>{{item.text}}</view><view wx:if="{{item.tip}}" class="tip">打理方法 · {{item.tip}}</view></view>
+  </view>
+  <view wx:if="{{guide.colors.length}}" class="part-copy"><view class="heading">发色建议</view><text wx:for="{{guide.colors}}" wx:key="*this" class="color">{{item}}</text></view>
+  <view wx:for="{{guide.notes}}" wx:key="*this" class="note">{{item}}</view>
+ </view>
+</view>

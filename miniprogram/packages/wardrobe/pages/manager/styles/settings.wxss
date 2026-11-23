@@ -327,21 +327,6 @@ page .sheet-cancel {
     transform: rotate(360deg);
   }
 }
-.subcategory-tabs {
-  white-space: nowrap;
-  margin: -22rpx 0 24rpx;
-  width: 100%;
-}
-.subcategory-tabs button {
-  display: inline-block;
-  font-size: 21rpx;
-  color: #999;
-  padding: 10rpx 15rpx;
-}
-.subcategory-tabs .active {
-  color: #333;
-  border-bottom: 2rpx solid #333;
-}
 .stats-ring {
   border: 0;
   padding: 35rpx;

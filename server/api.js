@@ -5,8 +5,10 @@ const {analyze}=require('./providers/deepseek');
 function createApi(config,model=analyze,database=openDatabase(config.databaseFile||':memory:')){
  const jobs=require('./analysis/jobs').createJobs(model,config,undefined,undefined,(owner,report)=>database.saveReport(owner,report));
  const ageInProgress=new Set();
+ const {generateTryOn}=require('./providers/openai-try-on');
+ const fittings=require('./wardrobe/try-on').tryOnJobs(database,input=>generateTryOn(input,config.openAIImage || {}));
  const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
- async function body(req){let size=0,parts=[];for await(const chunk of req){size+=chunk.length;if(size>12*1024*1024)throw new ApiError('TOO_LARGE','照片过大',413);parts.push(chunk);}try{return JSON.parse(Buffer.concat(parts).toString());}catch{throw new ApiError('INVALID_JSON','请求格式错误');}}
+ async function body(req,maxBytes=12*1024*1024){let size=0,parts=[];for await(const chunk of req){size+=chunk.length;if(size>maxBytes)throw new ApiError('TOO_LARGE','照片过大',413);parts.push(chunk);}try{return JSON.parse(Buffer.concat(parts).toString());}catch{throw new ApiError('INVALID_JSON','请求格式错误');}}
  return async(req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;if(!pathname.startsWith('/api/'))return false;
  try{
   const host=req.headers.host||'';const origin=req.headers.origin;
@@ -31,10 +33,19 @@ function createApi(config,model=analyze,database=openDatabase(config.databaseFil
   const token=(req.headers.authorization||'').replace(/^Bearer /,'');
   const session=database.session(token);if(!session)throw new ApiError('LOGIN_REQUIRED','会话已过期，请重试',401);
   const userId=session.userId;
+  if(pathname==='/api/wardrobe/try-on'&&req.method==='POST'){
+   send(res,202,fittings.create(userId,await body(req,32*1024*1024)));return true;
+  }
+  const fitting=pathname.match(/^\/api\/wardrobe\/try-on\/([a-f0-9-]{36})(\/attach)?$/);
+  if(fitting&&!fitting[2]&&req.method==='GET'){send(res,200,fittings.state(userId,fitting[1]));return true;}
+  if(fitting&&fitting[2]&&req.method==='POST'){send(res,200,fittings.attach(userId,fitting[1]));return true;}
   const accountData=await userData({database,userId,pathname,method:req.method,readBody:()=>body(req)});
   if(accountData!==undefined){send(res,200,accountData);return true;}
   if(pathname==='/api/wardrobe/cutout'&&req.method==='POST'){
    send(res,200,await require('./wardrobe/cutout').cutout(await body(req)));return true;
+  }
+  if(pathname==='/api/wardrobe/recognize'&&req.method==='POST'){
+   send(res,200,await require('./wardrobe/recognize').recognize(await body(req),config));return true;
   }
   if(pathname==='/api/face-age'&&req.method==='POST'){
    const data=await body(req);if(data.consent!==true)throw new ApiError('CONSENT_REQUIRED','请先同意照片分析',400);

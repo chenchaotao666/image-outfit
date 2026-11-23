@@ -2,6 +2,51 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const documents = require('../miniprogram/shared/account-document');
 
+test('closet opens independently and navigation reuses only recently synced records for the same owner', async t => {
+  const api = require('../miniprogram/shared/account-api');
+  const storage = new Map(), requests = [];
+  let owner = 'closet-owner', definition, simultaneous = 0, peak = 0;
+  global.Page = page => { definition = page; };
+  global.wx = {
+    getStorageSync: key => structuredClone(storage.get(key)),
+    setStorageSync: (key, value) => storage.set(key, structuredClone(value)),
+    getWindowInfo: () => ({ statusBarHeight: 44 }),
+    pageScrollTo() {}
+  };
+  t.after(() => { delete global.Page; delete global.wx; });
+  t.mock.method(api, 'session', async () => ({ userId: owner }));
+  t.mock.method(api, 'cachedUser', () => owner);
+  t.mock.method(api, 'call', async (path, method, value, userId) => {
+    requests.push([path, userId]);
+    peak = Math.max(peak, ++simultaneous);
+    await new Promise(resolve => setImmediate(resolve));
+    simultaneous--;
+    return { revision: 1, value: { owner: userId } };
+  });
+  const path = require.resolve('../miniprogram/packages/wardrobe/pages/manager/index');
+  delete require.cache[path];
+  require(path);
+  delete require.cache[path];
+  const page = { ...definition, options: {}, data: structuredClone(definition.data),
+    setData(values) { Object.assign(this.data, values); } };
+  await page.loadAccount();
+  assert.equal(page.data.accountReady, true, page.data.accountError);
+  assert.deepEqual(requests, [['/data/wardrobe', owner]]);
+  await page.switchTab({ detail: { tab: 'inspiration' } });
+  assert.deepEqual(requests.slice(1), [['/data/bangda', owner]]);
+  await documents.openWorkspace('bangda', 'wardrobe');
+  assert.equal(requests.length, 2);
+  owner = 'other-owner';
+  await Promise.all([documents.openWorkspace('bangda', 'wardrobe'), documents.openWorkspace('wardrobe')]);
+  assert.equal(requests.length, 4);
+  assert.equal(peak, 2);
+  assert.equal(documents.read('wardrobe').owner, owner);
+  const later = Date.now() + 31000;
+  t.mock.method(Date, 'now', () => later);
+  await documents.openWorkspace('wardrobe');
+  assert.equal(requests.length, 5);
+});
+
 test('first launch offline opens both pages and imports edits after reconnecting', async t => {
   const storage = new Map(), remote = new Map();
   let offline = true, definition;
@@ -26,7 +71,8 @@ test('first launch offline opens both pages and imports edits after reconnecting
   };
   t.after(() => { delete global.Page; delete global.wx; });
   for (const [kind, page] of [['wardrobe', 'wardrobe/pages/manager'], ['bangda', 'bangda/pages/bangda']]) {
-    require('../miniprogram/packages/' + page + '/index');
+    if (kind === 'bangda') definition = require('../miniprogram/packages/' + page + '/workspace');
+    else require('../miniprogram/packages/' + page + '/index');
     const instance = { ...definition, options: {}, data: structuredClone(definition.data),
       setData(update) { Object.assign(this.data, update); }
     };

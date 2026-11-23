@@ -1,7 +1,7 @@
 const store=require('../../../../shared/report-store'),reports=require('../../../../shared/sample-report'),wardrobe=require('../../wardrobe-guide');
 Page({
  data:{guide:null,missing:false,photo:null},
- onLoad(q){const report=q.id?store.get(q.id):reports.sample();if(!report)return this.setData({missing:true});this.setData({guide:wardrobe.view(report)});},
+ onLoad(q){const report=q.id?store.get(q.id):reports.preview(q.sample);if(!report)return this.setData({missing:true});this.setData({guide:wardrobe.view(report)});},
  openPhoto(e){this.setData({photo:e.currentTarget.dataset.src});},
  closePhoto(){this.setData({photo:null});}
 });

@@ -27,6 +27,10 @@ function openDatabase(file) {
       content TEXT NOT NULL, PRIMARY KEY(user_id, id)
     );
     CREATE INDEX IF NOT EXISTS report_history ON reports(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS try_on_images (
+      user_id TEXT NOT NULL REFERENCES users(id), id TEXT NOT NULL, jpeg BLOB NOT NULL,
+      created_at INTEGER NOT NULL, PRIMARY KEY(user_id,id)
+    );
     CREATE TABLE IF NOT EXISTS user_documents (
       user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL CHECK(kind IN ('wardrobe','bangda')),
       revision INTEGER NOT NULL, mutation TEXT NOT NULL, content TEXT NOT NULL,
@@ -36,6 +40,15 @@ function openDatabase(file) {
   const query = sql => db.prepare(sql);
   return {
     close: () => db.close(),
+    tryOnImage(userId,id) {
+      return query('SELECT jpeg FROM try_on_images WHERE user_id=? AND id=?').get(userId,id)?.jpeg;
+    },
+    saveTryOn(userId,id,jpeg) {
+      query('INSERT OR IGNORE INTO try_on_images VALUES (?,?,?,?)').run(userId,id,jpeg,Date.now());
+      query(`DELETE FROM try_on_images WHERE user_id=? AND created_at<? AND NOT EXISTS (
+        SELECT 1 FROM user_documents d WHERE d.user_id=try_on_images.user_id AND instr(d.content,try_on_images.id)>0
+      )`).run(userId,Date.now()-7*86400000);
+    },
     login(identity) {
       const now = Date.now();
       query('DELETE FROM sessions WHERE expires <= ?').run(now);

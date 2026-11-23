@@ -1,0 +1,7 @@
+<view class="banner" wx:if="{{cover.image}}">
+  <image src="{{cover.image}}" mode="aspectFill" webp="{{true}}" />
+  <view wx:if="{{cover.title}}" class="caption">
+    <text class="title">{{cover.title}}</text>
+    <text class="subtitle">{{cover.subtitle}}</text>
+  </view>
+</view>

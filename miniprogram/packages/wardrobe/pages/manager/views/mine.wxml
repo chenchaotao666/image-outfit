@@ -34,9 +34,9 @@
         <image src="{{asset}}chart-dark.png"  mode="aspectFit" />
         <text>衣橱分析</text>
       </button>
-      <button bindtap="open" data-screen="invites" data-title="邀我帮搭">
+      <button bindtap="openMyRequests">
         <image src="{{asset}}user-dark.png"  mode="aspectFit" />
-        <text>邀我帮搭</text>
+        <text>我的帮搭</text>
       </button>
     </view>
     <view class="closet-summary">
@@ -49,6 +49,10 @@
     </view>
     <view class="field-label">其他设置</view>
     <view class="list-card">
+      <navigator class="list-row" url="/pages/mine/index"><text>AI 分析服务</text><view class="ui-chevron"></view></navigator>
+      <button class="list-row" bindtap="openStyleArchive"><text>穿搭风格档案</text><view class="ui-chevron"></view></button>
+      <button class="list-row" bindtap="openCommunityCollection"><text>帮搭收藏与专题</text><view class="ui-chevron"></view></button>
+      <button class="list-row" bindtap="open" data-screen="invites" data-title="邀我帮搭"><text>邀我帮搭</text><view class="ui-chevron"></view></button>
       <button class="list-row" bindtap="unavailable" data-feature="联系客服">
         <text>联系客服</text>
         <view class="ui-chevron"></view>
@@ -74,6 +78,6 @@
         <view class="ui-chevron"></view>
       </button>
     </view>
-    <view class="version-label">My衣橱管家 · 本地版 v1.0.0</view>
+    <view class="version-label">我的衣橱 · v1.0.0</view>
   </view>
 </view>

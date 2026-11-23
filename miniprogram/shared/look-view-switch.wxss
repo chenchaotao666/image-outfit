@@ -1,0 +1,3 @@
+.look-view-switch { display: flex; margin: 0 26rpx 22rpx; padding: 5rpx; background: #f2f3f2; border-radius: 14rpx; }
+.look-view-switch button { flex: 1; margin: 0; padding: 12rpx; line-height: 1.4; font-size: 25rpx; color: #666; border-radius: 10rpx; background: transparent; }
+.look-view-switch button.is-current { background: #fff; color: #222; font-weight: 600; box-shadow: 0 2rpx 8rpx #0001; }

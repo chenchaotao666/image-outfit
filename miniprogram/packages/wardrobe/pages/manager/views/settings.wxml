@@ -36,7 +36,7 @@
     </button>
   </view>
   <view class="list-card">
-    <button class="list-row" bindtap="open" data-screen="categories" data-title="管理分类">
+    <button class="list-row" bindtap="open" data-screen="categories" data-title="管理衣橱分类">
       <text>服饰分类</text>
       <view class="ui-chevron"></view>
     </button>
@@ -146,6 +146,6 @@
   </view>
   <view class="help-section">
     <view>服务范围</view>
-    <text>当前为本地衣橱版本。会员支付、实时天气、账号同步和好友协作尚未接入。自动抠图会将所选照片交给配置的图片处理服务，处理结果在确认后保存。本模块不会自动调用 AI 穿搭分析服务。</text>
+    <text>当前为本地衣橱版本。会员支付、实时天气、账号同步和好友协作尚未接入。自动抠图会将所选照片交给配置的图片处理服务，处理结果在确认后保存。点击「AI分析」时，当前照片和衣橱分类会发送给配置的识别模型，用于填写分类、颜色和适穿季节。照片中有多件服饰时，可以选择其中一件抠图，也可以恢复原图。你可以在保存前修改。</text>
   </view>
 </view>

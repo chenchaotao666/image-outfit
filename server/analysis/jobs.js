@@ -16,7 +16,7 @@ function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config
    input.preferences={}; // Legacy defaults are not user facts or detection results.
    const knowledge=require('../styling/styling-knowledge');input.stylingKnowledge=knowledge.load();
    const judgment=require('../styling/style-judgment');input.styleJudgment=judgment.load();
-   const personalStyle=require('../styling/personal-style'),personalPolicy=personalStyle.load();
+   const personalStyle=require('../styling/personal-style'),personalPolicy=personalStyle.load(input.profile.gender);
    const colorAssessment=require('../styling/color-assessment'),colorPolicy=colorAssessment.load();
    input.geometry=await vision(input.images.face,job.controller.signal);if(job.controller.signal.aborted)return;
    const photoEvidence=input.geometry.photoEvidence;delete input.geometry.photoEvidence;
@@ -41,6 +41,7 @@ function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config
    job.report.photoInputs={face:!!input.images.face,body:!!input.images.body};
    job.report.recommendationAudit=recommendationAudit;job.report.versions.knowledge=input.stylingKnowledge.version;
    job.report.judgmentAudit=judgmentAudit;job.report.versions.judgment=input.styleJudgment.rules.version;
+   if(input.profile.gender==='女')job.report.versions.styleCatalog=personalPolicy.config.version;
    job.report.personalStyleAudit=personalStyleAudit;job.report.versions.personalStyle=personalPolicy.config.version;
    job.report.colorAudit=colorAudit;job.report.versions.color=colorPolicy.config.version;
    if(saveReport){

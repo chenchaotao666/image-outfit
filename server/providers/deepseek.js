@@ -29,7 +29,7 @@ async function analyzeOnce(input,config,signal,fetchImpl=fetch){
  require('./faceplusplus').applyDetection(parsed,input.geometry);
  const normalized=result(parsed,!!input.images.body);
  if(input.geometry?.status==='unavailable'&&['medium','high'].includes(normalized.face.confidence))normalized.face.confidence='low';
- if(input.reportVersion===2)normalized.details=require('../analysis/details').validate(parsed.details,{geometry:input.geometry,quality:normalized.quality,requirePhotoColor:true,requireSkinConcerns:input.skinAnalysisVersion==='skin-concerns-1'});
+ if(input.reportVersion===2)normalized.details=require('../analysis/details').validate(parsed.details,{gender:input.profile.gender,geometry:input.geometry,quality:normalized.quality,requirePhotoColor:true,requireSkinConcerns:input.skinAnalysisVersion==='skin-concerns-1'});
  return normalized;
  }catch(error){
   if(error.code==='INVALID_MODEL_OUTPUT'&&choice.message.content.length<=60000)Object.defineProperty(error,'repairText',{value:choice.message.content});

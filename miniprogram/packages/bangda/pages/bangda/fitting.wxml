@@ -1,0 +1,40 @@
+<view wx:if="{{sheet === 'fitting'}}" class="bd-fitting">
+  <view class="bd-sheet-heading">模特试穿</view>
+  <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="bd-fitting-scroll">
+    <block wx:if="{{!fittingResult}}">
+      <view class="bd-fitting-label">试穿模特</view>
+      <view class="bd-fitting-models">
+        <button wx:for="{{['auto','female','male','custom']}}" wx:key="*this" class="{{fittingModel === item ? 'chosen' : ''}}" data-model="{{item}}" disabled="{{fittingBusy}}" bindtap="fittingModelChange">
+          <text>{{['自动','女模特','男模特','自定义模特'][index]}}</text>
+        </button>
+      </view>
+      <view wx:if="{{fittingModel === 'custom'}}" class="bd-fitting-person">
+        <view wx:if="{{fittingPersonPhoto}}" class="bd-fitting-person-row">
+          <image src="{{fittingPersonPhoto}}" mode="aspectFit" aria-label="自定义模特照片" />
+          <text>自定义模特</text>
+          <button disabled="{{fittingBusy}}" bindtap="chooseFittingPhoto">更换</button>
+          <button disabled="{{fittingBusy}}" bindtap="removeFittingPhoto">移除</button>
+        </view>
+        <block wx:else>
+          <button class="bd-fitting-import" bindtap="chooseFittingPhoto">＋ 选择模特照片</button>
+          <view class="bd-fitting-photo-tip">建议使用单人正面全身照，双手自然放下。</view>
+        </block>
+      </view>
+      <view wx:if="{{canvasItems.length}}">
+        <view class="bd-fitting-label">试穿服饰（{{canvasItems.length}}）</view>
+        <view class="bd-fitting-garments">
+          <view wx:for="{{canvasItems}}" wx:key="id"><image src="{{item.editorImage || item.image}}" mode="aspectFit" aria-label="{{item.title || '服饰'}}" /></view>
+        </view>
+      </view>
+      <button class="bd-fitting-import" disabled="{{fittingBusy}}" bindtap="importFittingBoard">从相册添加搭配图</button>
+    </block>
+    <image wx:elif="{{fittingResult.image}}" class="bd-fitting-result" src="{{fittingResult.image}}" mode="aspectFit" aria-label="生成的模特试穿图" />
+    <try-on-image wx:else class="bd-fitting-result" fitting-id="{{fittingResult.id}}" framed="{{true}}" style="display:block" />
+    <view wx:if="{{fittingError}}" class="bd-fitting-error">{{fittingError}}</view>
+  </scroll-view>
+  <button wx:if="{{!fittingResult}}" class="bd-black bd-full" loading="{{fittingBusy}}" disabled="{{fittingBusy || !canvasItems.length || (fittingModel === 'custom' && !fittingPersonPhoto)}}" bindtap="generateFitting">{{fittingBusy ? '正在生成试穿图' : '生成试穿图'}}</button>
+  <view wx:else class="bd-fitting-actions">
+    <button disabled="{{fittingBusy}}" bindtap="changeFitting">调整试穿</button>
+    <button class="bd-fitting-attach" disabled="{{fittingBusy}}" bindtap="attachFitting">{{fittingResult.id === tryOnId ? '完成' : fittingBusy ? '正在附加…' : '附到这套搭配'}}</button>
+  </view>
+</view>

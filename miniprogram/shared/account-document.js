@@ -1,7 +1,13 @@
 const api = require('./account-api');
 const legacyKeys = { wardrobe: 'yanchuang.wardrobe.v1', bangda: 'bangda.local.v1' };
 const active = new Map();
+const versions = new Map();
+function version(kind) { return versions.get(kind) || 0; }
+function changed(kind) { versions.set(kind, version(kind) + 1); }
 const pendingWrites = new Map();
+const workspaceFreshMs = 30000;
+const opening = new Map();
+let dialogs = Promise.resolve();
 const mutationId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
 // Older storage adapters could embed a photo as a data URL. Keep those files on the device.
 function keepPhotosLocal(value) {
@@ -20,9 +26,13 @@ function keepPhotosLocal(value) {
     return files.get(item);
   });
 }
-const confirm = options => new Promise((resolve, reject) => wx.showModal({
-  ...options, success: result => resolve(result.confirm), fail: reject
-}));
+function confirm(options) {
+  const result = dialogs.then(() => new Promise((resolve, reject) => wx.showModal({
+    ...options, success: choice => resolve(choice.confirm), fail: reject
+  })));
+  dialogs = result.catch(() => {});
+  return result;
+}
 
 function read(kind) {
   const doc = active.get(kind);
@@ -58,22 +68,37 @@ function schedule(doc) {
 
 function write(kind, value) {
   const doc = active.get(kind);
-  if (!doc || doc.localKey) { wx.setStorageSync(doc?.localKey || legacyKeys[kind], value); return; }
+  if (!doc || doc.localKey) {
+    wx.setStorageSync(doc?.localKey || legacyKeys[kind], value);
+    changed(kind);
+    return;
+  }
   const entry = wx.getStorageSync(doc.key);
+  doc.freshUntil = 0;
   wx.setStorageSync(doc.key, { ...entry, value: keepPhotosLocal(value), pending: mutationId() });
-  schedule(doc).catch(() => wx.showToast({ title: '已暂存，重新进入页面可同步', icon: 'none' }));
+  changed(kind);
+  schedule(doc).catch(() => {
+    doc.freshUntil = 0;
+    wx.showToast({ title: '已暂存，重新进入页面可同步', icon: 'none' });
+  });
 }
 
-async function open(kind) {
-  let userId = api.cachedUser();
-  let remote;
+async function fetchDocument(kind, userId, online) {
   try {
-    userId = (await api.session()).userId;
+    if (!online) return { userId, offline: true };
     const work = pendingWrites.get('account.data.' + userId + '.' + kind);
     if (work) await work.catch(() => {});
-    remote = await api.call('/data/' + kind, 'GET', undefined, userId);
+    const remote = await api.call('/data/' + kind, 'GET', undefined, userId);
+    return { userId, remote };
   } catch (error) {
     if (!error.offline) throw error;
+    return { userId, offline: true };
+  }
+}
+
+async function applyDocument(kind, { userId, remote, offline }) {
+  if (userId !== api.cachedUser()) throw Error('登录账号已更改，请重新打开页面');
+  if (offline) {
     const key = 'account.data.' + userId + '.' + kind;
     const legacyKey = legacyKeys[kind];
     const unclaimed = !wx.getStorageSync(legacyKey + '.claimed');
@@ -83,7 +108,6 @@ async function open(kind) {
     } else {
       active.set(kind, { localKey: 'account.draft.' + kind, legacyKey: unclaimed ? legacyKey : null });
     }
-    wx.showToast({ title: '离线使用，修改将暂存本机', icon: 'none' });
     return;
   }
   const key = 'account.data.' + userId + '.' + kind;
@@ -125,4 +149,42 @@ async function open(kind) {
   if (entry.pending) await schedule(doc);
   active.set(kind, doc);
 }
-module.exports = { open, read, write };
+function notifyOffline() {
+  wx.showToast({ title: '离线使用，修改将暂存本机', icon: 'none' });
+}
+
+async function loadDocument(kind, userId, online, reuse) {
+  const doc = active.get(kind);
+  if (reuse && online && doc?.userId === userId && Date.now() < doc.freshUntil) return true;
+  const key = JSON.stringify([kind, userId, online]);
+  if (opening.has(key)) return opening.get(key);
+  const work = (async () => {
+    const result = await fetchDocument(kind, userId, online);
+    await applyDocument(kind, result);
+    changed(kind);
+    if (!result.offline) active.get(kind).freshUntil = Date.now() + workspaceFreshMs;
+    return !result.offline;
+  })();
+  opening.set(key, work);
+  try { return await work; }
+  finally { opening.delete(key); }
+}
+
+async function openDocuments(kinds, reuse) {
+  let account;
+  try { account = await api.session(); }
+  catch (error) { if (!error.offline) throw error; }
+  const owner = account?.userId || api.cachedUser();
+  const results = await Promise.all(kinds.map(kind => loadDocument(kind, owner, Boolean(account), reuse)));
+  if (results.includes(false)) notifyOffline();
+}
+
+function open(kind) {
+  return openDocuments([kind], false);
+}
+
+function openWorkspace(...kinds) {
+  return openDocuments(kinds, true);
+}
+
+module.exports = { open, openWorkspace, read, write, version };

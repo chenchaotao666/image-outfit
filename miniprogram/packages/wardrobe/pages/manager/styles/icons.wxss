@@ -5,11 +5,9 @@
 .ui-chevron.up::after {transform:rotate(-45deg);top:8rpx;}
 .ui-chevron.left::after {transform:rotate(-135deg);left:9rpx;}
 .disclosure-label {display:inline-flex;align-items:center;justify-content:center;gap:12rpx;}
-.upload-category-parent>button:first-child,.category-group .grow {display:flex;align-items:center;gap:12rpx;}
+.upload-category-parent>button:first-child {display:flex;align-items:center;gap:12rpx;}
 .calendar-controls picker>view {display:flex;align-items:center;gap:10rpx;}
 .purchase-calendar-nav>button {display:flex;align-items:center;justify-content:center;gap:0;}
-.photo-edit-menu button {display:flex;align-items:center;gap:16rpx;}
-.photo-edit-menu image {width:28rpx;height:28rpx;}
 .upload-property-title>button>image {width:36rpx;height:36rpx;}
 .editor-tools>button {flex:1;min-width:0;}
 .editor-tools>button>image {width:36rpx;height:36rpx;}

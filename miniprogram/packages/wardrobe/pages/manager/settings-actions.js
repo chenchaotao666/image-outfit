@@ -16,6 +16,12 @@ module.exports = {
     const category = this.data.categories.find(
       (c) => c.id === this.data.menuCategory,
     );
+    if (kind === 'category-edit' || kind === 'subcategory-edit') {
+      const current = store.read().categories.find(c => c.id === this.data.menuCategory);
+      const child = kind === 'subcategory-edit' ? this.data.menuChild : '';
+      if (!current || (kind === 'subcategory-edit' && !current.children.includes(child))) return this.toast('分类已更改，请重新选择');
+      if (store.isDefaultCategory(current, child)) return this.toast('默认分类不能修改');
+    }
     if (
       (kind === "category" || kind === "category-edit") &&
       this.data.categories.some(
@@ -31,14 +37,14 @@ module.exports = {
       return this.toast("子分类已存在");
     if (kind === 'subcategory-edit' && value !== this.data.menuChild && category.children.includes(value)) return this.toast('子分类已存在');
     if (kind === 'tag-group' && this.data.tagGroups.some(g => g.name === value)) return this.toast('分类名称已存在');
-    const albumKey = this.data.inspirationTab === '收藏' ? 'favoriteAlbums' : 'albums';
-    if (kind === 'favorite-album' && this.data.state.favoriteAlbums.includes(value)) return this.toast('分类名称已存在');
+    const albumKey = this.data.inspirationTab === '收藏' ? 'outfitAlbums' : 'albums';
+    if (kind === 'favorite-album' && this.data.state.outfitAlbums.includes(value)) return this.toast('分类名称已存在');
     if (kind === 'album-edit' && value !== this.data.menuAlbum && this.data.state[albumKey].includes(value)) return this.toast('分类名称已存在');
     if (kind === 'album-edit' && this.data.menuAlbum === '默认分类') return this.toast('默认分类不能修改');
     if (
       this.persist((s) => {
         if (kind === "wardrobe") s.settings.name = value;
-        if (kind === "profile") s.profile.name = value;
+        if (kind === "profile") s.profile = { ...this.data.state.profile, name: value };
         if (kind === "category")
           s.categories.push({ id: store.uid(), name: value, children: [] });
         if (kind === "category-edit") {
@@ -49,19 +55,22 @@ module.exports = {
             if (i.category === old) i.category = value;
           });
         }
-        if (kind === "subcategory")
-          s.categories
-            .find((c) => c.id === this.data.menuCategory)
-            .children.push(value);
+        if (kind === "subcategory") {
+          const c = s.categories.find(c => c.id === this.data.menuCategory);
+          if (store.isDefaultCategory(c)) c.defaultChildren = store.defaultChildren(c);
+          c.children.push(value);
+        }
         if (kind === "album") s.albums.push(value);
-        if (kind === 'favorite-album') s.favoriteAlbums.push(value);
+        if (kind === 'favorite-album') s.outfitAlbums.push(value);
         if (kind === 'album-edit') {
           s[albumKey] = s[albumKey].map(name => name === this.data.menuAlbum ? value : name);
-          (albumKey === 'favoriteAlbums' ? s.looks : s.inspirations).forEach(item => { if (item.album === this.data.menuAlbum) item.album = value; });
+          (albumKey === 'outfitAlbums' ? s.looks : s.inspirations).forEach(item => { if (item.album === this.data.menuAlbum) item.album = value; });
         }
         if (kind === 'subcategory-edit') {
           const old = this.data.menuChild;
           const c = s.categories.find(c => c.id === this.data.menuCategory);
+          if (store.isDefaultCategory(c)) c.defaultChildren = store.defaultChildren(c);
+          if (c.hiddenChildren) c.hiddenChildren = c.hiddenChildren.map(name => name === old ? value : name);
           c.children = c.children.map(name => name === old ? value : name);
           s.items.forEach(i => { if (i.category === c.name && i.subcategory === old) i.subcategory = value; });
         }

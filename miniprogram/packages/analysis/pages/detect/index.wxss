@@ -48,3 +48,4 @@ page{background:#e8f5f5}.detect{position:relative;min-height:100vh;overflow:hidd
 .color-orbit {position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);width:330rpx;height:330rpx;border:6rpx dashed #ffffffb3;border-radius:50%;padding:20rpx}
 .color-orbit image {width:100%;height:100%;border:6rpx solid #fff;border-radius:50%}
 .color-phase .scan-bottom {border:2rpx solid #a3dfed;padding:28rpx;background:#30378e77}
+.precautions .example-start { margin:8rpx auto 0; padding:18rpx 24rpx; color:#526257; font-size:26rpx; }

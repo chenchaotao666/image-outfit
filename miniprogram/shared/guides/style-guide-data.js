@@ -435,7 +435,343 @@ module.exports={
         "source": "小程序参考/推荐/风格解析.png",
         "rights": "reference_only",
         "region": true
+      },
+      {
+        "id": "women-layer",
+        "src": "/packages/style-guide/assets/women/layer.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-black",
+        "src": "/packages/style-guide/assets/women/black.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-commute",
+        "src": "/packages/style-guide/assets/women/commute.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-red",
+        "src": "/packages/style-guide/assets/women/red.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-casual",
+        "src": "/packages/style-guide/assets/women/casual.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-wrap",
+        "src": "/packages/style-guide/assets/women/wrap.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-coat",
+        "src": "/packages/style-guide/assets/women/coat.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-wine",
+        "src": "/packages/style-guide/assets/women/wine.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-floral",
+        "src": "/packages/style-guide/assets/women/floral.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-party",
+        "src": "/packages/style-guide/assets/women/party.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
+      },
+      {
+        "id": "women-pink",
+        "src": "/packages/style-guide/assets/women/pink.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only"
       }
     ]
+  },
+  "women": {
+    "styles": [
+      {
+        "index": 0,
+        "label": "甜酷风格",
+        "tagline": "用短夹克配柔软裙摆，在鞋履或包袋上重复夹克的颜色。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "利落骨架与柔和细节同时可见，可尝试硬挺面料与曲线元素并置。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "用短夹克配柔软裙摆，在鞋履或包袋上重复夹克的颜色。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "轻纱与针织",
+            "description": "用轻薄裙摆平衡针织上衣的分量，在腰际收住上装。",
+            "imageId": "women-layer"
+          },
+          {
+            "title": "深色收腰裙",
+            "description": "用腰线和不对称的小配件打破一身深色。",
+            "imageId": "women-black"
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "label": "少年风格",
+        "tagline": "把上衣下摆收在腰际，让裤线自然垂落，鞋面保持简洁。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "轻盈量感与清晰直线适合短外套、直筒裤与轻便鞋。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "把上衣下摆收在腰际，让裤线自然垂落，鞋面保持简洁。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "浅色上衣与半裙",
+            "description": "把上衣下摆轻轻收进裙腰，柔软裙面配小包即可。",
+            "imageId": "women-casual"
+          },
+          {
+            "title": "白上衣与高腰裤",
+            "description": "保持领口简洁，用垂直裤线和干净的鞋面衔接上下装。",
+            "imageId": "women-commute"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "label": "简约知性",
+        "tagline": "用白色上装配高腰长裤，以一只结构清楚的包完成通勤搭配。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "线条均衡、轮廓清楚，可用简洁领口和适度结构呼应。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "用白色上装配高腰长裤，以一只结构清楚的包完成通勤搭配。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "白上衣与高腰裤",
+            "description": "保持领口简洁，用垂直裤线和干净的鞋面衔接上下装。",
+            "imageId": "women-commute"
+          },
+          {
+            "title": "同色连体裤",
+            "description": "让颜色从肩部延伸至裤脚，腰间只留一处收束。",
+            "imageId": "women-red"
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "label": "前卫个性",
+        "tagline": "选一处特别的剪裁做重点，其余单品沿用同色系。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "鲜明的轮廓转折或活跃的造型节奏可呼应不对称剪裁。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "选一处特别的剪裁做重点，其余单品沿用同色系。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "同色连体裤",
+            "description": "让颜色从肩部延伸至裤脚，腰间只留一处收束。",
+            "imageId": "women-red"
+          },
+          {
+            "title": "缎面裹身裙",
+            "description": "让腰侧系带形成自然褶皱，以小面积金属配件呼应光泽。",
+            "imageId": "women-wrap"
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "label": "霸气御姐",
+        "tagline": "尝试有肩线的长外套，内搭保持同色，让领口留出空间。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "视觉量感偏大且线条明晰，可用长外套或连贯裤线呼应。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "尝试有肩线的长外套，内搭保持同色，让领口留出空间。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "长外套与深色靴",
+            "description": "把重点留给有结构的外套，深色内搭和短靴连成一线。",
+            "imageId": "women-coat"
+          },
+          {
+            "title": "同色连体裤",
+            "description": "让颜色从肩部延伸至裤脚，腰间只留一处收束。",
+            "imageId": "women-red"
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "label": "浪漫妩媚",
+        "tagline": "比较裹身剪裁与高腰阔腿裤，以垂坠面料和柔和金属细节呼应曲线。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "曲线感和较明显的视觉量感可呼应垂坠面料、收腰与舒展裙摆。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "比较裹身剪裁与高腰阔腿裤，以垂坠面料和柔和金属细节呼应曲线。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "缎面裹身裙",
+            "description": "让腰侧系带形成自然褶皱，以小面积金属配件呼应光泽。",
+            "imageId": "women-wrap"
+          },
+          {
+            "title": "酒红吊带裙",
+            "description": "选择垂感裙摆和细带鞋，手包保持小巧。",
+            "imageId": "women-wine"
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "label": "自然风格",
+        "tagline": "用棉麻衬衫配直筒裤或柔软半裙，将配饰集中在腰侧。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "均衡的轮廓与舒展的线条适合留有活动空间的剪裁。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "用棉麻衬衫配直筒裤或柔软半裙，将配饰集中在腰侧。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "浅色上衣与半裙",
+            "description": "把上衣下摆轻轻收进裙腰，柔软裙面配小包即可。",
+            "imageId": "women-casual"
+          },
+          {
+            "title": "轻纱与针织",
+            "description": "用轻薄裙摆平衡针织上衣的分量，在腰际收住上装。",
+            "imageId": "women-layer"
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "label": "温柔优雅",
+        "tagline": "试试奶油白内搭与浅色下装，以圆润鞋头和小包延续线条。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "柔和转折与适中量感可用细针织、圆领与低对比层次呼应。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "试试奶油白内搭与浅色下装，以圆润鞋头和小包延续线条。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "浅色印花与小包",
+            "description": "从印花里取一个浅色用在包和鞋上，让层次连贯。",
+            "imageId": "women-floral"
+          },
+          {
+            "title": "层叠裙摆与短上衣",
+            "description": "上身保留简洁剪裁，把层次集中在腰线以下。",
+            "imageId": "women-party"
+          }
+        ]
+      },
+      {
+        "index": 8,
+        "label": "少女风格",
+        "tagline": "把细褶或轻柔印花放在一件单品上，搭配简洁平底鞋。",
+        "principles": [
+          {
+            "title": "线条与廓形",
+            "text": "轻量感与圆润细节可呼应细褶、小图案和轻盈面料。"
+          },
+          {
+            "title": "试穿要点",
+            "text": "把细褶或轻柔印花放在一件单品上，搭配简洁平底鞋。"
+          }
+        ],
+        "looks": [
+          {
+            "title": "亮粉裙与银色配件",
+            "description": "柔软衣袖与有光泽的小配件呼应，避免重复堆叠装饰。",
+            "imageId": "women-pink"
+          },
+          {
+            "title": "浅色印花与小包",
+            "description": "从印花里取一个浅色用在包和鞋上，让层次连贯。",
+            "imageId": "women-floral"
+          }
+        ]
+      }
+    ],
+    "version": "women-style-1"
   }
 };

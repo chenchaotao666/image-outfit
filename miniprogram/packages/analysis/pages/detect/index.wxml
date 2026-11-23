@@ -62,5 +62,15 @@
       <button class="primary" bindtap="finishTutorial">开始检测</button>
     </view>
   </view>
-  <view wx:if="{{notice}}" class="modal-shade" catchtouchmove="noop"><view class="sheet precautions"><view class="sheet-head"><view class="title">AI检测 注意事项</view><view class="subtitle">AI detection precautions</view></view><view class="precautions-copy">感谢您选择「AI个人形象穿搭检测」，为确保您高效准确地完成体验，请仔细阅读以下事项：</view><view class="precaution-item">1. 准备「正脸照」及「全身照」各一张；</view><view class="precaution-item">2. 建议即时拍摄，避免美颜、浓妆及滤镜；</view><view class="precaution-item">3. 选择光线良好的环境，保持自然站姿；</view><view class="precaution-item">4. 准确填写个人年龄、身高和体重。</view><view class="notice-label">照片与隐私</view><view class="privacy-note">真实分析在授权后将正脸照和所选全身照发送给 Face++，照片和资料发送给 DeepSeek；示例体验不上传照片。真实分析报告保存在账号中，标注照片仅保存在本机。请仅选择你有权使用的照片。</view><button class="primary" bindtap="acknowledge">我已阅读</button></view></view>
+  <view wx:if="{{notice}}" class="modal-shade" catchtouchmove="noop">
+    <view class="sheet precautions">
+      <view class="sheet-head"><view class="title">准备一张正脸照</view></view>
+      <view class="precautions-copy">在自然光下正视镜头，让面部完整入镜。可以直接拍摄，也可以从相册选择原图。</view>
+      <view class="precaution-item">想看身形和版型建议，可以再补充一张全身照。</view>
+      <view class="notice-label">照片与隐私</view>
+      <view class="privacy-note">真实分析在授权后将正脸照和所选全身照发送给 Face++，照片和资料发送给 DeepSeek。真实分析报告保存在账号中，标注照片仅保存在本机。请仅选择你有权使用的照片。</view>
+      <button class="primary" bindtap="acknowledge">已阅读，继续</button>
+      <button class="example-start" bindtap="tryExample">用示例照片体验</button>
+    </view>
+  </view>
 </view>

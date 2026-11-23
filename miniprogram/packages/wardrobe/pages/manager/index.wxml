@@ -1,5 +1,9 @@
-<view wx:if="{{!accountReady}}" class="account-status"><text>{{accountError || '正在读取账号数据…'}}</text><button wx:if="{{accountError}}" bindtap="loadAccount">重试</button></view>
-<view wx:else class="closet-app screen-{{screen}} tab-{{tab}} {{!screen && tab === 'home' ? 'on-home' : ''}}">
+<view class="workspace {{(communityEntry ? communityMenuVisible : !screen && !sheet && !busy && (tab === 'analysis' || tab === 'closet' || tab === 'inspiration')) ? 'workspace-bounded' : ''}}">
+<view class="workspace-body">
+<view hidden="{{!!communityEntry || tab !== 'analysis'}}"><include src="views/analysis.wxml" /></view>
+<view hidden="{{!!communityEntry || tab === 'analysis'}}">
+<view wx:if="{{!accountReady}}" class="account-status"><text>{{accountError || '正在读取账号数据…'}}</text><block wx:if="{{accountError}}"><button bindtap="loadAccount">重试</button><button bindtap="back">返回</button></block></view>
+<view wx:else class="closet-app {{!screen && (tab === 'closet' || tab === 'inspiration') ? 'tab-viewport' : ''}} screen-{{screen}} tab-{{tab}} {{!screen && tab === 'home' ? 'on-home' : ''}}">
   <view
     class="closet-nav {{(!screen && tab === 'closet') || screen === 'outfit-select' ? 'nav-dark' : ''}} {{!screen && (tab === 'home' || tab === 'mine') ? 'nav-clear' : ''}}"
     style="padding-top:{{top}}px;height:{{navHeight}}px"
@@ -7,7 +11,7 @@
     <button wx:if="{{screen || tab !== 'home'}}" class="back-button" bindtap="back" aria-label="返回">
       <image src="{{asset}}back-{{!screen && (tab === 'closet' || tab === 'home') || screen === 'outfit-select' || screen === 'catalog' ? 'white' : 'dark'}}.png" />
     </button>
-    <text>{{screen === 'tutorial' ? '' : screen ? title : tab === 'closet' ? state.settings.name : tab === 'inspiration' ? '灵感' : ''}}</text>
+    <text>{{screen === 'tutorial' ? '' : screen ? title : tab === 'closet' ? state.settings.name : tab === 'inspiration' ? '搭配' : ''}}</text>
   </view>
   <view
     class="nav-spacer"
@@ -22,14 +26,15 @@
   <include src="views/outfits.wxml" />
   <include src="views/settings.wxml" />
   <include src="views/sheets.wxml" />
-  <view class="closet-tabs" wx:if="{{!screen}}">
-    <button wx:for="{{tabs}}" wx:key="id" class="tab {{tab === item.id ? 'active' : ''}}" bindtap="switchTab" data-tab="{{item.id}}">
-      <image src="{{asset}}tab-{{item.icon}}-{{tab === item.id ? 'dark' : 'light'}}.png" />
-      <text>{{item.name}}</text>
-    </button>
-  </view>
   <view class="loading-mask" wx:if="{{busy}}">
     <view class="loading-spinner"></view>
-    <text>正在保存照片…</text>
+    <text>正在处理照片…</text>
   </view>
+</view>
+</view>
+<view hidden="{{!communityEntry}}">
+  <community-panel id="community-panel" wx:if="{{communityMounted}}" destination="{{communityEntry}}" bind:menustate="communityMenuChanged" bind:exitpanel="exitCommunity" />
+</view>
+</view>
+<wardrobe-nav class="workspace-nav" wx:if="{{communityEntry ? communityMenuVisible : !screen && !sheet && !busy}}" in-flow="{{!!communityEntry || tab === 'analysis' || tab === 'closet' || tab === 'inspiration'}}" active="{{communityEntry ? communityEntry.tab : tab}}" bind:select="switchTab" />
 </view>

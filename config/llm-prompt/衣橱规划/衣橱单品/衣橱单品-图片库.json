@@ -436,6 +436,109 @@
         21300
       ],
       "rights": "reference_only"
+    },
+    {
+      "id": "women-coat",
+      "src": "/packages/wardrobe-guide/assets/women/coat.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "coats",
+      "name": "粉色西装",
+      "order": 1,
+      "advice": "搭配素色内搭和直筒裤，把重点留给外套。"
+    },
+    {
+      "id": "women-top",
+      "src": "/packages/wardrobe-guide/assets/women/top.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "tops",
+      "name": "露肩上衣",
+      "order": 2,
+      "advice": "搭配高腰下装，选择舒适的领口宽度。"
+    },
+    {
+      "id": "women-dress",
+      "src": "/packages/wardrobe-guide/assets/women/dress.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "skirts",
+      "name": "浅色连衣裙",
+      "order": 3,
+      "advice": "以平底鞋或短靴调整正式程度。"
+    },
+    {
+      "id": "women-trousers",
+      "src": "/packages/wardrobe-guide/assets/women/trousers.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "trousers",
+      "name": "粉色长裤",
+      "order": 4,
+      "advice": "搭配奶油白上装，让彩色裤装成为重点。"
+    },
+    {
+      "id": "women-skirt-print",
+      "src": "/packages/wardrobe-guide/assets/women/skirt-print.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "trousers",
+      "name": "印花阔腿裤",
+      "order": 5,
+      "advice": "搭配纯色上衣，从印花中选一种颜色搭配包袋。"
+    },
+    {
+      "id": "women-shoes",
+      "src": "/packages/wardrobe-guide/assets/women/shoes.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "shoes",
+      "name": "尖头鞋",
+      "order": 6,
+      "advice": "通勤可换低跟或平底款，先确认鞋头留有余量。"
+    },
+    {
+      "id": "women-necklace",
+      "src": "/packages/wardrobe-guide/assets/women/necklace.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "accessories",
+      "name": "细链项链",
+      "order": 7,
+      "advice": "项链长度可随领口变化，保留适度留白。"
+    },
+    {
+      "id": "women-bag",
+      "src": "/packages/wardrobe-guide/assets/women/bag.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "group": "bags",
+      "name": "弧形肩包",
+      "order": 8,
+      "advice": "用圆润包型呼应针织或裙摆的柔和线条。"
     }
-  ]
+  ],
+  "womenCover": {
+    "src": "/packages/wardrobe-guide/assets/women/cover.jpg",
+    "gender": "女",
+    "enabled": true,
+    "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+    "rights": "reference_only"
+  }
 }

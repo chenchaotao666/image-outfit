@@ -13,6 +13,7 @@ function config(env=process.env){
  // Do not accidentally send photos to a text-only model.
  if(model!=='deepseek-flash')throw Error('Photo analysis requires DEEPSEEK_MODEL=deepseek-flash');
  if(production&&(!env.WECHAT_APP_ID||!env.WECHAT_APP_SECRET))throw Error('Production requires WECHAT_APP_ID and WECHAT_APP_SECRET');
- return {databaseFile,faceMock:require('./providers/face-mock').settings(),faceApiKey:env.FACEPLUSPLUS_API_KEY||'',faceApiSecret:env.FACEPLUSPLUS_API_SECRET||'',apiKey:env.DEEPSEEK_API_KEY||'',baseUrl,model,production,appId:env.WECHAT_APP_ID||'',appSecret:env.WECHAT_APP_SECRET||'',timeout:Math.min(120000,Math.max(1000,Number(env.MODEL_TIMEOUT_MS)||90000)),host:env.HOST||'127.0.0.1',port:Number(env.PORT)||4173};
+ const openAIImage = {apiKey:env.OPENAI_API_KEY?.trim() || '', model:env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-sunburst', quality:env.OPENAI_IMAGE_QUALITY || 'high'};
+ return {openAIImage,databaseFile,faceMock:require('./providers/face-mock').settings(),faceApiKey:env.FACEPLUSPLUS_API_KEY||'',faceApiSecret:env.FACEPLUSPLUS_API_SECRET||'',apiKey:env.DEEPSEEK_API_KEY||'',baseUrl,model,production,appId:env.WECHAT_APP_ID||'',appSecret:env.WECHAT_APP_SECRET||'',timeout:Math.min(120000,Math.max(1000,Number(env.MODEL_TIMEOUT_MS)||90000)),host:env.HOST||'127.0.0.1',port:Number(env.PORT)||4173};
 }
 module.exports={loadEnv,config};

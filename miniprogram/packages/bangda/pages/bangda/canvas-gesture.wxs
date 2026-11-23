@@ -1,0 +1,105 @@
+// Fractions are relative to the saved layer, which remains the image's aspect-fit box.
+function frame(metrics, layerRatio) {
+  if (!metrics || !metrics.ratio) return {left:0, top:0, width:1, height:1}
+  var r = layerRatio || 1
+  var imageWidth = Math.min(1, r / metrics.ratio)
+  var imageHeight = Math.min(1, metrics.ratio / r)
+  var left = (1-imageWidth)/2 + imageWidth * (metrics.left || 0)
+  var top = (1-imageHeight)/2 + imageHeight * (metrics.top || 0)
+  var w = imageWidth * ((metrics.right || 1) - (metrics.left || 0))
+  var h = imageHeight * ((metrics.bottom || 1) - (metrics.top || 0))
+  var side = Math.max(w, h*r)
+  var width = Math.min(1,side), height = Math.min(1,side/r)
+  return {
+    left:Math.max(0,Math.min(1-width,left+(w-width)/2)),
+    top:Math.max(0,Math.min(1-height,top+(h-height)/2)), width:width, height:height
+  }
+}
+
+function frameStyle(metrics, ratio) {
+  var f = frame(metrics, ratio)
+  return 'left:'+100*f.left+'%;top:'+100*f.top+'%;width:'+100*f.width+'%;height:'+100*f.height+'%'
+}
+
+function draw(piece, pose) {
+  piece.setStyle({
+    left: pose.x + '%',
+    top: pose.y + '%',
+    width: pose.size + '%',
+    height: (pose.size * (piece.getState().heightRatio || 1)) + '%'
+  })
+}
+
+function syncPose(value, oldValue, owner, piece) {
+  if (!value) return
+  var state = piece.getState()
+  if (state.dragging) return
+  var values = value.split(',')
+  state.heightRatio = +values[3] || 1
+  state.pose = { x: +values[0], y: +values[1], size: +values[2] }
+  draw(piece, state.pose)
+}
+
+function start(event, owner) {
+  if (event.touches.length !== 1) return
+  var data = event.currentTarget.dataset
+  var piece = owner.selectComponent('#canvas-piece-' + data.index)
+  if (!piece) return
+  var state = piece.getState()
+  var pose = state.pose
+  if (!pose) return
+  var bounds = owner.selectComponent('.bd-canvas').getComputedStyle(['width', 'height'])
+  var width = parseFloat(bounds.width)
+  var height = parseFloat(bounds.height)
+  if (!(width > 0 && height > 0)) return
+  var touch = event.touches[0]
+  owner.getState().gesture = {
+    piece: piece, id: data.id, finger: touch.identifier, resize: data.resize,
+    frame: data.frame || {left:0,top:0,width:1}, ratio: state.heightRatio || 1,
+    startX: touch.clientX, startY: touch.clientY, origin: pose, width: width, height: height
+  }
+  state.dragging = true
+  if (!piece.getDataset().active) owner.callMethod('selectGestureItem', { id: data.id })
+}
+
+function applyTouch(gesture, touch) {
+  var origin = gesture.origin
+  var dx = 100 * (touch.clientX - gesture.startX) / gesture.width
+  var dy = 100 * (touch.clientY - gesture.startY) / gesture.height
+  var size = gesture.resize ? Math.max(Math.min(15, origin.size), origin.size + dx / gesture.frame.width) : origin.size
+  var x = gesture.resize ? origin.x - (size-origin.size)*gesture.frame.left : origin.x + dx
+  var y = gesture.resize ? origin.y - (size-origin.size)*gesture.ratio*gesture.frame.top : origin.y + dy
+  var state = gesture.piece.getState()
+  if (x === state.pose.x && y === state.pose.y && size === state.pose.size) return
+  state.pose = { x: x, y: y, size: size }
+  draw(gesture.piece, state.pose)
+}
+
+function findTouch(touches, finger) {
+  for (var i = 0; i < touches.length; i++) {
+    if (touches[i].identifier === finger) return touches[i]
+  }
+}
+
+function move(event, owner) {
+  var gesture = owner.getState().gesture
+  if (!gesture) return
+  var touch = findTouch(event.touches, gesture.finger)
+  if (touch) applyTouch(gesture, touch)
+}
+
+function end(event, owner) {
+  var gesture = owner.getState().gesture
+  if (!gesture || findTouch(event.touches, gesture.finger)) return
+  var touch = findTouch(event.changedTouches, gesture.finger)
+  if (touch && event.type !== 'touchcancel') applyTouch(gesture, touch)
+  var state = gesture.piece.getState()
+  var pose = state.pose
+  state.dragging = false
+  owner.getState().gesture = null
+  if (pose.x !== gesture.origin.x || pose.y !== gesture.origin.y || pose.size !== gesture.origin.size) {
+    owner.callMethod('commitCanvasPose', { id: gesture.id, x: pose.x, y: pose.y, size: pose.size })
+  }
+}
+
+module.exports = { frame: frame, frameStyle: frameStyle, syncPose: syncPose, start: start, move: move, end: end }

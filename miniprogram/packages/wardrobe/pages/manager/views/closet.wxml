@@ -1,22 +1,22 @@
-<view wx:if="{{(!screen && tab === 'closet') || screen === 'catalog' || screen === 'outfit-select'}}" class="wardrobe-view">
+<view wx:if="{{(!screen && (tab === 'closet' || (tab === 'analysis' && previousWardrobeTab === 'closet'))) || screen === 'catalog' || screen === 'outfit-select'}}" class="wardrobe-view">
   <view class="wardrobe-hero" style="min-height:calc({{top + navHeight}}px + {{screen === 'catalog' ? 16 : 124}}rpx)">
     <image class="wardrobe-hero-image" src="{{asset}}closet-header.jpg" mode="aspectFill" />
     <view class="wardrobe-toolbar" wx:if="{{screen !== 'catalog'}}">
-      <button class="icon-box" bindtap="openSheet" data-sheet="season" aria-label="选择季节">
-        <image src="{{asset}}swap-dark.png"  mode="aspectFit" />
-      </button>
-      <button wx:if="{{screen !== 'outfit-select'}}" class="icon-box" bindtap="open" data-screen="categories" data-title="管理分类" aria-label="管理分类">
-        <image src="{{asset}}settings-dark.png"  mode="aspectFit" />
-      </button>
-      <button wx:if="{{screen !== 'outfit-select'}}" class="icon-box" bindtap="showCatalog" aria-label="全部单品">
-        <image src="{{asset}}grid-dark.png"  mode="aspectFit" />
-      </button>
       <button wx:if="{{screen !== 'outfit-select'}}" class="icon-box" bindtap="open" data-screen="tutorial" data-title="上传服饰" aria-label="上传服饰">
         <image src="{{asset}}plus-dark.png"  mode="aspectFit" />
       </button>
       <button wx:if="{{screen !== 'outfit-select'}}" class="mint-button match-button" bindtap="startOutfit">
         <image src="{{asset}}hanger-dark.png"  mode="aspectFit" />
         随意搭
+      </button>
+      <button class="icon-box" bindtap="openSheet" data-sheet="season" aria-label="选择季节">
+        <image src="{{asset}}swap-dark.png"  mode="aspectFit" />
+      </button>
+      <button wx:if="{{screen !== 'outfit-select'}}" class="icon-box" bindtap="showCatalog" aria-label="全部单品">
+        <image src="{{asset}}grid-dark.png"  mode="aspectFit" />
+      </button>
+      <button wx:if="{{screen !== 'outfit-select'}}" class="icon-box" bindtap="open" data-screen="categories" data-title="管理衣橱分类" aria-label="管理衣橱分类">
+        <image src="{{asset}}settings-dark.png"  mode="aspectFit" />
       </button>
     </view>
   </view>
@@ -40,25 +40,9 @@
       </button>
     </view>
     <view class="wardrobe-products">
-      <view class="category-cover" wx:if="{{screen !== 'catalog' && screen !== 'outfit-select'}}">
-        <image src="{{categoryCover}}" mode="aspectFill" />
-      </view>
-      <view class="subcategory-tabs" wx:if="{{categoryChildren.length && screen !== 'catalog'}}">
-        <button
-          wx:for="{{categoryChildren}}"
-          wx:key="*this"
-          wx:if="{{index < 4}}"
-          bindtap="subcategoryFilter"
-          data-name="{{item}}"
-          class="{{query === item ? 'active' : ''}}"
-        >
-          {{item}}
-        </button>
-        <button class="subcategory-more" bindtap="toggleSubcategoryMenu" aria-label="更多子分类"><view class="menu-lines"></view></button>
-        <view class="subcategory-popover" wx:if="{{subcategoryMenuOpen}}">
-          <button wx:for="{{categoryChildren}}" wx:key="*this" wx:if="{{index >= 4}}" class="{{query === item ? 'active' : ''}}" bindtap="subcategoryFilter" data-name="{{item}}">{{item}}</button>
-          <text wx:if="{{categoryChildren.length <= 4}}">暂无更多分类</text>
-        </view>
+      <closet-cover class="category-cover" wx:if="{{screen !== 'catalog' && screen !== 'outfit-select'}}" cover="{{categoryCover}}" />
+      <view class="subcategory-tabs" wx:if="{{categoryChildren.length && screen !== 'catalog' && !communityEntry}}">
+        <subcategory-bar category="{{category}}" names="{{categoryChildren}}" selected="{{query}}" bind:select="subcategoryFilter" />
       </view>
       <view class="search-field" wx:if="{{screen === 'catalog'}}">
         <image src="{{asset}}search-light.png"  mode="aspectFit" />
@@ -68,6 +52,7 @@
         <text>{{season}} {{color}} {{query}}</text>
         <button bindtap="resetFilter">重置</button>
       </view>
+      <view class="wardrobe-results">
       <view class="product-grid {{screen === 'catalog' ? 'three-columns' : ''}}">
         <view wx:for="{{visibleItems}}" wx:key="id" class="product-tile" bindtap="selectItem" data-id="{{item.id}}">
           <image src="{{item.image}}" mode="aspectFit" />
@@ -83,6 +68,7 @@
           ＋ 上传第一件服饰
         </button>
       </view>
+      </view>
     </view>
   </view>
   <view wx:if="{{screen === 'outfit-select'}}" class="selected-items">
@@ -91,22 +77,35 @@
     </view>
     <view wx:if="{{screen === 'outfit-select'}}" class="selection-footer"><button class="black-button" bindtap="beginSelectedOutfit">下一步</button></view>
     <view class="bottom-actions" wx:if="{{selecting && screen !== 'outfit-select'}}">
-    <button class="outline-button" bindtap="openSheet" data-sheet="move-items">移动到</button>
+    <button class="mint-button match-button" bindtap="startOutfit">
+      <image src="{{asset}}hanger-dark.png" mode="aspectFit" />随意搭
+    </button>
     <button class="black-button" bindtap="removeSelected">删除（{{selected.length}}）</button>
   </view>
 </view>
-<view class="content-pad categories-view" wx:if="{{screen === 'categories' || screen === 'category-sort'}}">
+<view class="content-pad categories-view category-manager" wx:if="{{screen === 'categories' || screen === 'category-sort'}}">
   <view class="category-group" wx:for="{{categories}}" wx:key="id">
     <view class="list-row">
-      <button class="grow align-left" bindtap="expandCategory" data-id="{{item.id}}">
-        {{item.name}}
+      <button class="category-name category-toggle" bindtap="expandCategory" data-id="{{item.id}}">
+        <text>{{item.name}}</text>
         <view class="ui-chevron {{expandedCategory === item.id ? 'down' : ''}}"></view>
       </button>
       <view wx:if="{{screen === 'category-sort'}}" class="category-sort-controls"><button bindtap="reorderCategory" data-id="{{item.id}}" data-delta="-1" aria-label="上移分类"><image src="{{asset}}editor-up.png" mode="aspectFit" /></button><button bindtap="reorderCategory" data-id="{{item.id}}" data-delta="1" aria-label="下移分类"><image src="{{asset}}editor-down.png" mode="aspectFit" /></button></view>
-      <button wx:else class="more-button" bindtap="categoryMenu" data-id="{{item.id}}">{{item.hidden ? '已隐藏 ···' : '···'}}</button>
+      <button wx:else id="category-more-{{item.id}}" class="more-button" bindtap="categoryMenu" data-id="{{item.id}}" aria-label="{{item.name}}{{item.hidden ? '，已隐藏' : ''}}，更多操作">
+        <text wx:if="{{item.hidden}}" class="category-hidden-label">已隐藏</text><text>···</text>
+      </button>
     </view>
     <view wx:if="{{expandedCategory === item.id}}" class="subcategory-list">
-      <view wx:for="{{item.children}}" wx:for-item="child" wx:key="*this" class="subcategory-row"><text>{{child}}</text><view wx:if="{{screen === 'category-sort'}}" class="category-sort-controls"><button bindtap="reorderCategory" data-id="{{item.id}}" data-child="{{child}}" data-delta="-1" aria-label="上移子分类"><image src="{{asset}}editor-up.png" mode="aspectFit" /></button><button bindtap="reorderCategory" data-id="{{item.id}}" data-child="{{child}}" data-delta="1" aria-label="下移子分类"><image src="{{asset}}editor-down.png" mode="aspectFit" /></button></view><button wx:else class="more-button" bindtap="childCategoryMenu" data-id="{{item.id}}" data-child="{{child}}">···</button></view>
+      <view wx:for="{{item.childRows}}" wx:for-item="child" wx:key="name" class="subcategory-row">
+        <text>{{child.name}}</text>
+        <view wx:if="{{screen === 'category-sort'}}" class="category-sort-controls">
+          <button bindtap="reorderCategory" data-id="{{item.id}}" data-child="{{child.name}}" data-delta="-1" aria-label="上移子分类"><image src="{{asset}}editor-up.png" mode="aspectFit" /></button>
+          <button bindtap="reorderCategory" data-id="{{item.id}}" data-child="{{child.name}}" data-delta="1" aria-label="下移子分类"><image src="{{asset}}editor-down.png" mode="aspectFit" /></button>
+        </view>
+        <button wx:else id="child-more-{{item.id}}-{{index}}" class="more-button" bindtap="categoryMenu" data-id="{{item.id}}" data-child="{{child.name}}" aria-label="{{child.name}}{{child.hidden ? '，已隐藏' : ''}}，更多操作">
+          <text wx:if="{{child.hidden}}" class="category-hidden-label">已隐藏</text><text>···</text>
+        </button>
+      </view>
       <text wx:if="{{!item.children.length}}" class="subtle">暂无子分类</text>
     </view>
   </view>
@@ -133,6 +132,10 @@
       <text>备注</text>
       <text class="subtle">{{detail.notes || '未填写'}}</text>
     </view>
+  </view>
+  <view class="button-pair">
+    <button class="black-button" bindtap="createWithItem">用这件搭配</button>
+    <button class="outline-button" bindtap="requestWithItem">请人帮搭</button>
   </view>
   <view class="button-pair">
     <button class="outline-button" bindtap="deleteItem">删除服饰</button>

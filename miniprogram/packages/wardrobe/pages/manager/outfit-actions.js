@@ -1,23 +1,22 @@
 const store = require("../../utils/closet-store");
 module.exports = {
+  openCommunityLook(e) { this.openCommunity({ look: e.currentTarget.dataset.id }); },
+  openStyleArchive() { this.openCommunity({ action: 'archive' }); },
+  openCommunityCollection() { this.openCommunity({ action: 'collection' }); },
+  openMyRequests() { this.openCommunity({ tab: 'square', action: 'myRequests' }); },
+  createWithItem() { this.openCommunity({ action: 'editor', item: this.data.detail.id }); },
+  requestWithItem() { this.openCommunity({ tab: 'square', action: 'request', item: this.data.detail.id }); },
   startOutfit() {
-    this.setData({
-      layers: [],
-      caption: "",
-      background: "#ffffff",
-      activeLayer: 0,
-      lookName: "",
-      occasion: "都市休闲",
-    });
-    this.go("outfit-select", "随意搭");
-    const firstItem = this.data.state.items[0];
-    this.setData({ selected: [], selecting: true, category: firstItem ? firstItem.category : "内搭", query: "", season: "四季", color: "", subcategory: "" });
-    this.refresh();
+    if (this.data.screen === 'catalog' && this.data.selecting && this.data.selected.length) {
+      if (this.data.selected.length > store.MAX_OUTFIT_ITEMS) return this.toast(`最多选择 ${store.MAX_OUTFIT_ITEMS} 件单品`);
+      return this.openCommunity({ action: 'editor', itemIds: this.data.selected.slice() });
+    }
+    this.openCommunity({ action: 'editor' });
   },
   beginSelectedOutfit() {
     if (!this.data.selected.length) return this.toast("请先选择单品");
     this.go("editor", "搭配拼图");
-    this.setData({ layers: [], activeLayer: 0 });
+    this.setData({ layers: [], activeLayer: 0, remakeLookId: "", remakeAlbum: "" });
     for (const id of this.data.selected) this.addLayer({currentTarget:{dataset:{id}}});
   },
   addLayer(e) {
@@ -126,8 +125,8 @@ module.exports = {
         background: this.data.background,
         caption: this.data.caption,
         occasion: this.data.occasion,
-      });
-      this.setData({ look, lookDate: this.formatLookDate(look.createdAt), sheet: "" });
+      }, this.data.remakeAlbum, this.data.remakeLookId);
+      this.setData({ look, lookDate: this.formatLookDate(look.createdAt), showLookFitting:false, sheet: "" });
       this.refresh();
       this.go("look", "随意搭");
     } catch (e) {
@@ -139,28 +138,13 @@ module.exports = {
     if (!look) return this.toast('搭配已不存在');
     this.setData({
       look, lookDate: this.formatLookDate(look.createdAt),
+      showLookFitting: Boolean(look.tryOnId),
     });
     this.go("look", "搭配详情");
   },
-  favoriteLook() {
-    if (!this.data.look.favorite && this.data.state.favoriteAlbums.length > 1) return this.setData({sheet: 'favorite-album'});
-    const id = this.data.look.id;
-    if (
-      this.persist((s) => {
-        const l = s.looks.find((l) => l.id === id);
-        l.favorite = !l.favorite;
-      })
-    ) {
-      this.setData({ look: this.data.state.looks.find((l) => l.id === id) });
-      this.toast(this.data.look.favorite ? "已收藏搭配" : "已取消收藏");
-    }
-  },
-  saveFavoriteAlbum(e) {
-    const id = this.data.look.id, album = e.currentTarget.dataset.name;
-    if (this.persist(s => { const look = s.looks.find(l => l.id === id); look.favorite = true; look.album = album; })) {
-      this.setData({ look: this.data.state.looks.find(l => l.id === id), sheet: '' });
-      this.toast('已保存到收藏');
-    }
+  switchLookView(e) {
+    const showLookFitting = e.currentTarget.dataset.view === 'fitting' && Boolean(this.data.look.tryOnId);
+    if (showLookFitting !== this.data.showLookFitting) this.setData({ showLookFitting });
   },
   formatLookDate(timestamp) {
     if (!timestamp) return '';
@@ -170,7 +154,9 @@ module.exports = {
   deleteLook() {
     wx.showModal({
       title: "删除这套搭配？",
-      content: "相关的收藏和日历记录也会删除。",
+      content: "这套搭配及关联的行程将一并删除。",
+      confirmText: "删除",
+      confirmColor: "#c43d36",
       success: (r) => {
         if (
           r.confirm &&
@@ -189,18 +175,12 @@ module.exports = {
   inspirationTabChange(e) {
     this.setData({ inspirationTab: e.currentTarget.dataset.name });
   },
-  toggleGrid() {
-    this.setData({ viewGrid: !this.data.viewGrid });
-  },
   previewInspiration(e) {
-    this.setData({
-      photo: this.data.state.inspirations.find(
-        (i) => i.id === e.currentTarget.dataset.id,
-      ),
-    });
-    this.go("photo", "灵感详情");
+    const photo = this.data.state.inspirations.find(item => item.id === e.currentTarget.dataset.id);
+    if (photo) this.setData({ photo, sheet: "inspiration-preview" });
   },
   deleteInspiration() {
+    const id = this.data.photo.id;
     wx.showModal({
       title: "删除这张灵感？",
       content: "删除后无法恢复。",
@@ -210,11 +190,11 @@ module.exports = {
           this.persist(
             (s) =>
               (s.inspirations = s.inspirations.filter(
-                (i) => i.id !== this.data.photo.id,
+                (i) => i.id !== id,
               )),
           )
         )
-          this.back();
+          this.closeSheet();
       },
     });
   },
@@ -222,19 +202,39 @@ module.exports = {
     this.setData({
       sheet: "rename",
       renameKind: this.data.inspirationTab === '收藏' ? 'favorite-album' : 'album',
-      renameTitle: this.data.inspirationTab === '收藏' ? '新增收藏分类' : '新增灵感分类',
+      renameTitle: this.data.inspirationTab === '收藏' ? '新增搭配分类' : '新增灵感分类',
       renameValue: "",
     });
   },
-  manageAlbums() { this.go('albums', this.data.inspirationTab === '收藏' ? '收藏管理' : '灵感管理'); },
-  albumMenu(e) { this.setData({ sheet: 'album-menu', menuAlbum: e.currentTarget.dataset.name }); },
+  manageAlbums() { this.go('albums', this.data.inspirationTab === '收藏' ? '搭配分类管理' : '灵感管理'); },
+  albumMenu(e) {
+    const {id, dataset} = e.currentTarget;
+    this.openRowMenu(id, 180, {sheet: 'album-menu', menuAlbum: dataset.name});
+  },
+  openRowMenu(id, heightRpx, fields) {
+    wx.createSelectorQuery().select('#' + id).boundingClientRect(rect => {
+      if (!rect) return;
+      const {windowWidth, windowHeight} = wx.getWindowInfo();
+      const above = windowHeight - rect.bottom < heightRpx * windowWidth / 750 && rect.top > windowHeight - rect.bottom;
+      this.setData({
+        ...fields, menuAbove: above,
+        menuTop: above ? rect.top : rect.bottom, menuRight: windowWidth - rect.right,
+      });
+    }).exec();
+  },
+  outfitGroupMenu() {
+    wx.showActionSheet({
+      itemList: ['查看我的帮搭'],
+      success: () => this.openMyRequests(),
+    });
+  },
   renameAlbum() { this.setData({ sheet: 'rename', renameKind: 'album-edit', renameTitle: '修改分类', renameValue: this.data.menuAlbum }); },
   deleteAlbum() {
     if (this.data.menuAlbum === '默认分类') return this.toast('默认分类不能删除');
     const favorite = this.data.inspirationTab === '收藏', name = this.data.menuAlbum;
     wx.showModal({ title: '删除这个分类？', content: '分类中的内容会移入默认分类。', success: result => {
       if (result.confirm && this.persist(s => {
-        const key = favorite ? 'favoriteAlbums' : 'albums';
+        const key = favorite ? 'outfitAlbums' : 'albums';
         s[key] = s[key].filter(album => album !== name);
         (favorite ? s.looks : s.inspirations).forEach(item => { if (item.album === name) item.album = '默认分类'; });
       })) this.closeSheet();
@@ -242,8 +242,9 @@ module.exports = {
   },
   remakeLook() {
     const look = this.data.look;
+    if (look.editor === 'bangda') return this.openCommunity({ action:'remake', look:look.id });
     this.go('editor', '搭配拼图');
-    this.setData({ layers: look.layers.map(layer => ({ ...layer })), activeLayer: 0, background: look.background, caption: look.caption || '', occasion: look.occasion, lookName: look.name, selected: look.layers.map(layer => layer.itemId).filter(Boolean) });
+    this.setData({ remakeLookId: look.id, remakeAlbum: look.album, layers: look.layers.map(layer => ({ ...layer })), activeLayer: 0, background: look.background, caption: look.caption || '', occasion: look.occasion, lookName: look.name, selected: look.layers.map(layer => layer.itemId).filter(Boolean) });
     this.refresh();
   },
   initCalendar() {

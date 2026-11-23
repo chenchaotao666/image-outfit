@@ -1,8 +1,37 @@
 const store = require("../../utils/closet-store");
-const savePhoto = require('../../utils/closet-photo').save;
+const photo = require('../../utils/closet-photo');
+const cutouts = require('../../utils/closet-cutout');
+const {removeUnusedPhotos, refreshSimulatorStorage} = require('../../utils/photo-storage');
+async function saveDraftPhotos(drafts, files) {
+  const items = [];
+  for (const draft of drafts) {
+    const item = {...draft, name:draft.name || draft.subcategory || draft.category};
+    // Restore uses the source while editing. The wardrobe only needs the final picture.
+    delete item.originalImage;
+    const path = item.image;
+    const inline = wx.env?.USER_DATA_PATH && path?.startsWith('data:image/png;base64,');
+    if (files.has(path) || inline) {
+      if (!files.get(path)) files.set(path, inline ? await cutouts.saveCutout(path) : await photo.save(path));
+      item.image = files.get(path);
+    }
+    items.push(item);
+  }
+  return items;
+}
+function newGarment(image) {
+  return { image, name:'', category:'', subcategory:'', color:'', season:'', seasons:[],
+    brand:'', price:'', notes:'', rating:3 };
+}
+function garmentError(draft) {
+  if (!draft.category) return '请选择分类';
+  if (!draft.color) return '请选择颜色';
+  if (!draft.season) return '请选择季节';
+  if (draft.price && (!Number.isFinite(Number(draft.price)) || Number(draft.price) < 0)) return '请填写有效价格';
+  return '';
+}
 module.exports = {
   chooseCategory(e) {
-    this.setData({ category: e.currentTarget.dataset.name, query: "", subcategoryMenuOpen: false });
+    this.setData({ category: e.currentTarget.dataset.name, query: "" });
     this.refresh();
   },
   search(e) {
@@ -74,23 +103,8 @@ module.exports = {
       },
     });
   },
-  moveSelected(e) {
-    const category = e.currentTarget.dataset.value;
-    if (!this.data.selected.length) return this.toast("请先选择单品");
-    if (
-      this.persist((s) =>
-        s.items.forEach((i) => {
-          if (this.data.selected.includes(i.id)) {
-            i.category = category;
-            i.subcategory = "";
-          }
-        }),
-      )
-    )
-      this.setData({ sheet: "", selected: [], selecting: false });
-  },
-  tutorialNext() {
-    this.setData({ tutorialStep: (this.data.tutorialStep + 1) % 3 });
+  tutorialChange(event) {
+    this.setData({ tutorialStep: event.detail.current });
   },
   upload() {
     this.setData({ uploadType: "item", sheet: "upload" });
@@ -104,31 +118,47 @@ module.exports = {
   },
   choosePhoto(e) {
     const source = e.currentTarget.dataset.source || "album";
+    const type = this.data.uploadType || 'item';
     this.closeSheet();
     wx.chooseMedia({
-      count: source === "album" && this.data.uploadType === "item" ? 9 : 1,
+      count: source === "album" && type === "item" ? 9 : 1,
       mediaType: ["image"],
       sourceType: [source],
       success: async (r) => {
         this.setData({ busy: true });
         try {
-          const image = await savePhoto(r.tempFiles[0].tempFilePath);
-          if (this.data.uploadType === 'replacement') {
-            this.setData({'draft.image':image});
-            this.openPhotoEditor();
+          const files = r.tempFiles?.length ? r.tempFiles : r.tempFilePaths || [];
+          const paths = files.map(file => typeof file === 'string' ? file : file?.tempFilePath || file?.path);
+          if (!paths.length || paths.some(path => !path)) return this.toast('未能读取所选照片，请重新选择');
+          if (type === 'item') {
+            this.uploadPhotoFiles = new Map();
+            const drafts = paths.map(path => newGarment(this.stageUploadPhoto(path)));
+            this.setData({uploadDrafts:source === 'album' ? drafts : [], uploadIndex:0,
+              draft:drafts[0], editingId:'', uploadMore:false});
+            this.go('upload','服饰上传');
+            this.refreshUpload();
             return;
           }
-          const pendingPhotos = this.data.uploadType === "item" ? await Promise.all(r.tempFiles.slice(1).map(file => savePhoto(file.tempFilePath))) : [];
-          if (this.data.uploadType === "avatar") {
-            this.persist((s) => { s.profile.avatar = image; });
+          if (type === 'replacement') {
+            this.cancelPhotoEditor();
+            this.retryCutout = null;
+            const draft = {...this.data.draft,image:this.stageUploadPhoto(paths[0]),originalImage:''};
+            if (this.data.uploadDrafts.length) Object.assign(draft,{category:'',subcategory:'',color:'',season:'',seasons:[]});
+            this.setData({draft});
+            this.refreshUpload();
+            return;
+          }
+          const image = await photo.save(paths[0]);
+          if (type === "avatar") {
+            this.persist((s) => { s.profile = { ...this.data.state.profile, avatar: image }; });
             this.setData({sheet: "profile"});
             return;
           }
-          if (this.data.uploadType === "feedback") {
+          if (type === "feedback") {
             this.setData({feedbackImages: (this.data.feedbackImages || []).concat(image).slice(0, 4)});
             return;
           }
-          if (this.data.uploadType === "inspiration") {
+          if (type === "inspiration") {
             this.persist((s) =>
               s.inspirations.unshift({
                 id: store.uid(),
@@ -138,31 +168,10 @@ module.exports = {
               }),
             );
             this.toast("灵感已保存");
-          } else {
-            this.setData({
-              draft: {
-                image,
-                name: "",
-                category: this.data.categories[0].name,
-                subcategory: "",
-                season: "四季",
-                color: "黑色",
-                brand: "",
-                price: "",
-                notes: "",
-                rating: 3,
-                seasons: ['春季','夏季','秋季','冬季'],
-              },
-              editingId: "",
-              pendingPhotos,
-            });
-            this.setData({uploadMore:false});
-            this.refreshUpload();
-            if (this.data.fastUpload) this.go('upload','服饰上传');
-            else this.openPhotoEditor();
           }
         } catch (err) {
-          this.toast("照片保存失败，请重试");
+          console.warn('衣橱选图失败', err?.errMsg || err?.message);
+          this.toast(err?.message || "照片读取失败，请重新选择");
         } finally {
           this.setData({ busy: false });
         }
@@ -174,9 +183,12 @@ module.exports = {
     });
   },
   editItem() {
+    this.uploadPhotoFiles = new Map();
     this.setData({
       draft: { ...this.data.detail },
+      uploadDrafts: [], uploadIndex: 0,
       editingId: this.data.detail.id,
+      uploadMore: false,
     });
     this.go("upload", "编辑服饰");
     this.refreshUpload();
@@ -188,32 +200,42 @@ module.exports = {
     if (e.currentTarget.dataset.field === "category")
       this.setData({ "draft.subcategory": "" });
   },
-  saveItem() {
+  async saveItem() {
+    if (this.data.screen !== 'upload' || this.data.busy || this.data.analysisStatus) return;
+    if (this.data.editingPhoto && !(await this.confirmPhoto())) return;
     try {
-      if (!this.data.draft.category) return this.toast('请选择分类');
-      if (!this.data.draft.name) this.setData({'draft.name':this.data.draft.subcategory || this.data.draft.category});
-      if (
-        this.data.draft.price &&
-        (!Number.isFinite(Number(this.data.draft.price)) ||
-          Number(this.data.draft.price) < 0)
-      )
-        return this.toast("请填写有效价格");
+      const drafts = this.data.uploadDrafts.length ? this.data.uploadDrafts : [this.data.draft];
+      for (const [index,draft] of drafts.entries()) {
+        const error = garmentError(draft);
+        if (error) {
+          if (drafts.length === 1) return this.toast(error);
+          this.selectBatchDraft(index);
+          wx.pageScrollTo({scrollTop:0,duration:0});
+          return this.toast('第' + (index+1) + '件：' + error);
+        }
+      }
+      this.setData({busy:true});
+      const files = this.uploadPhotoFiles || (this.uploadPhotoFiles = new Map());
+      let items;
+      try {
+        items = await saveDraftPhotos(drafts, files);
+      } catch (error) {
+        if (!photo.isStorageFull(error.message)) throw error;
+        const removed = removeUnusedPhotos();
+        const refreshed = await refreshSimulatorStorage();
+        if (!removed && !refreshed) throw error;
+        items = await saveDraftPhotos(drafts, files);
+      }
       if (this.data.editingId) {
         store.update((s) => {
           const at = s.items.findIndex((i) => i.id === this.data.editingId);
-          if (at >= 0) s.items[at] = { ...this.data.draft };
+          if (at >= 0) s.items[at] = items[0];
         });
-        this.setData({ detail: { ...this.data.draft } });
-      } else store.addItem(this.data.draft);
+        this.setData({ detail: items[0] });
+      } else store.addItems(items);
+      this.endBatchUpload();
       this.refresh();
       this.toast("服饰已保存");
-      if (!this.data.editingId && (this.data.pendingPhotos || []).length) {
-        const [image, ...pendingPhotos] = this.data.pendingPhotos;
-        this.setData({draft: {...this.data.draft, image, name: "", notes: ""}, pendingPhotos});
-        this.openPhotoEditor();
-        wx.pageScrollTo({scrollTop:0,duration:0});
-        return;
-      }
       const outfitReturn = (this.stack || []).findIndex((entry) => entry.screen === "outfit-select");
       if (outfitReturn >= 0) {
         const previous = this.stack[outfitReturn];
@@ -229,6 +251,8 @@ module.exports = {
       wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     } catch (e) {
       this.toast(e.message || "保存失败，请重试");
+    } finally {
+      if (this.data.busy) this.setData({busy:false});
     }
   },
   deleteItem() {
@@ -263,16 +287,20 @@ module.exports = {
     });
   },
   categoryMenu(e) {
-    this.setData({
-      menuCategory: e.currentTarget.dataset.id,
-      menuChild: '',
-      sheet: "category-menu",
-      menuTop: Math.min((e.touches && e.touches[0] ? e.touches[0].clientY : e.originalEvent ? e.originalEvent.clientY : this.data.top + 90), 480),
+    const {id, child = ''} = e.currentTarget.dataset;
+    const category = this.data.categories.find(c => c.id === id);
+    if (!category) return;
+    const custom = !store.isDefaultCategory(category, child);
+    const rows = (child ? 2 : 3) + (custom ? 2 : 0);
+    this.openRowMenu(e.currentTarget.id, 24 + 80 * rows, {
+      sheet: 'category-menu', menuCategory: id, menuChild: child, menuCustomCategory: custom,
+      menuHidden: child ? Boolean(category.hiddenChildren?.includes(child)) : Boolean(category.hidden),
     });
   },
   renameCategory() {
     const c = this.data.categories.find((c) => c.id === this.data.menuCategory);
-    if (/^category-\d+$/.test(c.id) && !this.data.menuChild) return this.toast('系统分类不能修改');
+    if (!c) return;
+    if (store.isDefaultCategory(c, this.data.menuChild)) return this.toast('默认分类不能修改');
     this.setData({
       sheet: "rename",
       renameKind: this.data.menuChild ? 'subcategory-edit' : 'category-edit',
@@ -282,13 +310,18 @@ module.exports = {
   },
   deleteCategory() {
     const c = this.data.categories.find((c) => c.id === this.data.menuCategory);
+    if (!c) return;
+    if (store.isDefaultCategory(c, this.data.menuChild)) return this.toast('默认分类不能删除，可以隐藏');
     if (this.data.menuChild) {
       const child = this.data.menuChild;
       if (this.data.state.items.some(i => i.category === c.name && i.subcategory === child)) return this.toast('请先移出此子分类的服饰');
-      if (this.persist(s => { s.categories.find(g => g.id === c.id).children = c.children.filter(name => name !== child); })) this.closeSheet();
+      if (this.persist(s => {
+        const group = s.categories.find(g => g.id === c.id);
+        group.children = group.children.filter(name => name !== child);
+        if (group.hiddenChildren) group.hiddenChildren = group.hiddenChildren.filter(name => name !== child);
+      })) this.closeSheet();
       return;
     }
-    if (/^category-\d+$/.test(c.id)) return this.toast('系统分类不能删除，可以隐藏');
     if (this.data.state.items.some((i) => i.category === c.name))
       return this.toast("请先将此分类的服饰移至其他分类");
     if (this.data.categories.length === 1)
@@ -318,13 +351,8 @@ module.exports = {
     });
   },
   subcategoryFilter(e) {
-    this.setData({ query: this.data.query === e.currentTarget.dataset.name ? '' : e.currentTarget.dataset.name, subcategoryMenuOpen: false });
+    this.setData({ query: this.data.query === e.detail.name ? '' : e.detail.name });
     this.refresh();
-  },
-  toggleSubcategoryMenu() { this.setData({ subcategoryMenuOpen: !this.data.subcategoryMenuOpen }); },
-  childCategoryMenu(e) {
-    this.categoryMenu(e);
-    this.setData({ menuChild: e.currentTarget.dataset.child });
   },
   sortCategories() { this.go('category-sort', '排序'); },
   reorderCategory(e) {
@@ -337,7 +365,15 @@ module.exports = {
     });
   },
   toggleCategoryVisibility() {
-    if (this.persist(s => { const c = s.categories.find(c => c.id === this.data.menuCategory); c.hidden = !c.hidden; })) this.closeSheet();
+    const child = this.data.menuChild;
+    if (this.persist(s => {
+      const c = s.categories.find(c => c.id === this.data.menuCategory);
+      if (!child) c.hidden = !c.hidden;
+      else {
+        const hidden = c.hiddenChildren || [];
+        c.hiddenChildren = hidden.includes(child) ? hidden.filter(name => name !== child) : [...hidden, child];
+      }
+    })) this.closeSheet();
   },
   categoryHelp() { this.setData({ sheet: 'category-help' }); },
 };

@@ -12,7 +12,7 @@
       wx:for="{{layers}}"
       wx:key="id"
       class="canvas-layer {{index === activeLayer ? 'active-layer' : ''}}"
-      style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:50%"
+      style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height || 50}}%"
       bindtap="selectLayer"
       data-index="{{index}}"
     >
@@ -67,17 +67,22 @@
     <view class="look-author">
       <view><image src="{{avatarImage}}" mode="aspectFill" /><text>{{state.profile.name}}</text></view>
       <text>{{lookDate}}</text>
-      <button bindtap="deleteLook" aria-label="删除搭配">···</button>
     </view>
-    <view class="saved-look-canvas" style="background:{{look.background}}">
-      <image
-        wx:for="{{look.layers}}"
-        wx:key="id"
-        src="{{item.image}}"
-        mode="aspectFit"
-        style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:50%"
-      />
-      <text class="canvas-caption">{{look.caption}}</text>
+    <block wx:if="{{look.tryOnId}}"><include src="../../../../../shared/look-view-switch.wxml" /></block>
+    <view class="look-media">
+      <view hidden="{{showLookFitting}}" class="saved-look-canvas" style="background:{{look.background}}">
+        <image
+          wx:for="{{look.layers}}"
+          wx:key="id"
+          src="{{item.image}}"
+          mode="aspectFit"
+          style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height || 50}}%"
+        />
+        <text class="canvas-caption">{{look.caption}}</text>
+      </view>
+      <view wx:if="{{look.tryOnId}}" hidden="{{!showLookFitting}}" class="look-fitting-pane">
+        <try-on-image fitting-id="{{look.tryOnId}}" framed="{{true}}" style="display:block;height:100%" />
+      </view>
     </view>
     <view class="look-footer">
       <text>{{look.name}}</text>
@@ -89,9 +94,9 @@
       <image src="{{asset}}swap-dark.png" mode="aspectFit" />
       重搭
     </button>
-    <button bindtap="favoriteLook" aria-label="{{look.favorite ? '取消收藏' : '收藏'}}">
-      <image src="{{asset}}star-{{look.favorite ? 'mint' : 'dark'}}.png"  mode="aspectFit" />
-      {{look.favorite ? '已保存' : '保存'}}
+    <button bindtap="deleteLook" aria-label="删除搭配">
+      <image src="{{asset}}trash-dark.png" mode="aspectFit" />
+      删除
     </button>
     <button bindtap="scheduleLook">
       <image src="{{asset}}calendar-dark.png"  mode="aspectFit" />
@@ -128,7 +133,7 @@
         data-date="{{item.date}}"
       >
         <text>{{item.day}}</text>
-        <view class="calendar-day-look" wx:if="{{item.look}}" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:50%" /></view>
+        <view class="calendar-day-look" wx:if="{{item.look}}" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
       </button>
     </view>
   </view>
@@ -140,7 +145,7 @@
   <view wx:if="{{calendarList}}" class="calendar-record-date">{{item.date}}</view>
   <view class="calendar-entry">
     <view bindtap="openLook" data-id="{{item.lookId}}">
-      <view class="calendar-look" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:50%" /></view>
+      <view class="calendar-look" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
       <view class="calendar-entry-details">
         <text>{{item.look.name}}</text>
         <text class="subtle">{{item.date}} · {{item.look.occasion}}</text>

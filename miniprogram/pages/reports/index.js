@@ -16,10 +16,13 @@ Page({
   open(event) {
     const id = event.currentTarget.dataset.id;
     const row = this.data.reports.find(item => item.id === id);
-    const page = row?.accountReport ? 'report-v2' : 'report';
-    wx.navigateTo({ url: '/packages/analysis/pages/' + page + '/index?id=' + encodeURIComponent(id) });
+    if (row) wx.navigateTo({ url: reports.detailUrl(row) });
   },
-  sample() { wx.navigateTo({ url: '/packages/analysis/pages/report-v2/index?sample=1' }); },
+  sample() {
+    wx.showActionSheet({itemList:['女性示例报告','男性示例报告'],success:({tapIndex})=>{
+      wx.navigateTo({url:'/packages/analysis/pages/report-v2/index?sample='+(tapIndex===0?'women':'men')});
+    }});
+  },
   start() { wx.navigateTo({ url: '/packages/analysis/pages/detect/index' }); },
   remove(event) {
     const row = this.data.reports.find(item => item.id === event.currentTarget.dataset.id);

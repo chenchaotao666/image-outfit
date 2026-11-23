@@ -165,6 +165,183 @@ module.exports={
   },
   "combinationAdvice": "上装可以比下装多一些，便于换洗和变化；先补齐纯色基础款，再增加图案和设计细节。一件外套尽量搭配两套内搭，鞋包优先选择能重复使用的颜色。已有够用的单品不必重复购买。",
   "unit": "规划单位：普通服装按件、鞋按双、套装按套。百分比表示计划中的单位占比，不是预算或现有衣橱统计。",
+  "women": {
+    "version": "women-wardrobe-1",
+    "sourceIds": [
+      "usu-principles",
+      "usu-elements"
+    ],
+    "evidence": "文献支持协调、视觉重点、比例以及颜色与款式的区分。下列百分比和件数是项目编辑制定的衣橱起始方案，不是文献给出的最佳比例，也不是面部检测结果。",
+    "matching": "根据本报告分析得到的个人风格索引匹配方案；没有分析结果时使用明确标注的一般起始方案。不读取偏好默认值。",
+    "colorRules": [
+      {
+        "id": "women-color-office",
+        "when": {
+          "styleIndex": 2
+        },
+        "percent": 75,
+        "reason": "简约知性衣橱以基础色衔接上衣与通勤下装。"
+      }
+    ],
+    "colorDefault": {
+      "id": "color-everyday",
+      "percent": 65,
+      "reason": "通用起始方案：日常搭配以基础色衔接衣橱，再用少量彩色单品增加变化。"
+    },
+    "colorAdvice": "基础色可以选黑、白、灰、深蓝；时尚色用于一件上装、外套或配饰，让整套服装保留一个色彩重点。",
+    "styleRules": [
+      {
+        "id": "women-style-design",
+        "when": {
+          "styleIndex": 3
+        },
+        "percent": 55,
+        "reason": "前卫个性方向可在廓形或局部细节上留出更多选择。"
+      }
+    ],
+    "styleDefault": {
+      "id": "style-everyday",
+      "percent": 65,
+      "reason": "通用起始方案：先用基础款建立常用组合，再用设计款增加层次。"
+    },
+    "styleAdvice": "基础款侧重简洁、合身和好搭；设计款可以选择图案衬衫、纹理外套或有细节的配饰。颜色鲜艳不等于款式复杂，两项可以分开安排。",
+    "categories": [
+      {
+        "name": "外套",
+        "color": "#00bdc7",
+        "items": "轻结构外套与换季夹克",
+        "reason": "用于换季和场合变化，优先选择能搭配多件内搭的款式。"
+      },
+      {
+        "name": "上装",
+        "color": "#22cbd3",
+        "items": "衬衫、针织与日常上衣",
+        "reason": "靠近面部且更常换洗，保留较多颜色与面料组合。"
+      },
+      {
+        "name": "裤装",
+        "color": "#4ed5dc",
+        "items": "直筒裤、阔腿裤与牛仔裤",
+        "reason": "以常穿版型和基础色衔接多件上装。"
+      },
+      {
+        "name": "鞋履",
+        "color": "#78e1e5",
+        "items": "日常鞋与场合用鞋",
+        "reason": "按常用场合分配，兼顾舒适与轮换。"
+      },
+      {
+        "name": "内搭",
+        "color": "#98e8ea",
+        "items": "叠穿用纯色打底",
+        "reason": "此处指打底层，不重复计入作为独立外穿单品的上装。"
+      },
+      {
+        "name": "包袋",
+        "color": "#b4eeee",
+        "items": "实用日常包",
+        "reason": "先覆盖容量与常用场景，再增加不同款式。"
+      },
+      {
+        "name": "裙装",
+        "color": "#c9f3f3",
+        "items": "连衣裙、半身裙",
+        "reason": "连衣裙可独立成套，半裙可与已有上装轮换。"
+      },
+      {
+        "name": "配饰",
+        "color": "#e1f8f7",
+        "items": "耳饰、项链、丝巾或腰带",
+        "reason": "用少量配饰连接配色与细节。"
+      }
+    ],
+    "quantityRules": [
+      {
+        "id": "women-quantity-romantic",
+        "when": {
+          "styleIndex": 5
+        },
+        "counts": [
+          3,
+          5,
+          2,
+          3,
+          2,
+          2,
+          5,
+          2
+        ],
+        "reason": "浪漫妩媚方向可以增加裙装的轮换，用不同鞋包改变正式程度。"
+      }
+    ],
+    "quantityDefault": {
+      "id": "quantity-everyday",
+      "counts": [
+        3,
+        6,
+        4,
+        3,
+        2,
+        2,
+        2,
+        2
+      ],
+      "reason": "从可轮换的上衣、裤装和裙装开始，按实际穿着频率调整。"
+    },
+    "combinationAdvice": "上装可以比下装多一些，便于换洗和变化；先补齐纯色基础款，再增加图案和设计细节。一件外套尽量搭配两套内搭，鞋包优先选择能重复使用的颜色。已有够用的单品不必重复购买。",
+    "unit": "普通服饰和包袋按件、鞋按双，连衣裙整件归入裙装。比例表示建议数量占比。"
+  },
+  "womenItems": {
+    "title": "衣橱单品规划",
+    "english": "My style wardrobe items",
+    "intro": "衣服不一定要多，关键是能组合成适合自己的穿搭。先整理已有单品，留下合身、常穿、容易搭配的款式，再按日常场合补齐缺口。",
+    "emphasis": "从一件外套、两套内搭开始，配上合适的裤装和鞋履。让新添的每一件衣服，都能与现有衣橱产生新的组合。",
+    "heading": "你的衣橱单品搭配示范如下",
+    "groups": [
+      {
+        "id": "coats",
+        "title": "外套单品",
+        "category": "外套",
+        "intro": "优先选择合身的外套。颜色和面料能与常穿内搭组合，再适当增加纹理或设计细节。"
+      },
+      {
+        "id": "tops",
+        "title": "上装单品",
+        "category": "上装",
+        "intro": "一件简洁上衣可以连接半裙与长裤，领口和袖口留出活动空间。"
+      },
+      {
+        "id": "skirts",
+        "title": "裙装单品",
+        "category": "裙装",
+        "intro": "比较裙摆的垂感与活动余量，按场合选择长度。"
+      },
+      {
+        "id": "shoes",
+        "title": "鞋履单品",
+        "category": "鞋履",
+        "intro": "先覆盖常用场合，再增加款式。试穿时优先检查合脚、支撑与舒适度。"
+      },
+      {
+        "id": "trousers",
+        "title": "裤装单品",
+        "category": "裤装",
+        "intro": "裤装可以比上装少一些，以常穿版型与基础色衔接不同上衣。"
+      },
+      {
+        "id": "accessories",
+        "title": "配饰单品",
+        "category": "配饰",
+        "intro": "配饰用于连接颜色与细节。一次保留一两个重点，日常更容易搭得协调。"
+      },
+      {
+        "id": "bags",
+        "title": "包袋单品",
+        "category": "包袋",
+        "intro": "先按容量、重量和常用场合选包，再让颜色与鞋履或衣物呼应。"
+      }
+    ]
+  },
   "itemRules": {
     "title": "衣橱单品规划",
     "english": "My style wardrobe items",
@@ -648,8 +825,111 @@ module.exports={
           21300
         ],
         "rights": "reference_only"
+      },
+      {
+        "id": "women-coat",
+        "src": "/packages/wardrobe-guide/assets/women/coat.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "coats",
+        "name": "粉色西装",
+        "order": 1,
+        "advice": "搭配素色内搭和直筒裤，把重点留给外套。"
+      },
+      {
+        "id": "women-top",
+        "src": "/packages/wardrobe-guide/assets/women/top.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "tops",
+        "name": "露肩上衣",
+        "order": 2,
+        "advice": "搭配高腰下装，选择舒适的领口宽度。"
+      },
+      {
+        "id": "women-dress",
+        "src": "/packages/wardrobe-guide/assets/women/dress.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "skirts",
+        "name": "浅色连衣裙",
+        "order": 3,
+        "advice": "以平底鞋或短靴调整正式程度。"
+      },
+      {
+        "id": "women-trousers",
+        "src": "/packages/wardrobe-guide/assets/women/trousers.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "trousers",
+        "name": "粉色长裤",
+        "order": 4,
+        "advice": "搭配奶油白上装，让彩色裤装成为重点。"
+      },
+      {
+        "id": "women-skirt-print",
+        "src": "/packages/wardrobe-guide/assets/women/skirt-print.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "trousers",
+        "name": "印花阔腿裤",
+        "order": 5,
+        "advice": "搭配纯色上衣，从印花中选一种颜色搭配包袋。"
+      },
+      {
+        "id": "women-shoes",
+        "src": "/packages/wardrobe-guide/assets/women/shoes.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "shoes",
+        "name": "尖头鞋",
+        "order": 6,
+        "advice": "通勤可换低跟或平底款，先确认鞋头留有余量。"
+      },
+      {
+        "id": "women-necklace",
+        "src": "/packages/wardrobe-guide/assets/women/necklace.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "accessories",
+        "name": "细链项链",
+        "order": 7,
+        "advice": "项链长度可随领口变化，保留适度留白。"
+      },
+      {
+        "id": "women-bag",
+        "src": "/packages/wardrobe-guide/assets/women/bag.jpg",
+        "gender": "女",
+        "enabled": true,
+        "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+        "rights": "reference_only",
+        "group": "bags",
+        "name": "弧形肩包",
+        "order": 8,
+        "advice": "用圆润包型呼应针织或裙摆的柔和线条。"
       }
-    ]
+    ],
+    "womenCover": {
+      "src": "/packages/wardrobe-guide/assets/women/cover.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    }
   },
   "sources": [
     {

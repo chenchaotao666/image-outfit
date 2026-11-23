@@ -82,6 +82,94 @@
       "source": "小程序参考/推荐/风格解析.png",
       "rights": "reference_only",
       "region": true
+    },
+    {
+      "id": "women-layer",
+      "src": "/packages/style-guide/assets/women/layer.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-black",
+      "src": "/packages/style-guide/assets/women/black.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-commute",
+      "src": "/packages/style-guide/assets/women/commute.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-red",
+      "src": "/packages/style-guide/assets/women/red.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-casual",
+      "src": "/packages/style-guide/assets/women/casual.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-wrap",
+      "src": "/packages/style-guide/assets/women/wrap.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-coat",
+      "src": "/packages/style-guide/assets/women/coat.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-wine",
+      "src": "/packages/style-guide/assets/women/wine.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-floral",
+      "src": "/packages/style-guide/assets/women/floral.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-party",
+      "src": "/packages/style-guide/assets/women/party.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
+    },
+    {
+      "id": "women-pink",
+      "src": "/packages/style-guide/assets/women/pink.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only"
     }
   ]
 }

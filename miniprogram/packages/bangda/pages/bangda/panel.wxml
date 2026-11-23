@@ -1,0 +1,6 @@
+<wxs module="canvasGesture" src="./canvas-gesture.wxs" />
+<view wx:if="{{!accountReady}}" class="account-status"><text>{{accountError || '正在读取账号数据…'}}</text><button wx:if="{{accountError}}" bindtap="loadAccount">重试</button></view>
+<view wx:else style="--bd-status-top:{{top}}px;--bd-nav-height:{{navHeight}}px" class="bd-app {{view === 'main' && tab !== 'mine' && !selectMode ? 'tab-viewport' : ''}} bd-view-{{view}} {{tab === 'square' && view === 'main' ? 'bd-square-bg' : ''}} {{view === 'editor' ? 'bd-editor-bg' : ''}}">
+ <view class="bd-header {{tab === 'mine' && view === 'main' ? 'bd-header-profile' : ''}}" style="padding-top:{{top}}px"><view class="bd-nav"><button wx:if="{{!selectMode}}" class="bd-back" bindtap="back" aria-label="返回"><image src="{{asset}}back-dark.png" /></button><text>{{title}}</text></view></view>
+ <include src="square.wxml" /><include src="mine.wxml" /><include src="details.wxml" /><include src="editor.wxml" /><include src="catalog.wxml" /><include src="forms.wxml" /><include src="account.wxml" /><include src="sheets.wxml" />
+</view>

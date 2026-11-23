@@ -1,0 +1,5 @@
+.fitting-photo{padding:24rpx 0;display:grid;gap:16rpx;color:#333;font-size:28rpx}
+.fitting-photo image{width:100%;border-radius:16rpx}
+.fitting-photo button{font-size:24rpx}
+.fitting-framed{height:100%;padding:0;display:flex;align-items:center;justify-content:center;background:#f6f5f3}
+.fitting-framed image{display:block;width:100%;height:100%;border-radius:0}

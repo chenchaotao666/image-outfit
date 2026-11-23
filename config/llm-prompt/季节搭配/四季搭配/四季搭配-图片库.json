@@ -357,6 +357,68 @@
         20693
       ],
       "rights": "reference_only"
+    },
+    {
+      "id": "women-spring",
+      "src": "/packages/analysis/assets/seasons/women-spring.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "season": "spring",
+      "order": 1,
+      "colors": [
+        "#eeeeec",
+        "#d9ddcf"
+      ]
+    },
+    {
+      "id": "women-summer",
+      "src": "/packages/analysis/assets/seasons/women-summer.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "season": "summer",
+      "order": 1,
+      "colors": [
+        "#fffaf4",
+        "#b2ccb9"
+      ]
+    },
+    {
+      "id": "women-autumn",
+      "src": "/packages/analysis/assets/seasons/women-autumn.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "season": "autumn",
+      "order": 1,
+      "colors": [
+        "#c82635",
+        "#f5efeb"
+      ]
+    },
+    {
+      "id": "women-winter",
+      "src": "/packages/analysis/assets/seasons/women-winter.jpg",
+      "gender": "女",
+      "enabled": true,
+      "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性",
+      "rights": "reference_only",
+      "season": "winter",
+      "order": 1,
+      "colors": [
+        "#b61f28",
+        "#3b302d"
+      ]
     }
-  ]
+  ],
+  "womenCover": {
+    "src": "/packages/analysis/assets/seasons/women-cover.jpg",
+    "source": "小程序参考/截图参考/AI穿搭分析/报告详情/女性/推荐/四季搭配.png",
+    "rights": "reference_only",
+    "gender": "女"
+  }
 }

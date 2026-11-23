@@ -1,0 +1,10 @@
+<view class="mini-look" style="background:{{item.background}}">
+  <image
+    wx:for="{{item.layers}}"
+    wx:for-item="layer"
+    wx:key="id"
+    src="{{layer.image}}"
+    mode="aspectFit"
+    style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%"
+  />
+</view>

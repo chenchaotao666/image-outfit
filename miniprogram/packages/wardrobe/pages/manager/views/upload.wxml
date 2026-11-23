@@ -1,18 +1,16 @@
 <view class="upload-tutorial" wx:if="{{screen === 'tutorial'}}">
-  <view class="tutorial-capsule" bindtap="tutorialNext">
-    <image
-      class="tutorial-photo"
-      src="{{asset}}{{tutorialStep === 0 ? 'tutorial' : tutorialStep === 1 ? 'tutorial-flat' : 'tutorial-room'}}.jpg"
-      mode="aspectFit"
-    />
-    <text class="tutorial-number">{{tutorialStep + 1}}</text>
-    <view class="tutorial-copy">
-      {{tutorialStep === 0 ? '选择一处纯色平整（如床单）背景，颜色不要与衣服色相近，以免影响抠图效果' : tutorialStep === 1 ? '单件服饰去掉衣架，平铺在背景' : '尽可能正上方拍照'}}
-    </view>
+  <view class="tutorial-capsule">
+    <swiper class="tutorial-swiper" current="{{tutorialStep}}" bindchange="tutorialChange" circular>
+      <swiper-item wx:for="{{tutorialSlides}}" wx:key="image">
+        <view class="tutorial-slide">
+          <image class="tutorial-photo" src="{{asset}}{{item.image}}" mode="aspectFit" />
+          <text class="tutorial-number">{{index + 1}}</text>
+          <view class="tutorial-copy">{{item.copy}}</view>
+        </view>
+      </swiper-item>
+    </swiper>
     <view class="tutorial-dots">
-      <text class="{{tutorialStep === 0 ? 'active' : ''}}"></text>
-      <text class="{{tutorialStep === 1 ? 'active' : ''}}"></text>
-      <text class="{{tutorialStep === 2 ? 'active' : ''}}"></text>
+      <text wx:for="{{tutorialSlides}}" wx:key="image" class="{{tutorialStep === index ? 'active' : ''}}"></text>
     </view>
   </view>
   <view class="tutorial-en">Upload tutorial</view>

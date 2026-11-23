@@ -1,11 +1,14 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const { ApiError } = require('../contract');
+const { validOutlines } = require('./outlines');
 let active = false;
 async function cutout(data) {
   if (typeof data.image !== 'string' || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data.image))
     throw new ApiError('INVALID_IMAGE', '请选择有效的 PNG、JPEG 或 WebP 图片', 400);
   if (data.image.length > 10 * 1024 * 1024) throw new ApiError('TOO_LARGE', '图片过大，请缩小后重试', 413);
+  if ('outlines' in data && !validOutlines(data.outlines))
+    throw new ApiError('INVALID_OUTLINES', '未能定位所选服饰', 400);
   if (active) throw new ApiError('BUSY', '正在处理图片，请稍后再试', 429);
   active = true;
   try {
@@ -27,7 +30,7 @@ async function cutout(data) {
         if (code !== 0) return fail();
         try { const value = JSON.parse(result); if (!value.image?.startsWith('data:image/png;base64,')) return fail(); finish(null, value); } catch { fail(); }
       });
-      worker.stdin.end(JSON.stringify({ image: data.image, white: data.white === true }));
+      worker.stdin.end(JSON.stringify({ image: data.image, white: data.white === true, outlines:data.outlines }));
     });
   } finally { active = false; }
 }

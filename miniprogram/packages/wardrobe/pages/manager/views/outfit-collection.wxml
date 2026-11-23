@@ -1,0 +1,32 @@
+<view wx:if="{{screen === 'outfit-collection'}}" class="outfit-collection" style="top:{{top + navHeight}}px">
+  <view class="collection-toolbar">
+    <button wx:if="{{!collectionPhotos}}" bindtap="openCollectionOccasions">{{collectionOccasion || '场合筛选'}} ▾</button>
+    <view class="collection-anchor">
+      <button bindtap="openSheet" data-sheet="collection-albums">{{collectionAlbum}} ▾</button>
+      <view wx:if="{{sheet === 'collection-albums'}}" class="collection-menu">
+        <button wx:for="{{collectionAlbums}}" wx:key="*this" data-name="{{item}}" bindtap="chooseCollectionAlbum">{{item}}</button>
+      </view>
+    </view>
+    <button class="collection-select" bindtap="toggleCollectionSelection">{{collectionSelecting ? '取消' : '选择'}}</button>
+  </view>
+  <scroll-view class="collection-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="collection-grid">
+      <view wx:for="{{collectionCards}}" wx:key="id" class="collection-card" bindtap="tapCollectionItem" data-id="{{item.id}}" aria-label="{{item.name || (collectionPhotos ? '灵感图片' : '搭配')}}">
+        <view wx:if="{{collectionPhotos}}" class="mini-look"><image class="collection-photo" src="{{item.image}}" mode="aspectFit" /></view>
+        <block wx:else><include src="look-thumbnail.wxml" /></block>
+        <text wx:if="{{collectionSelecting}}" class="collection-check {{collectionChecked[item.id] ? 'checked' : ''}}">{{collectionChecked[item.id] ? '✓' : ''}}</text>
+      </view>
+    </view>
+    <view wx:if="{{!collectionCards.length}}" class="collection-empty">该分类下暂无{{collectionPhotos ? '灵感图片' : collectionOccasion ? '符合场合的搭配' : '搭配'}}</view>
+  </scroll-view>
+  <view wx:if="{{collectionSelecting}}" class="collection-actions">
+    <view class="collection-anchor">
+      <button class="outline-button" disabled="{{!collectionCount || collectionAlbums.length < 2}}" bindtap="openSheet" data-sheet="collection-move">移动到</button>
+      <view wx:if="{{sheet === 'collection-move'}}" class="collection-menu move-menu">
+        <block wx:for="{{collectionAlbums}}" wx:key="*this"><button wx:if="{{item !== collectionAlbum}}" data-name="{{item}}" bindtap="moveCollectionItems">{{item}}</button></block>
+      </view>
+    </view>
+    <button class="black-button" disabled="{{!collectionCount}}" bindtap="deleteCollectionItems">删除({{collectionCount}})</button>
+  </view>
+  <view wx:if="{{sheet === 'collection-albums' || sheet === 'collection-move'}}" class="collection-dismiss" bindtap="closeSheet" catchtouchmove="noop"></view>
+</view>

@@ -2,6 +2,7 @@
 /models/vision/*.onnx
 /models/vision/*.download
 __pycache__/
+/models/tryon/runtime/
 node_modules/
 /server/data/
 *.log

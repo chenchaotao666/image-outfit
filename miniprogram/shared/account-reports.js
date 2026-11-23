@@ -29,4 +29,9 @@ async function remove(row) {
   if (row.accountReport) await api.call('/reports/' + encodeURIComponent(row.id), 'DELETE');
   cache.remove(row.id);
 }
-module.exports = { list, load, update, remove };
+function detailUrl(row) {
+  const page = row.accountReport || row.schemaVersion === 2 ? 'report-v2' : 'report';
+  return '/packages/analysis/pages/' + page + '/index?id=' + encodeURIComponent(row.id);
+}
+
+module.exports = { list, load, update, remove, detailUrl };

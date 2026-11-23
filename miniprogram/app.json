@@ -12,41 +12,19 @@
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#f5f6f6"
   },
-  "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#00b9c2",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
-    "list": [
-      {
-        "pagePath": "pages/home/index",
-        "text": "首页",
-        "iconPath": "assets/home.png",
-        "selectedIconPath": "assets/home-active.png"
-      },
-      {
-        "pagePath": "pages/reports/index",
-        "text": "报告",
-        "iconPath": "assets/report.png",
-        "selectedIconPath": "assets/report-active.png"
-      },
-      {
-        "pagePath": "pages/intro/index",
-        "text": "介绍",
-        "iconPath": "assets/intro.png",
-        "selectedIconPath": "assets/intro-active.png"
-      },
-      {
-        "pagePath": "pages/mine/index",
-        "text": "我的",
-        "iconPath": "assets/user.png",
-        "selectedIconPath": "assets/user-active.png"
-      }
-    ]
-  },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
+  "preloadRule": {
+    "packages/wardrobe/pages/manager/index": {
+      "network": "all",
+      "packages": ["packages/bangda"]
+    },
+    "packages/bangda/pages/bangda/index": {
+      "network": "all",
+      "packages": ["packages/wardrobe"]
+    }
+  },
   "subPackages": [
     {
       "root": "packages/analysis",
@@ -56,7 +34,8 @@
         "pages/report-v2/index",
         "pages/package/index",
         "pages/color-guide/index",
-        "pages/season-guide/index"
+        "pages/season-guide/index",
+        "pages/look-guide/index"
       ]
     },
     {

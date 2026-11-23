@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "styleIsolation": "shared",
+  "usingComponents": {
+    "closet-cover": "/components/closet-cover/index",
+    "try-on-image": "/components/try-on-image/index"
+  }
+}

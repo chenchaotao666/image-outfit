@@ -1,10 +1,4 @@
 const asset = "/packages/wardrobe/assets/";
-const tabs = [
-  { id: "home", name: "首页", icon: "home" },
-  { id: "closet", name: "衣橱", icon: "closet" },
-  { id: "inspiration", name: "灵感", icon: "bulb" },
-  { id: "mine", name: "我的", icon: "user" },
-];
 const seasons = ["四季", "春季", "夏季", "秋季", "冬季"];
 const colors = [
   { name: "黑色", value: "#333333" },
@@ -53,4 +47,4 @@ const help = [
     text: "当前版本尚未接入会员支付、实时天气与好友协作服务。衣橱管理和本地搭配功能可以直接使用。",
   },
 ];
-module.exports = { asset, tabs, seasons, colors, skins, occasions, help };
+module.exports = { asset, seasons, colors, skins, occasions, help };

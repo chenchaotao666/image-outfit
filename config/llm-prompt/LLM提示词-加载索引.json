@@ -1,5 +1,5 @@
 {
-  "version": "report-prompts-16",
+  "version": "report-prompts-17",
   "system": "报告总则-LLM提示词.txt",
   "output": "报告输出结构-LLM提示词.txt",
   "details": [
@@ -33,5 +33,12 @@
     "v2MaxTokens": 10000
   },
   "judgmentInstruction": "volume、curvature按配置outputMode=llm_guided及levels进行造型参考判断，输出0至4档位和具体事实依据；只有相关信息不足时输出null，不能无条件留空。dynamics按检测特征与配置档位生成造型建议，不按偏好匹配。不得编造检测事实、权重、测量阈值或人格推论。",
-  "knowledgeInstruction": "这是项目编辑的搭配建议，不是检测标准。按适用条件使用，文案简短。不得改写检测分类、估算数值或编造科学来源。"
+  "knowledgeInstruction": "这是项目编辑的搭配建议，不是检测标准。按适用条件使用，文案简短。不得改写检测分类、估算数值或编造科学来源。",
+  "women": {
+    "policies": {
+      "个人风格-推荐规则.json": "女性个人风格-推荐规则.json",
+      "衣橱规划-推荐规则.json": "女性衣橱规划-推荐规则.json"
+    },
+    "details": "妆容/女性穿搭与妆容-LLM提示词.txt"
+  }
 }

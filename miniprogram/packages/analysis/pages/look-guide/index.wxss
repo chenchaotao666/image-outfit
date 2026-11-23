@@ -1,0 +1,15 @@
+.guide {min-height:100vh;padding:36rpx 32rpx 72rpx;background:#171717;color:#eeeae7}
+.guide.light {background:#f6f3ed;color:#292624}
+.intro {display:flex;align-items:center;gap:32rpx;padding:12rpx 0 42rpx;border-bottom:1rpx solid #8887}
+.cover {width:248rpx;height:340rpx;flex-shrink:0;border-radius:4rpx}
+.intro-copy {flex:1}.sample,.note {font-size:22rpx;opacity:.7}
+.title {font-size:44rpx;font-weight:600;margin:12rpx 0 18rpx}
+.summary,.part-copy {font-size:26rpx;line-height:1.75}
+.heading {font-size:32rpx;font-weight:600;margin-bottom:10rpx}
+.gallery {margin:36rpx 0}.photos {display:flex;flex-wrap:wrap;gap:20rpx}
+.photo {width:calc(50% - 10rpx)}.photo image {width:100%;height:330rpx;display:block}
+.photo text {display:block;font-size:24rpx;padding:10rpx 0}
+.part {display:flex;align-items:center;gap:24rpx;border-bottom:1rpx solid #8885;padding:34rpx 0}
+.part-photo {width:176rpx;height:202rpx;border-radius:4rpx;flex-shrink:0}
+.parts>.part-copy,.note {margin-top:30rpx}.tip {margin-top:12rpx;opacity:.76}
+.color {margin-right:18rpx}.empty {padding:64rpx 36rpx;color:#666}

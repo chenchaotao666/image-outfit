@@ -7,6 +7,13 @@ Page({
   onLoad(){this.setData({preferences:{},occasions:['日常休闲','商务通勤','社交聚会'],styles:['简洁耐看','精致优雅','个性鲜明'],maintenance:['轻松打理','愿意造型']});const p=api.pending();if(p){this.control={stopped:false};this.setData({notice:false,stage:'analyzing',real:true,scanText:'正在恢复分析任务…'});api.resume(p,s=>this.updateStage(s),this.control).then(r=>this.finish(r)).catch(e=>{if(!this.disposed)this.setData({stage:'photo',error:e.message});});}},
   preference(e){this.setData({['preferences.'+e.currentTarget.dataset.field]:e.currentTarget.dataset.value});},
   acknowledge() { this.setData({notice:false,tutorial:true,agreed:true}); },
+  tryExample() {
+    wx.showActionSheet({ itemList: ['男性示例', '女性示例'], success: ({tapIndex}) => {
+      const report = require('../../../../shared/sample-report').preview(tapIndex === 0 ? 'men' : 'women');
+      try { this.finish(report); }
+      catch { wx.showToast({ title: '未能保存示例报告，请检查本机存储后重试', icon: 'none' }); }
+    } });
+  },
   finishTutorial() { this.setData({tutorial:false}); },
   switchFaceCamera() { this.setData({faceCamera:this.data.faceCamera === 'back' ? 'front' : 'back'}); },
   choose(event) {
