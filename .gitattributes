@@ -1,1 +1,2 @@
 *.sh text eol=lf
+小程序参考/录屏/形象穿搭.mp4 filter=lfs diff=lfs merge=lfs -text
