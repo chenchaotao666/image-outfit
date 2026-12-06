@@ -4,7 +4,7 @@ Page({
   onLoad() { this.enterWorkspace(); },
   enterWorkspace() {
     this.setData({ failed: false });
-    wx.redirectTo({ url: navigation.wardrobePage + '?tab=analysis',
+    wx.redirectTo({ url: navigation.wardrobePage + '?tab=home',
       fail: () => this.setData({ failed: true }) });
   }
 });

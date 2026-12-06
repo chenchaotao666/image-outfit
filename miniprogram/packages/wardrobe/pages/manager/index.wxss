@@ -1,6 +1,7 @@
 @import "styles/common.wxss";
+@import "styles/reference-gallery.wxss";
+@import "styles/product-library.wxss";
 @import "styles/analysis.wxss";
-@import "styles/home.wxss";
 @import "styles/closet.wxss";
 @import "styles/upload.wxss";
 @import "styles/profile.wxss";
@@ -10,6 +11,13 @@
 @import "../../../../shared/look-view-switch.wxss";
 @import "styles/upload-editor.wxss";
 @import "styles/icons.wxss";
+
+@import "styles/studio.wxss";
+@import "styles/member.wxss";
+@import "styles/wardrobe-data.wxss";
+@import "../../../../shared/wardrobe-studio.wxss";
+@import "styles/night.wxss";
+@import "../../../../shared/portrait-board.wxss";
 
 .workspace-bounded { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .workspace-bounded > .workspace-body { position: relative; flex: 1; min-height: 0; }

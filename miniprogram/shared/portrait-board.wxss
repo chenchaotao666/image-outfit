@@ -1,0 +1,1 @@
+.portrait-board-width {--portrait-board-width:min(100%, max(44vw, calc(75vh - 300rpx - var(--bd-status-top) - var(--bd-nav-height) - env(safe-area-inset-bottom))))}

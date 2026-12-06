@@ -1,0 +1,13 @@
+<scroll-view class="studio-scroll ref-feed" scroll-y enhanced show-scrollbar="{{false}}" refresher-enabled refresher-triggered="{{referenceRefreshing}}" bindrefresherrefresh="loadReferences" bindscrolltolower="moreReferences" bindscroll="referenceScrolled" scroll-top="{{referenceScroll}}">
+  <button hover-class="tap-pressed" wx:if="{{referenceError}}" bindtap="loadReferences">{{referenceError}} · 重试</button>
+  <view class="studio-empty" wx:if="{{!referenceCards.length && !referenceError}}">{{referenceRefreshing?'正在匹配衣橱…':'添加上装和下装后，即可查看搭配'}}</view>
+  <button wx:for="{{referenceCards}}" wx:key="key" class="ref-card" data-index="{{index}}" aria-label="{{item.title}}，{{item.photos.length}} 张参考图，查看搭配" bindtap="openReference" hover-class="tap-pressed">
+    <view class="ref-pieces">
+      <image wx:for="{{item.items}}" wx:for-item="piece" wx:key="id" src="{{piece.image}}" mode="aspectFit" lazy-load/>
+    </view>
+    <view wx:if="{{item.cover}}" class="ref-photo">
+      <image src="{{item.cover}}" mode="aspectFill" lazy-load/>
+      <text class="ref-count">{{item.photos.length}}</text>
+    </view>
+  </button><view class="studio-tail"></view>
+</scroll-view>

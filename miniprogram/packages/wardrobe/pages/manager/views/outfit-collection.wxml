@@ -1,13 +1,13 @@
 <view wx:if="{{screen === 'outfit-collection'}}" class="outfit-collection" style="top:{{top + navHeight}}px">
   <view class="collection-toolbar">
-    <button wx:if="{{!collectionPhotos}}" bindtap="openCollectionOccasions">{{collectionOccasion || '场合筛选'}} ▾</button>
+    <button wx:if="{{!collectionPhotos}}" bindtap="openCollectionOccasions" hover-class="tap-pressed">{{collectionOccasion || '场合筛选'}} ▾</button>
     <view class="collection-anchor">
-      <button bindtap="openSheet" data-sheet="collection-albums">{{collectionAlbum}} ▾</button>
+      <button bindtap="openSheet" data-sheet="collection-albums" hover-class="tap-pressed">{{collectionAlbum}} ▾</button>
       <view wx:if="{{sheet === 'collection-albums'}}" class="collection-menu">
-        <button wx:for="{{collectionAlbums}}" wx:key="*this" data-name="{{item}}" bindtap="chooseCollectionAlbum">{{item}}</button>
+        <button wx:for="{{collectionAlbums}}" wx:key="*this" data-name="{{item}}" bindtap="chooseCollectionAlbum" hover-class="tap-pressed">{{item}}</button>
       </view>
     </view>
-    <button class="collection-select" bindtap="toggleCollectionSelection">{{collectionSelecting ? '取消' : '选择'}}</button>
+    <button class="collection-select" bindtap="toggleCollectionSelection" hover-class="tap-pressed">{{collectionSelecting ? '取消' : '选择'}}</button>
   </view>
   <scroll-view class="collection-scroll" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="collection-grid">
@@ -21,12 +21,12 @@
   </scroll-view>
   <view wx:if="{{collectionSelecting}}" class="collection-actions">
     <view class="collection-anchor">
-      <button class="outline-button" disabled="{{!collectionCount || collectionAlbums.length < 2}}" bindtap="openSheet" data-sheet="collection-move">移动到</button>
+      <button class="outline-button" disabled="{{!collectionCount || collectionAlbums.length < 2}}" bindtap="openSheet" data-sheet="collection-move" hover-class="tap-pressed">移动到</button>
       <view wx:if="{{sheet === 'collection-move'}}" class="collection-menu move-menu">
-        <block wx:for="{{collectionAlbums}}" wx:key="*this"><button wx:if="{{item !== collectionAlbum}}" data-name="{{item}}" bindtap="moveCollectionItems">{{item}}</button></block>
+        <block wx:for="{{collectionAlbums}}" wx:key="*this"><button wx:if="{{item !== collectionAlbum}}" data-name="{{item}}" bindtap="moveCollectionItems" hover-class="tap-pressed">{{item}}</button></block>
       </view>
     </view>
-    <button class="black-button" disabled="{{!collectionCount}}" bindtap="deleteCollectionItems">删除({{collectionCount}})</button>
+    <button class="black-button" disabled="{{!collectionCount}}" bindtap="deleteCollectionItems" hover-class="tap-pressed">删除({{collectionCount}})</button>
   </view>
   <view wx:if="{{sheet === 'collection-albums' || sheet === 'collection-move'}}" class="collection-dismiss" bindtap="closeSheet" catchtouchmove="noop"></view>
 </view>

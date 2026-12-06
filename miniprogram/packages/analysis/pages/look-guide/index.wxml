@@ -1,3 +1,5 @@
+<include src="../../../../shared/night-navigation.wxml"/>
+<view class="{{darkMode?'night-page':''}}">
 <view wx:if="{{missing}}" class="empty">未找到这项造型建议，请返回报告查看。</view>
 <view wx:if="{{guide}}" class="guide {{guide.light ? 'light' : ''}}">
  <view class="intro">
@@ -18,4 +20,6 @@
   <view wx:if="{{guide.colors.length}}" class="part-copy"><view class="heading">发色建议</view><text wx:for="{{guide.colors}}" wx:key="*this" class="color">{{item}}</text></view>
   <view wx:for="{{guide.notes}}" wx:key="*this" class="note">{{item}}</view>
  </view>
+</view>
+
 </view>

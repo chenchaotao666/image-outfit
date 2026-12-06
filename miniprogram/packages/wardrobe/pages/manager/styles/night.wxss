@@ -1,0 +1,251 @@
+.workspace.member-night {
+  --sand:#141311;
+  --surface:#292420;
+  --ink:#eee7df;
+  --quiet:#b9b1a6;
+  --line:#433a31;
+  --accent:#d0b183;
+  --soft:#241f1b;
+  --secondary-ink:#9c9286;
+  --sand-shadow:#09080655;
+  --fitting-frame:#2c2825;
+  min-height:100vh;
+  background:var(--sand);
+  color:var(--ink);
+  --paper:var(--sand);
+  --card:var(--surface);
+  --muted:var(--quiet);
+  --gold:var(--accent);
+}
+
+.member-night .studio-root,.member-night .studio-page,.member-night .studio-sheet,.member-night .look-detail {
+  --paper:var(--sand);--card:var(--surface);--muted:var(--quiet);--gold:var(--accent);
+  color:var(--ink);
+}
+.member-night .closet-app,.member-night .closet-app .closet-nav,.member-night .closet-app .content-pad,
+.member-night .screen-upload .upload-form,.member-night .screen-look .look-detail,
+.member-night .screen-calendar .calendar-view,
+.member-night .outfit-collection,.member-night .upload-tutorial,.member-night .category-manager {
+  background:var(--sand);color:var(--ink);
+}
+.member-night .closet-app .studio-feature,.member-night .studio-card,.member-night .studio-search,
+.member-night .closet-app .studio-tools button,.member-night .closet-app .studio-new,
+.member-night .closet-app .studio-sheet,.member-night .closet-app .closet-sheet,
+.member-night .closet-app .studio-dock,.member-night .closet-app .look-actions,
+.member-night .screen-look .look-paper,.member-night .closet-app .look-piece-card,
+.member-night .closet-app .upload-fields,
+.member-night .closet-app .upload-save-actions,.member-night .studio-chat-message,
+.member-night .closet-app .chat-composer,.member-night .closet-app .calendar-grid,
+.member-night .closet-app .calendar-controls,.member-night .year-switch,.member-night .year-month,
+.member-night .calendar-selection,
+.member-night .closet-app .add-methods button:not(:first-child),.member-night .closet-app .add-extract,
+.member-night .closet-app .add-manual,.member-night .studio-record,.member-night .closet-app .picker-help,
+.member-night .closet-app .cream-button,.member-night .closet-app .chips button:not(.on),
+.member-night .closet-app .studio-buttons button:not(.gold-button):not(.on),
+.member-night .closet-app .studio-dock.pair button:not(.gold-button),.member-night .closet-app .picker-filter,
+.member-night .closet-app .stats-card,.member-night .closet-app .extract-original {
+  background:var(--surface);border-color:var(--line);color:var(--ink);
+}
+.member-night .closet-app .style-note,.member-night .studio-input,
+.member-night .closet-app .studio-sheet .studio-x,.member-night .facet-switch,
+.member-night .studio-chat-message.from-me,
+.member-night .closet-app .facet-chips button:not(.picked),.member-night .stats-track,
+.member-night .stats-wears,.member-night .closet-app .stats-declutter,.member-night .year-grid button.on,
+.member-night .closet-app .option-row.family-current,
+.member-night .closet-app .calendar-day.selected,.member-night .closet-app .schedule-panel {
+  background:var(--soft);color:var(--ink);border-color:var(--line);
+}
+.member-night .closet-app .studio-title,.member-night .studio-group-name,
+.member-night .studio-search input,.member-night .studio-sheet input,
+.member-night .closet-app .field-value.has-value,.member-night .studio-record>view,
+.member-night .recognition-rows .studio-row>text,.member-night .closet-app .chat-history-link,
+.member-night .closet-app .chat-profile-link {color:var(--ink)}
+.member-night .wardrobe-placeholder,.member-night .studio-feature>text,.member-night .studio-feature>view>view,
+
+.member-night .studio-empty,.member-night .look-description,
+.member-night .closet-app .field-value,.member-night .recognition-help,.member-night .add-note,
+.member-night .add-methods button:not(:first-child)>text,.member-night .add-extract>view>text,
+.member-night .add-manual>text {
+  color:var(--quiet);
+}
+.member-night .closet-app .studio-plus {background:rgba(208,177,131,.9)}
+.member-night .closet-app .gold-button,
+.member-night .closet-app .chips .on,
+.member-night .closet-app .facet-chips .picked,
+.member-night .facet-switch.enabled {background:var(--accent);color:#292115;border-color:var(--accent)}
+.member-night .facet-search-box,.member-night .filter-fields,.member-night .studio-row,
+.member-night .studio-input,.member-night .studio-search,.member-night .stats-thumb {border-color:var(--line)}
+.member-night .facet-divider,.member-night .studio-grip {background:var(--line)}
+.member-night .sheet-cross::before,.member-night .sheet-cross::after {background:var(--ink)}
+.member-night .studio-mask,.member-night .member-scrim {background:rgba(0,0,0,.55)}
+.member-night .closet-app .extract-tile,.member-night .closet-app .list-card,.member-night .studio-badge:not(.season-badge),
+.member-night .closet-app .category-group,.member-night .closet-app .extract-board,
+.member-night .closet-app .upload-field-overlay .closet-sheet,.member-night .closet-app .chat-start-card,
+.member-night .closet-app .pick-dock,.member-night .closet-app .recognition-card {background:var(--surface);color:var(--ink);border-color:var(--line)}
+.member-night .closet-app .extract-tile.selected {border-color:var(--accent)}
+.member-night .extract-note,.member-night .extract-caption>text,.member-night .extract-original>view text,
+.member-night .closet-app .wear-metrics>view,.member-night .closet-app .studio-chat-message button,
+.member-night .recognition-count,.member-night .closet-app .chat-start-card>view,
+.member-night .closet-app .sheet-note,.member-night .subtle,.member-night .upload-position {color:var(--quiet)}
+.member-night .studio-row.danger {color:#ed9985}
+.member-night .assistant-star {color:#b5a3e0}
+.member-night .studio-tile .fitting-mark {color:#534125}
+.member-night .pick-count button {color:var(--quiet)}
+.member-night .look-poster-head,.member-night .look-poster-head text,.member-night .look-piece-card text {color:var(--quiet)}
+.member-night .closet-app .upload-property-input,.member-night .closet-app .upload-option-input input,
+.member-night .closet-app .feedback-contact,.member-night .sheet-rename .sheet-input {background:var(--soft)!important;color:var(--ink)}
+
+/* Only tint interface glyphs. Garment cutouts, portraits, swatches and the export canvas keep their colors. */
+.member-night .today-flags image,.member-night .today-card .member-secondary image,
+.member-night .studio-tools image,.member-night .studio-search image,.member-night .studio-group-name image,
+.member-night .studio-feature .chat-icon,.member-night .family-count-line image,.member-night .facet-search-box image,
+.member-night .field-label image,.member-night .menu-action image,.member-night .stats-category-name image,
+.member-night .month-heading image,.member-night .studio-nav-more image,.member-night .back-button image,.member-night .inline-tool,.member-night .wear-action image,
+.member-night .chips button:not(.on) image,.member-night .picker-filter image,
+.member-night .add-manual image,.member-night .add-methods button:not(:first-child) image,
+.member-night .cream-button .action-glyph,.member-night .studio-buttons button:not(.gold-button) .action-glyph {
+  filter:brightness(0) invert(.86);
+}
+
+.member-night .wardrobe-placeholder,.member-night .home-placeholder {color:var(--secondary-ink)}
+.member-night .studio-search input,.member-night .ask-input input {background:transparent;color:var(--ink);border:0}
+.member-night .profile-intro text,.member-night .profile-menu .member-link-end {color:var(--secondary-ink)}
+.member-night .gold-star,.member-night .home-weather>view>text,.member-night .greet-name>text,
+.member-night .studio-heading .studio-title>text,.member-night .looks-rail .create-look-plus {color:var(--accent)}
+.member-night .today-card .member-secondary,.member-night .person-feature .portrait-action {color:var(--accent)}
+.member-night .closet-app .ask-input button {background:var(--ink)}
+.member-night .ask-input button image {filter:brightness(0)}
+.member-night .today-card .daily-board {
+  border-color:var(--line);background-color:#f1ede2;
+  background-image:radial-gradient(#d8c9af 1rpx,transparent 1rpx),linear-gradient(150deg,#fcfaf4,#eee5d5);
+  background-size:17rpx 17rpx,100% 100%;
+}
+.member-night .studio-feature>view>text,.member-night .assistant-star {color:#a09be8}
+.member-night .studio-tools image,.member-night .studio-feature .chat-icon,
+.member-night .today-card .member-secondary image,.member-night .pro-banner .action-glyph,.member-night .beans-card>image {
+  filter:brightness(0) saturate(100%) invert(77%) sepia(22%) saturate(606%) hue-rotate(356deg);
+}
+.member-night .beans-card>image {background:transparent}
+.member-night .person-feature .portrait-action {border:1rpx solid var(--line);border-radius:32rpx;padding:6rpx 14rpx}
+.member-night .closet-app .looks-rail .studio-new {border-style:dashed;color:var(--quiet)}
+.member-night .closet-app .pick-dock {background:#0c0b09}
+.member-night .closet-app .pick-count button {background:transparent;color:var(--quiet)}
+
+.member-night .pick-check {background:rgba(238,231,223,.23);border-color:var(--line)}
+.member-night .pick-check.checked {background:var(--accent);border-color:var(--accent)}
+.member-night .pick-photo.selected::after {border-color:var(--accent)}
+.member-night .pick-selected button {background:#2c2825}
+.member-night .closet-app .count-tile {color:var(--quiet);background:var(--soft)}
+.member-night .closet-app .count-closet {background:#3a3120}
+.member-night .tile-number {color:var(--ink)}
+.member-night .tile-number text {color:var(--quiet)}
+.member-night .tile-top image {filter:brightness(0) invert(.78);background:transparent}
+.member-night .tile-top {background:radial-gradient(circle at 24.5rpx 50%,#ffffff12 24rpx,transparent 25rpx)}
+.member-night .tile-rule {background:var(--accent)}
+.member-night .count-library .tile-rule {background:var(--quiet)}
+.member-night .count-library::before {background:#3b2d44}
+.member-night .count-favorites::before {background:#392821}
+.member-night .pro-banner {background:#1f1a14;color:#e9ce8b}
+.member-night .profile-menu button {border-color:#38312b}
+
+.member-night .closet-app .studio-sheet.calendar-sheet {background:var(--sand)}
+.member-night .calendar-sheet .solar-term {background:#3a3021;color:#d7ba8c}
+
+.member-night .screen-look .look-paper {padding:0;border-radius:40rpx}
+
+.member-night .screen-look .look-media {border-radius:0}
+.member-night .screen-look .look-summary-heading {font-size:46rpx;font-weight:700}
+.member-night .screen-look .look-summary .studio-sub {margin-top:8rpx;color:var(--secondary-ink)}
+.member-night .screen-look .look-pieces {padding:24rpx 32rpx 30rpx;border-radius:42rpx;border-color:var(--line)}
+.member-night .screen-look .look-pieces .studio-line {margin:0 0 18rpx}
+.member-night .screen-look .look-piece-card {padding:14rpx;border-radius:40rpx;border-color:var(--line)}
+.member-night .screen-look .look-piece-card image {height:268rpx;padding:14rpx;border-radius:28rpx;background:#2c2825}
+.member-night .screen-look .look-piece-card .look-season {background:#413c36;color:var(--quiet)}
+.member-night .screen-look .look-actions {background:transparent}
+.member-night .screen-look .look-actions .wide {font-size:30rpx;font-weight:650}
+.member-night .screen-look .look-actions .cream-button {background:#3a3021;color:var(--accent);border-color:var(--line)}
+.member-night .screen-look .look-actions .studio-buttons button:not(.gold-button):not(.on) {min-height:86rpx;color:var(--accent);font-size:27rpx;font-weight:550}
+.member-night .screen-look .look-summary-heading image {filter:brightness(0) invert(.76)}
+.member-night .screen-look .look-actions button:not(.gold-button) .action-glyph {filter:brightness(0) saturate(100%) invert(76%) sepia(29%) saturate(478%) hue-rotate(355deg)}
+.member-night .category-filter-mask {background:rgba(0,0,0,.64)}
+.member-night .category-filter-mask .facet-veil {background:rgba(0,0,0,.4)}
+.member-night .category-filter-mask .category-columns .option-row {color:var(--ink);background:transparent}
+.member-night .category-filter-mask .category-columns scroll-view:first-child .option-row {color:var(--quiet)}
+.member-night .category-filter-mask .category-columns .option-row.family-current {background:transparent;color:var(--ink)}
+.member-night .category-filter-mask .category-columns .option-row.chosen {background:#3a3120}
+.member-night .category-filter-mask .category-columns image {filter:brightness(0) invert(.9)}
+.member-night .category-filter-mask .facet-check {background:transparent;border-color:var(--line);border-width:3rpx}
+.member-night .category-filter-mask .facet-check.checked {background:var(--accent);border-color:var(--accent)}
+.member-night .category-filter-mask .studio-buttons .gold-button {background:var(--accent);color:#302519}
+
+.screen-look .look-paper {
+  align-self:center;box-sizing:border-box;width:var(--portrait-board-width);
+  --look-preview-board:#f2ece2;
+  padding:0;
+  overflow:hidden;
+}
+.member-night .screen-look .look-paper {--look-preview-board:#49433e}
+.screen-look .look-preview-tools {
+  display:flex; align-items:center; justify-content:space-between; gap:16rpx;
+  padding:12rpx 20rpx; background:var(--surface); color:var(--ink);
+}
+.screen-look .look-preview-label {font-size:26rpx;font-weight:600}
+.screen-look .look-preview-tools .look-view-switch {
+  margin:0; padding:4rpx; border-radius:999rpx; background:var(--soft);
+}
+.screen-look .look-preview-tools .look-view-switch button {
+  flex:none; padding:0 20rpx; line-height:52rpx; border-radius:999rpx;
+  color:var(--quiet); font-size:24rpx;
+}
+.screen-look .look-preview-tools .look-view-switch button.is-current {
+  background:var(--accent); color:#302519; box-shadow:none;
+}
+.screen-look .look-preview-favorite {
+  display:flex; align-items:center; justify-content:center; flex:none; margin:0;
+  width:64rpx; height:64rpx; padding:0; border-radius:50%; background:transparent;
+}
+.screen-look .look-heart {
+  width:30rpx; height:30rpx; background-color:var(--quiet);
+  -webkit-mask:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAMAAADypuvZAAAAYFBMVEUkGCxqamp/AAAAY2P//wD///8AAFUAAAAyKyAwKB4wKR4xKiAvKRg5OTcwKR4uJSQxKiAwKR48PAMwKiAxKR4wKiAvKCIwKR4vJx08AAAwKCB/fwBVVQBVAAAbGxsxGBhMqPQTAAAAIHRSTlMMAgICAQEDAPxO884TBZAQsG0FkdByMKsxBFICAwMLCtPwSm4AAAI7SURBVHja7ZZnk6MwDIYhya4xrpheQv7/v7xXJpQs9e7rrWcykxF+VCxZcsD+YQW/0DaklMPvuRSwwKhuH2o3/64Fn5ZMk6RlqnPeM/ZkjrG+gkCnCX+RYAuSeRZHfsVZYrxATIJcri3dGONZtFiCMy6Wgoz/hB4s0KTUas55o2l3XPqt8JU3eUkfdf8J3e8ppGll3o42IqJtIpH1EGxFKnSwhBRLoNrbr52rcVKSlJTQETII6AN2RAkdzmSp8oyavMY3LfRrIQlZA6qYLd16C9uDljkthWLLnDoG4zaYLRWI2JxWj0Gg1QzlOIRTRpEpPUES3nF4fbY4zlM9RiiORHGhuiv4VyBQDxWA+guQBNTgREbIvi5AqqQw1AxdsWQANSOEmDJ5xb2MYgoHSPkEtOfXHOnsv8Y8IQH5KdLRkVvSHcwJOIO+X5ZCmipiyO7ZQsWKucqfVPdC0vXdX1+yHIN4Xw3jy7w+YJxXrD4uIaKCg/tUTTcBO9xHN8IBHtYfSmjy5Q21IRIXWXnfQZ6kNHOrvleglVh5EBD6QbtqlgkovX+T0FXURofVoJKNw3Ce0Zu9PHzqyGfisWXHyva2OQCoTmBrzSBasz81Su/h2k4pD4YaijCOUrOobN9Z0e66g0lo9A+9CXo6fHPHM5eauC38DGsHHdosBtom1Hl/xHBRGhpZqbky3f0wSwtZkdHh2l14EvhhFPk5KCqmLr4jgvw9OTFp64uWuhurMKOzvPqrFwvUG2P+p1fYHwCeWURuSzaOAAAAAElFTkSuQmCC') center / contain no-repeat;
+  mask:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAMAAADypuvZAAAAYFBMVEUkGCxqamp/AAAAY2P//wD///8AAFUAAAAyKyAwKB4wKR4xKiAvKRg5OTcwKR4uJSQxKiAwKR48PAMwKiAxKR4wKiAvKCIwKR4vJx08AAAwKCB/fwBVVQBVAAAbGxsxGBhMqPQTAAAAIHRSTlMMAgICAQEDAPxO884TBZAQsG0FkdByMKsxBFICAwMLCtPwSm4AAAI7SURBVHja7ZZnk6MwDIYhya4xrpheQv7/v7xXJpQs9e7rrWcykxF+VCxZcsD+YQW/0DaklMPvuRSwwKhuH2o3/64Fn5ZMk6RlqnPeM/ZkjrG+gkCnCX+RYAuSeRZHfsVZYrxATIJcri3dGONZtFiCMy6Wgoz/hB4s0KTUas55o2l3XPqt8JU3eUkfdf8J3e8ppGll3o42IqJtIpH1EGxFKnSwhBRLoNrbr52rcVKSlJTQETII6AN2RAkdzmSp8oyavMY3LfRrIQlZA6qYLd16C9uDljkthWLLnDoG4zaYLRWI2JxWj0Gg1QzlOIRTRpEpPUES3nF4fbY4zlM9RiiORHGhuiv4VyBQDxWA+guQBNTgREbIvi5AqqQw1AxdsWQANSOEmDJ5xb2MYgoHSPkEtOfXHOnsv8Y8IQH5KdLRkVvSHcwJOIO+X5ZCmipiyO7ZQsWKucqfVPdC0vXdX1+yHIN4Xw3jy7w+YJxXrD4uIaKCg/tUTTcBO9xHN8IBHtYfSmjy5Q21IRIXWXnfQZ6kNHOrvleglVh5EBD6QbtqlgkovX+T0FXURofVoJKNw3Ce0Zu9PHzqyGfisWXHyva2OQCoTmBrzSBasz81Su/h2k4pD4YaijCOUrOobN9Z0e66g0lo9A+9CXo6fHPHM5eauC38DGsHHdosBtom1Hl/xHBRGhpZqbky3f0wSwtZkdHh2l14EvhhFPk5KCqmLr4jgvw9OTFp64uWuhurMKOzvPqrFwvUG2P+p1fYHwCeWURuSzaOAAAAAElFTkSuQmCC') center / contain no-repeat;
+}
+.screen-look .is-saved .look-heart {
+  background-color:var(--accent);
+  -webkit-mask-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAMAAADypuvZAAAAYFBMVEUAAAAxKiAwKR8vKhkvKBwwKSAwKR4rKCM8PAJVAAAwKiAvKCExKR4wKR4vKB5VVQA4ODEwKR4wKSBVVVUxKSAwKSA/AAB/fwB/AAAdHR0AAH9/f38AJCQAAFVISCQAAAC7ePcAAAAAIHRSTlMA/vEVLtGvEgQDty/Vj0gDCHSRA1B0BAICCAICBwMHACYnkEcAAAF4SURBVHja5ZbbloMgDEUDBLAgjFJrnev/f+ZAtbZesOF1Jk+uwJaQhAMAf95O1YnsnYamj+rZ+3af32SwSltEXI8mp8WffcQ7U3PGaxk6PTuFD7VMXuP8Zg1AxR6mpgniIh9OHpo18zSaLCBosGbpNAj9Y7PgJePLCRKhW/0oOgWcZ8ZytjHZyq1TCbje86MY1dy8EHIyxO0Y4BkudGZeSqgCyFRTGiSjm2pgSNEVbImxWqf8NeCLIBFji1BXwDCpEzQA1mXQWF7F6AGq+wkIBSlvR+QTbEF4OLXsVTsyE97ns0EvL6bcjZICLZG5wJMuEdvP6MWBR1I32JW0tIRSdRsFex1gu5U9cdwXPCZhK8ogzAHFo6ZUO5qcqINGFcOeLDd5iifFy+h/jroxffZ+yhRZ6qM7bZ8y4sVduEO591nBc/blMkp8aN/hVR/sbqxdHoaBdsl3PN+jefNTgXzRg+JGSVv4DIkKGmW7L6UcFj94eqg+4B/ZL1vcDlz17csWAAAAAElFTkSuQmCC');
+  mask-image:url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAMAAADypuvZAAAAYFBMVEUAAAAxKiAwKR8vKhkvKBwwKSAwKR4rKCM8PAJVAAAwKiAvKCExKR4wKR4vKB5VVQA4ODEwKR4wKSBVVVUxKSAwKSA/AAB/fwB/AAAdHR0AAH9/f38AJCQAAFVISCQAAAC7ePcAAAAAIHRSTlMA/vEVLtGvEgQDty/Vj0gDCHSRA1B0BAICCAICBwMHACYnkEcAAAF4SURBVHja5ZbbloMgDEUDBLAgjFJrnev/f+ZAtbZesOF1Jk+uwJaQhAMAf95O1YnsnYamj+rZ+3af32SwSltEXI8mp8WffcQ7U3PGaxk6PTuFD7VMXuP8Zg1AxR6mpgniIh9OHpo18zSaLCBosGbpNAj9Y7PgJePLCRKhW/0oOgWcZ8ZytjHZyq1TCbje86MY1dy8EHIyxO0Y4BkudGZeSqgCyFRTGiSjm2pgSNEVbImxWqf8NeCLIBFji1BXwDCpEzQA1mXQWF7F6AGq+wkIBSlvR+QTbEF4OLXsVTsyE97ns0EvL6bcjZICLZG5wJMuEdvP6MWBR1I32JW0tIRSdRsFex1gu5U9cdwXPCZhK8ogzAHFo6ZUO5qcqINGFcOeLDd5iifFy+h/jroxffZ+yhRZ6qM7bZ8y4sVduEO591nBc/blMkp8aN/hVR/sbqxdHoaBdsl3PN+jefNTgXzRg+JGSVv4DIkKGmW7L6UcFj94eqg+4B/ZL1vcDlz17csWAAAAAElFTkSuQmCC');
+}
+.screen-look .look-preview-frame {padding:0 20rpx 24rpx}
+.screen-look .look-paper .look-media {border-radius:16rpx}
+
+.member-night .closet-app .fabric-sheet .studio-x {background:#403a36}
+.member-night .fabric-sheet .facet-search button,.member-night .fabric-sheet .option-row.chosen {background:#3a3120}
+.member-night .fabric-sheet .facet-search button {color:var(--accent)}
+.member-night .fabric-sheet .facet-check {border:3rpx solid var(--line);background:transparent}
+.member-night .fabric-sheet .facet-check.checked {background:var(--accent);border-color:var(--accent)}
+
+.member-night .closet-app .attribute-sheet .studio-x {background:#403a36}
+.member-night .closet-app .attribute-category .option-row {background:transparent;color:var(--ink)}
+.member-night .closet-app .attribute-category .option-row.chosen {background:#3a3120}
+.member-night .attribute-category .category-columns image {filter:brightness(0) invert(.9)}
+.member-night .attribute-sheet .facet-tick.checked::after {border-color:var(--accent)}
+.member-night .attribute-season .season-sample,.member-night .attribute-tags .tag-empty {color:var(--quiet)}
+.member-night .closet-app .attribute-color .facet-chips button:not(.picked) {background:transparent}
+.member-night .attribute-color .facet-dot {border-color:rgba(255,255,255,.18)}
+.member-night .attribute-tags .tag-entry button {color:var(--accent)}
+.member-night .attribute-purchaseDate .date-wheel {color:var(--quiet)}
+.member-night .attribute-purchaseDate .wheel-current {color:var(--ink);font-weight:600}
+
+.member-night .closet-app .studio-sheet.add-sheet {background:#342e29}
+.member-night .add-sheet .studio-grip {background:#50463b}
+.member-night .add-title .help-link {color:var(--quiet)}
+.member-night .add-title .help-link image {filter:brightness(0) invert(.73)}
+.member-night .add-methods button:first-child {background:var(--accent);border-color:var(--accent);color:#30271c}
+.member-night .closet-app .add-sheet .add-methods button:not(:first-child),
+.member-night .closet-app .add-sheet .add-extract,.member-night .closet-app .add-sheet .add-manual {background:transparent;border-color:#51473c}
+.member-night .add-sheet .extract-symbol {background:#32324e}
+.member-night .add-sheet .extract-symbol image {filter:brightness(0) saturate(100%) invert(62%) sepia(94%) saturate(1793%) hue-rotate(208deg)}
+
+.member-night .recognition-photo {background:var(--soft)}
+.member-night .recognition-status {background:#292420;color:#eee7df}
+.member-night .recognition-page .recognition-rows .studio-row {border-color:var(--line)}
+.member-night .closet-app .recognition-card .studio-buttons button:not(.gold-button):not(.on) {border:2rpx solid var(--accent);color:var(--accent)}

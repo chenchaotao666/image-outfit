@@ -1,0 +1,1 @@
+<page-meta page-style="{{darkMode?'background-color:#24211d;color:#f5eee0':''}}"><navigation-bar front-color="{{darkMode?'#ffffff':'#000000'}}" background-color="{{darkMode?'#24211d':'#ffffff'}}"/></page-meta>

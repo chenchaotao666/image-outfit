@@ -18,3 +18,9 @@
 .analysis-home .shutter .camera { position:relative; width:45rpx; height:34rpx; border:3rpx solid white; border-radius:7rpx; display:flex; align-items:center; justify-content:center; }
 .analysis-home .camera::before { content:""; position:absolute; top:-10rpx; left:10rpx; width:17rpx; height:8rpx; border:3rpx solid white; border-bottom:0; border-radius:4rpx 4rpx 0 0; }
 .analysis-home .lens { width:18rpx; height:18rpx; border:3rpx solid white; border-radius:50%; }
+
+.analysis-subpage button.analysis-return {width:62rpx;min-width:0;height:62rpx;margin:0;padding:0;display:flex;align-items:center;justify-content:center}
+.analysis-return .back-chevron {margin:0}
+
+.analysis-home .actions .reports {display:flex;align-items:center;justify-content:center;gap:12rpx;min-height:72rpx}
+.analysis-home .reports .facet-chevron {border-color:currentColor}

@@ -19,7 +19,8 @@ function guideFor(report,section){
  return null;
 }
 
-Page({
+const themedPage = require('../../../../shared/themed-page');
+themedPage({
  data:{guide:null,missing:false},
  onLoad(query){
   const report=query.id?store.get(query.id):preview(query.sample);

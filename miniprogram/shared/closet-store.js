@@ -38,6 +38,7 @@ function empty() {
       children: g.slice(1),
     })),
     items: [],
+    nextGarmentNumber: 1,
     looks: [],
     inspirations: [],
     albums: ["默认分类"],
@@ -49,6 +50,16 @@ function empty() {
 function read(raw = documents.read('wardrobe')) {
   if (!raw || raw.version !== 1) return empty();
   const state = Object.assign(empty(), raw);
+  if (Array.isArray(state.stylistChats)) {
+    state.stylistChats = state.stylistChats.map(chat => {
+      if (!Array.isArray(chat?.messages)) return chat;
+      const messages = chat.messages.map(message =>
+        message?.role === 'assistant' && typeof message.content === 'string'
+          ? {...message, content: message.content.replace(/小素/g, '小奇')}
+          : message);
+      return {...chat, messages};
+    });
+  }
   if (!Array.isArray(raw.outfitAlbums)) {
     // Older versions displayed every unstarred look under 自建搭配 regardless of its stored album.
     state.outfitAlbums = [...new Set(["默认分类", ...(raw.favoriteAlbums || []), "自建搭配"])];
@@ -58,6 +69,10 @@ function read(raw = documents.read('wardrobe')) {
     }));
     delete state.favoriteAlbums;
   }
+  // Number older garments in their original insertion order, including during offline reads.
+  let nextNumber = state.items.reduce((next, item) => Math.max(next, (Number(item.number) || 0) + 1), state.nextGarmentNumber || 1);
+  state.items = state.items.slice().reverse().map(item => item.number ? item : {...item, number:nextNumber++}).reverse();
+  state.nextGarmentNumber = nextNumber;
   return state;
 }
 function memberProfile(communityProfile = {}, saved = documents.read('wardrobe')?.profile || {}) {
@@ -89,7 +104,10 @@ function addItems(drafts) {
     if (!String(draft.name || "").trim()) throw Error("请填写服饰名称");
     return {...draft, name:draft.name.trim(), id:uid(), createdAt:Date.now()};
   });
-  return update(state => state.items.unshift(...items));
+  return update(state => {
+    for (const item of items) item.number = state.nextGarmentNumber++;
+    state.items.unshift(...items);
+  });
 }
 function removeItems(ids) {
   return update((s) => {
@@ -156,7 +174,7 @@ function saveLook(draft, album, remakeLookId) {
   });
   return look;
 }
-function schedule(date, lookId) {
+function schedule(date, lookId, replacedIds = []) {
   const parsed = new Date(date + "T12:00:00Z");
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
@@ -167,13 +185,13 @@ function schedule(date, lookId) {
   return update((s) => {
     if (!s.looks.some((l) => l.id === lookId)) throw Error("搭配不存在");
     s.calendar = s.calendar.filter(
-      (e) => !(e.date === date && e.lookId === lookId),
+      (e) => !(e.date === date && (e.lookId === lookId || replacedIds.includes(e.id))),
     );
     s.calendar.push({ date, lookId, id: uid() });
   });
 }
-function monthDays(year, month, calendar) {
-  const first = new Date(year, month - 1, 1).getDay(),
+function monthDays(year, month, calendar, weekStart = 0) {
+  const first = (new Date(year, month - 1, 1).getDay() - weekStart + 7) % 7,
     count = new Date(year, month, 0).getDate(),
     days = Array.from({ length: first }, (_, i) => ({
       key: "blank-" + i,

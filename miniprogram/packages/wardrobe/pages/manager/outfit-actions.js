@@ -1,11 +1,10 @@
 const store = require("../../utils/closet-store");
+const calendarLabels = require('../../utils/calendar-labels');
+const {outfitOccasions} = require('../../../../shared/outfit-scenes');
 module.exports = {
-  openCommunityLook(e) { this.openCommunity({ look: e.currentTarget.dataset.id }); },
   openStyleArchive() { this.openCommunity({ action: 'archive' }); },
   openCommunityCollection() { this.openCommunity({ action: 'collection' }); },
-  openMyRequests() { this.openCommunity({ tab: 'square', action: 'myRequests' }); },
   createWithItem() { this.openCommunity({ action: 'editor', item: this.data.detail.id }); },
-  requestWithItem() { this.openCommunity({ tab: 'square', action: 'request', item: this.data.detail.id }); },
   startOutfit() {
     if (this.data.screen === 'catalog' && this.data.selecting && this.data.selected.length) {
       if (this.data.selected.length > store.MAX_OUTFIT_ITEMS) return this.toast(`最多选择 ${store.MAX_OUTFIT_ITEMS} 件单品`);
@@ -13,134 +12,77 @@ module.exports = {
     }
     this.openCommunity({ action: 'editor' });
   },
-  beginSelectedOutfit() {
-    if (!this.data.selected.length) return this.toast("请先选择单品");
-    this.go("editor", "搭配拼图");
-    this.setData({ layers: [], activeLayer: 0, remakeLookId: "", remakeAlbum: "" });
-    for (const id of this.data.selected) this.addLayer({currentTarget:{dataset:{id}}});
-  },
-  addLayer(e) {
-    const item = this.data.state.items.find(
-      (i) => i.id === e.currentTarget.dataset.id,
-    );
-    const layers = this.data.layers;
-    if (!item) return;
-    if (layers.length >= 12) return this.toast("每套搭配最多添加 12 件单品");
-    const next = {
-      id: store.uid(),
-      itemId: item.id,
-      image: item.image,
-      x: 12 + (layers.length % 3) * 23,
-      y: 10 + Math.floor(layers.length / 3) * 20,
-      width: 36,
-    };
-    this.setData({ layers: layers.concat(next), activeLayer: layers.length });
-  },
-  selectLayer(e) {
-    this.setData({ activeLayer: Number(e.currentTarget.dataset.index) });
-  },
-  dragStart(e) {
-    this.drag = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
-      layer: { ...this.data.layers[this.data.activeLayer] },
-    };
-    const query = wx.createSelectorQuery();
-    query
-      .selectAll(".look-canvas")
-      .boundingClientRect((rects) => {
-        this.canvasRect = rects[0];
-      })
-      .exec();
-  },
-  dragMove(e) {
-    if (!this.drag || !this.canvasRect) return;
-    const layers = this.data.layers.map((l) => ({ ...l })),
-      l = layers[this.data.activeLayer];
-    l.x = Math.max(
-      0,
-      Math.min(
-        100 - l.width,
-        this.drag.layer.x +
-          ((e.touches[0].clientX - this.drag.x) / this.canvasRect.width) * 100,
-      ),
-    );
-    l.y = Math.max(
-      0,
-      Math.min(
-        70,
-        this.drag.layer.y +
-          ((e.touches[0].clientY - this.drag.y) / this.canvasRect.height) * 100,
-      ),
-    );
-    this.setData({ layers });
-  },
-  dragEnd() {
-    this.drag = null;
-  },
-  layerAction(e) {
-    const action = e.currentTarget.dataset.action,
-      layers = this.data.layers.slice(),
-      at = this.data.activeLayer,
-      l = layers[at];
-    if (!l) return this.toast("请先添加单品");
-    let next = at;
-    if (action === "delete") {
-      layers.splice(at, 1);
-      next = Math.max(0, at - 1);
-    }
-    if (action === "front") {
-      layers.splice(at, 1);
-      layers.push(l);
-      next = layers.length - 1;
-    }
-    if (action === "back") {
-      layers.splice(at, 1);
-      layers.unshift(l);
-      next = 0;
-    }
-    if (action === "up" && at < layers.length - 1) {
-      layers.splice(at, 1);
-      layers.splice(at + 1, 0, l);
-      next = at + 1;
-    }
-    if (action === "down" && at > 0) {
-      layers.splice(at, 1);
-      layers.splice(at - 1, 0, l);
-      next = at - 1;
-    }
-    if (action === "larger") l.width = Math.min(70, l.width + 5);
-    if (action === "smaller") l.width = Math.max(15, l.width - 5);
-    this.setData({ layers, activeLayer: next });
-  },
-  outfitNext() {
-    if (!this.data.layers.length) return this.toast("请先选择下方单品开始搭配");
-    this.setData({ sheet: "save-look" });
-  },
-  saveOutfit() {
-    try {
-      const look = store.saveLook({
-        name: this.data.lookName.trim() || "今日搭配",
-        layers: this.data.layers,
-        background: this.data.background,
-        caption: this.data.caption,
-        occasion: this.data.occasion,
-      }, this.data.remakeAlbum, this.data.remakeLookId);
-      this.setData({ look, lookDate: this.formatLookDate(look.createdAt), showLookFitting:false, sheet: "" });
-      this.refresh();
-      this.go("look", "随意搭");
-    } catch (e) {
-      this.toast(e.message || "保存失败");
-    }
+  lookDetailData(look,state,items) {
+    const today=this.formatLookDate(Date.now());
+    const days=new Set(state.calendar.filter(row=>row.lookId===look.id && row.date<=today).map(row=>row.date));
+    const byId=new Map(items.map(item=>[item.id,item]));
+    const lookPieces=look.layers.map(layer=>{
+      const garment=byId.get(layer.itemId);
+      return {...layer,family:garment?.family,seasonLabel:garment?.seasonLabel};
+    });
+    const lookDate = this.formatLookDate(look.createdAt);
+    const lookCreatedLabel = lookDate.slice(0,4) === today.slice(0,4) ? lookDate.slice(5) : lookDate;
+    const neutral = !look.background || /^(?:#fff(?:fff)?|white|transparent)$/i.test(look.background);
+    const lookPreviewBackground = neutral ? 'var(--look-preview-board)' : look.background;
+    // Legacy square boards occupy the centered square of the portrait editor.
+    const lookPreviewLayers = look.portraitBoard ? look.layers : look.layers.map(layer => ({
+      ...layer,
+      y: 12.5 + layer.y * 0.75,
+      height: (layer.height || layer.width) * 0.75,
+    }));
+    return {look,lookPreviewLayers,lookPreviewBackground,lookPieces,lookDate,lookCreatedLabel,lookWears:days.size,lookWornToday:days.has(today)};
   },
   openLook(e) {
     const look = this.data.state.looks.find(l => l.id === e.currentTarget.dataset.id);
     if (!look) return this.toast('搭配已不存在');
     this.setData({
-      look, lookDate: this.formatLookDate(look.createdAt),
+      ...this.lookDetailData(look,this.data.state,this.data.studioItems),
       showLookFitting: Boolean(look.tryOnId),
     });
     this.go("look", "搭配详情");
+  },
+  editLookInfo() {
+    const {look} = this.data;
+    this.setData({
+      studioSheet:'lookInfo', lookInfoName:look.name || '', lookInfoOccasion:look.occasion || '',
+      lookInfoOccasions:[...new Set([...outfitOccasions, look.occasion].filter(Boolean))],
+      lookInfoSeasons:['春','夏','秋','冬'].map(name=>({name,on:(look.seasons || []).includes(name)})),
+      lookInfoPieces:look.layers.map(layer=>layer.title).filter(Boolean).join(' / '),
+    });
+  },
+  typeLookName(e) { this.setData({lookInfoName:e.detail.value}); },
+  clearLookName() { this.setData({lookInfoName:''}); },
+  pickLookOccasion(e) {
+    const name=e.currentTarget.dataset.name;
+    this.setData({lookInfoOccasion:this.data.lookInfoOccasion===name?'':name});
+  },
+  pickLookSeason(e) {
+    const name=e.currentTarget.dataset.name;
+    this.setData({lookInfoSeasons:this.data.lookInfoSeasons.map(s=>s.name===name?{...s,on:!s.on}:s)});
+  },
+  saveLookInfo() {
+    const {look,lookInfoName,lookInfoOccasion,lookInfoSeasons}=this.data;
+    if (this.persist(state=>{
+      const saved=state.looks.find(row=>row.id===look.id);
+      if (!saved) throw Error('搭配已不存在');
+      saved.name=lookInfoName.trim() || '今日搭配';
+      saved.occasion=lookInfoOccasion;
+      saved.seasons=lookInfoSeasons.filter(s=>s.on).map(s=>s.name);
+    })) {
+      this.closeStudio();
+      this.toast('已保存搭配');
+    }
+  },
+  favoriteLook(){
+    const id=this.data.look.id;
+    if(this.persist(s=>{const look=s.looks.find(l=>l.id===id);if(look)look.favorite=!look.favorite;})){
+      const look=this.data.state.looks.find(l=>l.id===id);if(look)this.setData({look});
+    }
+  },
+  inspectLookPiece(e){
+    const {id,src}=e.currentTarget.dataset;
+    if(this.data.studioItems.some(i=>i.id===id))return this.studioItem(e);
+    if(src)wx.previewImage({urls:[src]});
   },
   switchLookView(e) {
     const showLookFitting = e.currentTarget.dataset.view === 'fitting' && Boolean(this.data.look.tryOnId);
@@ -222,12 +164,6 @@ module.exports = {
       });
     }).exec();
   },
-  outfitGroupMenu() {
-    wx.showActionSheet({
-      itemList: ['查看我的帮搭'],
-      success: () => this.openMyRequests(),
-    });
-  },
   renameAlbum() { this.setData({ sheet: 'rename', renameKind: 'album-edit', renameTitle: '修改分类', renameValue: this.data.menuAlbum }); },
   deleteAlbum() {
     if (this.data.menuAlbum === '默认分类') return this.toast('默认分类不能删除');
@@ -240,13 +176,64 @@ module.exports = {
       })) this.closeSheet();
     } });
   },
-  remakeLook() {
-    const look = this.data.look;
-    if (look.editor === 'bangda') return this.openCommunity({ action:'remake', look:look.id });
-    this.go('editor', '搭配拼图');
-    this.setData({ remakeLookId: look.id, remakeAlbum: look.album, layers: look.layers.map(layer => ({ ...layer })), activeLayer: 0, background: look.background, caption: look.caption || '', occasion: look.occasion, lookName: look.name, selected: look.layers.map(layer => layer.itemId).filter(Boolean) });
-    this.refresh();
+  openYearCalendar(period){
+    this.initCalendar();
+    const shared = typeof period === 'string' && /^(19\d{2}|20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(period);
+    const year = shared ? Number(period.slice(0,4)) : this.data.year;
+    const month = shared ? Number(period.slice(5)) : this.data.month;
+    this.setData({studioSheet:'yearCalendar',calendarScrollTop:0,calendarToday:this.data.selectedDate,selectedDate:'',year,month});
+    this.renderCalendarYear(month);
   },
+  shiftCalendarYear(e){
+    const year=this.data.year+Number(e.currentTarget.dataset.delta);
+    if(year<1900 || year>2100)return;
+    this.setData({year,selectedDate:''});this.renderCalendarYear(1);
+  },
+  inspectCalendarDay(e){
+    const date=e.currentTarget.dataset.date;if(!date)return;
+    this.setData({selectedDate:date,month:Number(date.slice(5,7))});this.renderCalendarYear();
+  },
+  renderCalendarYear(anchor){
+    const {state,year,selectedDate}=this.data, worn=new Map(), plans=new Map();
+    for(const item of state.items)for(const date of new Set(item.wornDates || [])){if(!worn.has(date))worn.set(date,[]);worn.get(date).push(item);}
+    const looks=new Map(state.looks.map(l=>[l.id,l]));
+    for(const row of state.calendar){const look=looks.get(row.lookId);if(!look)continue;if(!plans.has(row.date))plans.set(row.date,[]);plans.get(row.date).push(look);}
+    const labels = calendarLabels(year);
+    const months=Array.from({length:12},(_,i)=>{
+      const dates=store.monthDays(year,i+1,[],1).map(day=>{
+        if(!day.date)return day;
+        const image=worn.get(day.date)?.[0]?.image || plans.get(day.date)?.[0]?.layers?.[0]?.image || '';
+        return {...day,image,...labels(i+1,day.day),recorded:worn.has(day.date) || plans.has(day.date)};
+      });
+      return {month:i+1,dates,marked:dates.filter(d=>d.recorded).length,lookCount:dates.reduce((sum,d)=>sum+(plans.get(d.date)?.length || 0),0),expanded:Boolean(selectedDate && Number(selectedDate.slice(0,4))===year && Number(selectedDate.slice(5,7))===i+1)};
+    });
+    const selected=months.flatMap(m=>m.dates).find(d=>selectedDate && d.date===selectedDate);
+    let calendarDayLabel='';
+    if(selected){
+      const month=Number(selectedDate.slice(5,7)), date=new Date(year,month-1,selected.day);
+      calendarDayLabel=month+'月'+selected.day+'日 · 周'+'日一二三四五六'[date.getDay()]+(selected.lunarLabel?' · '+selected.lunarLabel:'');
+    }
+    this.setData({calendarDayLabel,calendarMonths:months,dayWorn:worn.get(selectedDate)||[],dayLooks:plans.get(selectedDate)||[]},()=>{
+      if (!anchor) return;
+      wx.nextTick(() => {
+        const query = wx.createSelectorQuery().in(this);
+        query.select('.year-months').boundingClientRect();
+        query.select('.year-months').scrollOffset();
+        query.select('#cal-'+anchor).boundingClientRect();
+        query.exec(([viewport, offset, card]) => {
+          if (!viewport || !offset || !card || this.data.year !== year || this.data.studioSheet !== 'yearCalendar') return;
+          const top = offset.scrollTop + card.top - viewport.top;
+          const bottom = offset.scrollTop + card.bottom - viewport.bottom;
+          const target = anchor === 1 ? 0 : Math.max(0, Math.min(top, bottom));
+          if (Math.abs(offset.scrollTop - target) < 1) return;
+          // Synchronize after a manual scroll so repeated target values also take effect.
+          this.setData({calendarScrollTop:offset.scrollTop}, () => this.setData({calendarScrollTop:target}));
+        });
+      });
+    });
+  },
+  openCalendarGarment(e){this.closeStudio();this.studioItem(e);},
+  openCalendarLook(e){this.closeStudio();this.openLook(e);},
   initCalendar() {
     const now = new Date();
     this.setData({
@@ -269,6 +256,7 @@ module.exports = {
         const entry = state.calendar.find(e => e.date === day.date);
         return { ...day, look: entry && state.looks.find(l => l.id === entry.lookId) };
       }),
+      calendarGarments:state.items.filter(i=>(i.wornDates || []).includes(selectedDate)),
       calendarEntries: entries,
     });
   },
@@ -309,15 +297,26 @@ module.exports = {
       sheet: "schedule",
       scheduleYear: now.getFullYear(),
       scheduleMonth: now.getMonth() + 1,
-      scheduleDays: store.monthDays(now.getFullYear(), now.getMonth() + 1, []),
+      scheduleMonthKey: now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),
+      scheduleDays: store.monthDays(now.getFullYear(), now.getMonth() + 1, [],1),
     });
   },
   scheduleMonthChange(e) {
     const date = new Date(this.data.scheduleYear, this.data.scheduleMonth - 1 + Number(e.currentTarget.dataset.delta), 1);
-    this.setData({ scheduleYear: date.getFullYear(), scheduleMonth: date.getMonth() + 1, scheduleDays: store.monthDays(date.getFullYear(), date.getMonth() + 1, []) });
+    this.showScheduleMonth(date.getFullYear(),date.getMonth()+1);
+  },
+  jumpScheduleMonth(e){
+    const [year,month]=e.detail.value.split('-').map(Number);
+    this.showScheduleMonth(year,month);
+  },
+  showScheduleMonth(year,month){
+    const key=year+'-'+String(month).padStart(2,'0');
+    this.setData({scheduleYear:year,scheduleMonth:month,scheduleMonthKey:key,scheduleDays:store.monthDays(year,month,[],1),
+      scheduleDate:this.data.scheduleDate?.startsWith(key+'-')?this.data.scheduleDate:''});
   },
   pickScheduleDate(e) { if (e.currentTarget.dataset.date) this.setData({ scheduleDate: e.currentTarget.dataset.date }); },
   confirmSchedule() {
+    if(!this.data.scheduleDate)return this.toast('请选择穿搭日期');
     try {
       store.schedule(this.data.scheduleDate, this.data.look.id);
       this.refresh();
@@ -328,7 +327,7 @@ module.exports = {
     }
   },
   calendarAdd() {
-    if (!this.data.state.looks.length) return this.startOutfit();
+    if (!this.data.state.looks.length) return this.openPicker({currentTarget:{dataset:{mode:'editor'}}});
     this.setData({ sheet: "calendar-looks" });
   },
   addCalendarLook(e) {

@@ -1,0 +1,150 @@
+<view wx:if="{{!screen && tab === 'closet'}}" class="studio-root">
+  <view class="studio-heading"><view><view class="studio-title">我的衣橱 <text>✦</text></view><view class="studio-sub">共 {{state.items.length}} 件衣物</view></view><view class="studio-tools"><button bindtap="open" data-screen="wardrobeData" data-title="✦ 衣橱数据 ✦" hover-class="tap-pressed"><image src="/assets/studio-icons/stats.png"/>衣橱数据</button></view></view>
+  <view class="studio-search"><image src="/assets/studio-icons/search-field.svg"/><input placeholder-class="wardrobe-placeholder" value="{{query}}" bindinput="search" placeholder="搜索衣物、颜色、风格或编号"/><button wx:if="{{query}}" bindtap="clearStudioQuery" aria-label="清除搜索" hover-class="tap-pressed">×</button><button bindtap="studioOverlay" data-sheet="filters" class="facet-trigger" aria-label="筛选衣物" hover-class="tap-pressed"><image src="/assets/studio-icons/filter.png"/><text wx:if="{{filterCount}}">{{filterCount}}</text></button></view>
+  <view wx:if="{{filterActive}}" class="applied-filters"><text>筛选 · {{filterCount}} 项 · {{garmentFilters.sort}}</text><button bindtap="clearStudioFilters" hover-class="tap-pressed">清除筛选</button></view>
+  <scroll-view enhanced show-scrollbar="{{false}}" scroll-y class="studio-scroll"><button wx:if="{{extractDetached}}" class="studio-row review" bindtap="openExtraction" hover-class="tap-pressed">{{extractBusy?'衣物整理中':extractPhase==='done'?'衣物已入柜':extractError?'整理未完成':'衣物待挑选'}} · 查看进度<text class="facet-chevron"></text></button>
+    <view wx:for="{{studioGroups}}" wx:key="name" wx:for-item="group" class="studio-section"><view class="studio-line"><view class="studio-group-name"><image class="group-icon-{{group.icon}}" src="/assets/studio-icons/{{group.icon}}.png"/><view class="group-labels"><text>{{group.name}}</text><text class="group-count">{{group.items.length}} 件</text></view></view><button data-name="{{group.name}}" bindtap="openFamily" hover-class="tap-pressed">查看全部<text class="facet-chevron"></text></button></view>
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip closet-rail"><button wx:for="{{group.items}}" wx:key="id" class="studio-tile" data-id="{{item.id}}" bindtap="studioItem" hover-class="tap-pressed"><view class="rail-photo" style="background:{{item.cardTone}}"><image class="garment-sticker" src="{{item.image}}" mode="aspectFit"/></view><view>{{item.name}}</view><view class="studio-sub garment-meta"><text wx:if="{{item.seasonLabel}}" class="garment-season-dot {{item.seasonClass}}"></text><text>{{item.seasonLabel}}{{item.wearCount?(item.seasonLabel?' · ':'')+'穿 '+item.wearCount+' 次':''}}</text></view></button></scroll-view></view>
+    <view wx:if="{{!studioGroups.length}}" class="studio-empty"><image src="{{asset}}hanger-dark.png"/><view>{{state.items.length?'没有符合条件的衣物':'衣橱里还没有衣物'}}</view><button wx:if="{{!state.items.length}}" bindtap="studioOverlay" data-sheet="add" hover-class="tap-pressed">添加第一件衣物</button><button wx:elif="{{filterActive}}" bindtap="clearStudioFilters" hover-class="tap-pressed">清除筛选</button><button wx:elif="{{query}}" bindtap="clearStudioQuery" hover-class="tap-pressed">清除搜索</button></view><view class="studio-tail"></view>
+  </scroll-view><button class="studio-plus" aria-label="添加衣物" bindtap="studioOverlay" data-sheet="add" hover-class="tap-pressed"><view class="add-garment-mark" aria-hidden="true"></view></button>
+</view>
+<view wx:if="{{screen === 'family' || screen === 'picker'}}" style="{{screen==='family'?'top:'+(top+navHeight)+'px':''}}" class="studio-page {{screen==='family'?'studio-viewport family-viewport':''}} {{screen==='picker' && pickerMode==='fitting'?'fitting-picker':''}}">
+  <view class="{{screen==='family'?'family-header':''}}">
+  <block wx:if="{{screen==='family'}}">
+    <view class="studio-sub family-count-line"><image wx:if="{{activeFamilyIcon}}" src="/assets/studio-icons/{{activeFamilyIcon}}.png"/>共 {{familyItems.length}} 件</view>
+    <view class="studio-search"><image src="/assets/studio-icons/search-field.svg"/><input placeholder-class="wardrobe-placeholder" value="{{query}}" bindinput="search" placeholder="搜索{{family}}"/><button wx:if="{{query}}" bindtap="clearStudioQuery" aria-label="清除搜索" hover-class="tap-pressed">×</button><button class="facet-trigger" bindtap="studioOverlay" data-sheet="filters" aria-label="筛选衣物" hover-class="tap-pressed"><image src="/assets/studio-icons/filter.png"/><text wx:if="{{filterCount}}">{{filterCount}}</text></button></view>
+  </block>
+  <block wx:elif="{{pickerMode==='fitting'}}">
+    <view class="studio-card picker-person"><image wx:if="{{personPhoto}}" src="{{personPhoto}}" mode="aspectFit"/><view><view class="studio-card-title">本次搭配 ✦</view><text class="studio-sub">从衣橱选择试穿单品，最多 6 件</text></view></view>
+    <view class="studio-card-title picker-section-title">试穿场景</view><scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip chips scene-strip"><button wx:for="{{fittingScenes}}" wx:key="*this" data-name="{{item}}" aria-pressed="{{pickerScene===item}}" bindtap="chooseStudioScene" class="{{pickerScene===item?'on':''}}" hover-class="tap-pressed"><image src="{{index<3?'/packages/wardrobe/assets/controls/'+(index===0?'home':index===1?'briefcase':'heart-filled')+'.png':'/assets/studio-icons/'+(index===3?'notes':'bag')+'.png'}}"/>{{item}}</button></scroll-view>
+  </block>
+  <view class="picker-toolbar"><scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip chips"><block wx:if="{{screen==='family'}}"><button bindtap="chooseChild" class="{{!child?'on':''}}" hover-class="tap-pressed">全部</button><button wx:for="{{familyChildren}}" wx:key="name" bindtap="chooseChild" data-name="{{item.name}}" class="{{child===item.name?'on':''}}" hover-class="tap-pressed"><view wx:if="{{item.glyph}}" class="sub-icon"><image class="sub-glyphs" src="/assets/studio-icons/subcategories.png" style="left:-{{item.glyph.x}}rpx;top:-{{item.glyph.y}}rpx"/></view>{{item.name}}</button></block>
+    <block wx:else><button bindtap="pickerCategory" class="{{!pickerFamily?'on':''}}" hover-class="tap-pressed">全部</button><button wx:for="{{familyChips}}" wx:key="name" bindtap="pickerCategory" data-name="{{item.name}}" class="{{pickerFamily===item.name?'on':''}}" hover-class="tap-pressed"><image wx:if="{{item.icon}}" src="/assets/studio-icons/{{item.icon}}.png"/>{{item.name}}</button></block></scroll-view>
+    <button wx:if="{{screen==='picker'}}" class="picker-filter facet-trigger" aria-label="筛选衣物" bindtap="studioOverlay" data-sheet="filters" hover-class="tap-pressed"><image src="/assets/studio-icons/filter.png"/><text wx:if="{{pickerFilterCount}}">{{pickerFilterCount}}</text></button>
+  </view>
+  </view>
+  <view wx:if="{{screen==='picker' && pickerMode==='fitting'}}" class="studio-card-title picker-section-title">从我的衣柜选择 ✦</view>
+  <scroll-view wx:if="{{screen==='family'}}" class="studio-viewport-scroll" enhanced scroll-y show-scrollbar="{{false}}">
+    <view class="family-list-content"><include src="garment-grid.wxml"/></view>
+  </scroll-view>
+  <block wx:else><include src="garment-grid.wxml"/></block>
+  <button wx:if="{{screen==='family'}}" class="studio-plus fixed" bindtap="studioOverlay" aria-label="添加衣物" data-sheet="add" hover-class="tap-pressed"><view class="add-garment-mark" aria-hidden="true"></view></button>
+  <view wx:else class="studio-dock pick-dock">
+    <view class="pick-count">
+      <text>已选择 {{pickedIds.length}}{{pickerMode==='fitting'?'/6':''}} 件</text>
+      <view class="pick-count-tools {{pickerMode==='editor'?'with-assist':''}}">
+        <button class="{{pickerMode==='editor' && !pickedIds.length?'pick-clear-hidden':''}}" disabled="{{!pickedIds.length}}" bindtap="clearPicked" hover-class="tap-pressed">清空</button>
+        <button wx:if="{{pickerMode==='editor'}}" class="member-primary assist-entry" bindtap="studioOverlay" data-sheet="assistPicker" hover-class="tap-pressed"><text class="assistant-star">✦</text> {{assistBusy?'挑选中…':'AI 帮选'}}</button>
+      </view>
+    </view>
+    <view class="pick-actions"><scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip pick-selected"><button wx:for="{{pickedItems}}" wx:key="id" data-id="{{item.id}}" bindtap="pickPiece" aria-label="移除{{item.name}}" style="{{darkMode?'background-color:'+item.cardTone:''}}" hover-class="tap-pressed"><image class="garment-sticker" src="{{item.image}}" mode="aspectFit"/><text class="remove-mark"></text></button></scroll-view>
+      <button class="gold-button" bindtap="finishPicker" disabled="{{pickerMode!=='canvas' && !pickedIds.length}}" hover-class="tap-pressed">{{pickerMode==='fitting'?'✦ 开始 AI 试穿':pickerMode==='canvas'?'完成':'下一步'}}<text wx:if="{{pickerMode!=='fitting' && pickerMode!=='canvas'}}" class="nav-chevron" aria-hidden="true"></text></button>
+    </view></view>
+</view>
+<view wx:if="{{screen==='item'}}" class="studio-viewport" style="top:{{top + navHeight}}px">
+  <scroll-view class="studio-viewport-scroll" enhanced scroll-y show-scrollbar="{{false}}"><view class="studio-page studio-viewport-content">
+  <view class="studio-product-photo" style="background:{{detail.cardTone}}"><image class="garment-sticker" src="{{detail.image}}" mode="aspectFit" bindtap="previewGarment"/><text wx:if="{{repairingProduct}}" class="manual-replace-photo">正在修正展示图…</text><button hover-class="tap-pressed" class="photo-heart" bindtap="starGarment" aria-label="{{detail.starred?'取消收藏衣物':'收藏衣物'}}" aria-pressed="{{!!detail.starred}}"><image src="/packages/wardrobe/assets/controls/{{detail.starred?'heart-filled':'heart'}}.png"/></button></view>
+  <view class="studio-line"><button hover-class="tap-pressed" class="studio-title small" bindtap="editAttribute" data-key="name">{{detail.name}} <image class="inline-tool" src="/packages/wardrobe/assets/controls/edit.png"/></button></view>
+  <text class="studio-badge">{{detail.family}} · {{detail.subcategory || '不细分'}}</text><text wx:if="{{detail.seasonLabel}}" class="studio-badge season-badge {{detail.seasonClass}}">● {{detail.seasonLabel}}</text>
+  <view class="studio-tools detail-tools"><button hover-class="tap-pressed" bindtap="confirmCompleteAttributes" disabled="{{!!fillingAttributes[detail.id]}}"><view wx:if="{{fillingAttributes[detail.id]}}" class="attribute-spinner" aria-hidden="true"></view><image wx:else src="/assets/studio-icons/organize.png"/><text>{{fillingAttributes[detail.id]?'正在补全…':'AI 补全'}}</text></button><button hover-class="tap-pressed" bindtap="garmentAdvice"><image src="/assets/member/hanger.svg"/>搭配推荐</button></view>
+  <button hover-class="tap-pressed" class="style-note" data-key="styleNote" bindtap="editAttribute"><view><view class="studio-card-title">小奇建议 <image class="inline-tool" src="/packages/wardrobe/assets/controls/edit.png"/></view><text>{{detail.styleNote || '添加这件单品的搭配建议'}}</text></view></button>
+  <block wx:for="{{detailSections}}" wx:for-item="section" wx:key="title">
+    <view wx:if="{{index===2}}" class="studio-card"><view class="studio-card-title">穿着统计</view><view class="wear-metrics"><view>{{detail.wearCount}} 次<text>累计穿着</text></view><view>{{detail.costPerWear}}<text>每穿成本</text></view><view>{{detail.wornToday?'今天':detail.lastWorn || '还没穿过'}}<text>最后穿着</text></view></view></view>
+    <include src="garment-fields.wxml"/>
+  </block>
+  </view></scroll-view>
+  <view class="studio-dock pair item-dock"><button hover-class="tap-pressed" class="wear-action {{detail.wornToday?'worn-today':''}}" bindtap="wearGarment"><view wx:if="{{detail.wornToday}}" class="worn-today-check" aria-hidden="true"></view><image wx:else src="/assets/studio-icons/calendar.png"/>{{detail.wornToday?'今日已穿':'今天穿了'}}</button><button hover-class="tap-pressed" class="gold-button" bindtap="studioAddItem"><image src="/assets/member/hanger.svg"/>加入搭配</button></view>
+</view>
+<view wx:if="{{screen==='wardrobeData'}}" class="stats-page">
+  <view class="stats-overview">
+    <view>✦ 在役衣橱总览</view><view class="stats-total">{{wardrobeStats.total}} 件</view>
+    <view class="stats-metrics">
+      <view>在役衣物<text>{{wardrobeStats.total}} 件</text></view><view>单件均价<text>{{wardrobeStats.average}}</text></view>
+      <view>累计穿着<text>{{wardrobeStats.wears}} 次</text></view><view>本月新增<text>+{{wardrobeStats.added}} 件</text></view>
+    </view>
+  </view>
+  <view class="stats-card">
+    <view class="stats-heading"><view class="stats-title">品类结构</view></view>
+    <button wx:for="{{studioRanks}}" wx:key="name" class="stats-category" data-name="{{item.name}}" bindtap="openFamily" hover-class="tap-pressed">
+      <view class="stats-category-name"><image src="/assets/studio-icons/{{item.icon}}.png"/><text>{{item.name}}</text></view>
+      <view class="stats-track"><view style="width:{{item.barWidth}}%"></view></view>
+      <view class="stats-amount">{{item.count}} 件 · {{item.percent}}%<text class="facet-chevron"></text></view>
+    </button>
+    <view wx:if="{{!studioRanks.length}}" class="stats-note">添加衣物后即可查看品类分布</view>
+  </view>
+  <view class="stats-card">
+    <view class="stats-heading"><view class="stats-title">色彩谱系</view><text wx:if="{{studioColorSummary}}">{{studioColorSummary}}</text></view>
+    <view wx:if="{{studioColors.length}}" class="stats-swatches">
+      <view wx:for="{{studioColors}}" wx:key="name" class="stats-swatch">
+        <view style="background:{{item.tone}};width:{{item.size}}rpx;height:{{item.size}}rpx"></view><text>{{item.name}} {{item.count}}</text>
+      </view>
+    </view>
+    <view wx:else class="stats-note">补充衣物主色后即可查看色谱</view>
+  </view>
+  <view class="stats-card">
+    <view class="stats-title">衣橱功臣 TOP</view><view class="stats-note">累计穿得最多的高频常穿单品</view>
+    <button wx:for="{{studioUsage}}" wx:key="id" class="stats-garment" data-id="{{item.id}}" bindtap="studioItem" hover-class="tap-pressed">
+      <image class="stats-thumb" src="{{item.image}}" mode="aspectFit"/>
+      <view class="stats-garment-info"><view>{{item.name}}</view><text>高频常穿单品</text></view>
+      <text class="stats-wears">穿 {{item.wearCount}} 次</text><text class="facet-chevron"></text>
+    </button>
+    <view wx:if="{{!studioUsage.length}}" class="stats-message">记录穿着后即可查看排行</view>
+  </view>
+  <view class="stats-card">
+    <view class="stats-heading"><view><view class="stats-title">沉睡衣物 · {{wardrobeStats.idle.length}} 件</view><view class="stats-note">超过 90 天未穿（含换季暂歇单品）</view></view>
+      <button class="stats-declutter" data-question="帮我断舍离，哪些衣物穿得少？" bindtap="homeAsk" hover-class="tap-pressed">去断舍离<text class="facet-chevron"></text></button></view>
+    <button wx:for="{{wardrobeStats.idle}}" wx:key="id" class="stats-garment" data-id="{{item.id}}" bindtap="studioItem" hover-class="tap-pressed">
+      <image class="stats-thumb" src="{{item.image}}" mode="aspectFit"/><view class="stats-garment-info"><view>{{item.name}}</view></view><text class="facet-chevron"></text>
+    </button>
+    <view wx:if="{{!wardrobeStats.idle.length}}" class="stats-message">{{wardrobeStats.total?'没有超过 90 天未穿的衣物，衣橱利用率满分 ✦':'添加衣物后即可查看闲置情况'}}</view>
+  </view>
+  <view class="stats-footnote">统计口径：当前衣橱中的衣物 · 穿着次数按实际记录天数统计</view>
+</view>
+<view wx:if="{{screen==='extract'}}" class="extract-page studio-viewport" style="top:{{top + navHeight}}px">
+ <scroll-view class="studio-viewport-scroll" enhanced scroll-y show-scrollbar="{{false}}"><view class="studio-page studio-viewport-content">
+ <block wx:if="{{extractPhase==='pick'}}">
+   <view class="extract-intro">
+     <view class="extract-byline">✦ 小奇的 AI 衣橱助手</view>
+     <view class="extract-headline">一张照片，<text>整套入柜。</text></view>
+     <view class="extract-description"><text>✦</text>从穿搭照、衣物合照中提取多件衣物，确认后批量入柜。</view>
+     <view class="extract-source-preview {{extractSource?'':'extract-example-preview'}}">
+       <image src="{{extractSource || '/packages/wardrobe/assets/extract-example.jpg'}}" mode="aspectFit" aria-label="{{extractSource?'已选照片':'示例照片：从穿搭照中提取针织开衫和半身裙'}}"/>
+     </view>
+     <button wx:if="{{extractSource}}" class="extract-album-action" bindtap="extractPhoto" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/gallery.png"/>{{extractSource?'重新选择照片':'从相册选择照片'}}</button>
+   </view>
+ </block>
+ <view wx:elif="{{extractPhase==='recognizing'}}" class="extract-wait">
+   <view class="extract-source-preview"><image src="{{extractSource}}" mode="aspectFit" aria-label="正在提取衣物的原始照片"/></view>
+   <view class="extract-wait-title">小奇正在提取这张照片中的衣物</view>
+   <view class="extract-steps">
+     <view class="extract-step-title"><text>{{extractProgress.length?'已找到 '+extractProgress.length+' 件衣物':'正在查找衣物'}}</text><view wx:if="{{!extractProgress.length}}" class="extract-wait-spinner"/></view>
+     <block wx:if="{{extractProgress.length}}">
+       <view class="extract-generation"><text>生成独立展示图</text><text>{{extractReady}} / {{extractProgress.length}}</text></view>
+       <progress percent="{{100*extractReady/extractProgress.length}}" stroke-width="3" border-radius="3" activeColor="#bf985d" backgroundColor="#ded5c5"/>
+       <view wx:for="{{extractProgress}}" wx:key="id" class="extract-progress-row">
+         <view class="extract-row-icon"><image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit"/><view wx:elif="{{item.status==='生成中' || item.status==='重新生成中'}}" class="extract-wait-spinner"/><text wx:else>{{item.status==='生成失败'?'!':'○'}}</text></view>
+         <text class="extract-piece-name">{{item.name}}</text><text class="extract-step-count">{{item.status}}</text>
+       </view>
+     </block>
+   </view>
+ </view>
+ <block wx:else>
+   <view class="studio-title small">挑选要入柜的衣物</view>
+   <button class="extract-original" data-src="{{extractSource}}" bindtap="previewExtract" hover-class="tap-pressed"><image src="{{extractSource}}" mode="aspectFit"/><view>来自这张照片<text>对照原图，核对衣物细节</text></view><text class="facet-chevron"></text></button>
+   <view class="pick-count">{{extractPhase==="done"?"已入柜":"已选"}} {{extractSelected}} / {{extractRows.length}} 件<button wx:if="{{extractPhase==='choose'}}" bindtap="toggleAllExtract" hover-class="tap-pressed">{{extractAll?'取消全选':'全选'}}</button></view>
+   <view class="studio-grid two"><view wx:for="{{extractRows}}" wx:key="id" class="extract-tile {{item.on?'selected':''}}">
+     <view class="extract-picture"><button disabled="{{extractPhase!=='choose'}}" class="extract-select" bindtap="toggleExtract" bindlongpress="replaceExtractImage" data-id="{{item.id}}" aria-role="checkbox" aria-checked="{{item.on}}" aria-label="{{item.name}}" hover-class="tap-pressed"><image class="{{item.original?'':'garment-sticker'}}" src="{{item.image}}" mode="aspectFit"/><text class="pick-check facet-check {{item.on?'checked':''}}"></text></button>
+     </view>
+     <view class="extract-tile-footer">
+     <button disabled="{{extractPhase!=='choose'}}" class="extract-caption" bindtap="toggleExtract" data-id="{{item.id}}" hover-class="tap-pressed"><view>{{item.name}}</view><text>{{item.original?'展示图未生成 · 点此换图':item.category}}</text></button>
+       <button class="extract-zoom" bindtap="previewExtract" data-src="{{item.image}}" aria-label="放大{{item.name}}" hover-class="tap-pressed"><image src="/assets/studio-icons/search.png"/></button>
+     </view>
+     <view wx:if="{{extractPhase==='choose' && item.original && item.renderError}}" class="extract-render-error">{{item.renderError}}<button data-id="{{item.id}}" bindtap="retryExtractImage" hover-class="tap-pressed">重新生成</button></view>
+   </view></view>
+ </block>
+ <view wx:if="{{extractError}}" class="studio-card">{{extractError}}</view>
+ </view></scroll-view>
+ <view class="studio-dock {{extractPhase==='pick'?'extract-pick-dock':''}}" wx:if="{{!extractBusy || extractPhase==='saving'}}"><button wx:if="{{extractPhase==='pick' && !extractSource}}" class="gold-button" bindtap="extractPhoto" hover-class="tap-pressed">选择一张照片</button><button wx:elif="{{extractPhase==='pick'}}" class="gold-button" bindtap="startExtraction" hover-class="tap-pressed">开始提取</button><button wx:elif="{{extractPhase==='choose'}}" class="gold-button" disabled="{{!extractSelected}}" bindtap="keepExtracted" hover-class="tap-pressed">保存入柜 · {{extractSelected}} 件</button><button wx:elif="{{extractPhase==='saving'}}" class="gold-button" hover-class="none" disabled>保存中 · {{extractSaved}} / {{extractSelected}}</button><button wx:elif="{{extractPhase==='done'}}" class="gold-button" bindtap="back" hover-class="tap-pressed">去衣橱看看</button></view>
+ <view wx:if="{{extractBusy && extractPhase==='recognizing'}}" class="studio-dock extract-wait-dock"><button class="gold-button" bindtap="leaveExtractionRunning" hover-class="tap-pressed">返回衣橱，稍后查看</button></view>
+</view>
+<canvas wx:if="{{screen==='extract' || extractDetached || repairingProduct}}" id="extraction-canvas" type="2d" class="upload-export-canvas" style="width:1px;height:1px"></canvas>

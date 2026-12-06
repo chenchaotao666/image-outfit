@@ -1,3 +1,3 @@
-<view class="launch"><image src="/assets/home-hero.jpg" mode="aspectFill" />
-  <button wx:if="{{failed}}" bindtap="enterWorkspace">主页面加载失败，点击重试</button>
+<view class="launch"><image src="/assets/home-hero.webp" mode="aspectFill" />
+  <button wx:if="{{failed}}" bindtap="enterWorkspace" hover-class="tap-pressed">主页面加载失败，点击重试</button>
 </view>

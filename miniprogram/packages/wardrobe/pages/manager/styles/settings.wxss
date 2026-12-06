@@ -252,7 +252,7 @@ page .sheet-cancel {
 .sheet-input {
   height: 86rpx;
   background: #f5f6f5 !important;
-  padding: 20rpx;
+  padding: 0 20rpx;
   margin: 28rpx 0;
   font-size: 27rpx;
 }

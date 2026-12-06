@@ -1,7 +1,8 @@
 const reports = require('../../shared/account-reports');
 const cache = require('../../shared/report-store');
 
-Page({
+const themedPage = require('../../shared/themed-page');
+themedPage({
   data: { reports: [], loading: true, error: '' },
   async onShow() {
     this.setData({ loading: true, error: '' });

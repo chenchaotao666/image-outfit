@@ -1,0 +1,4 @@
+.nav,.closet-app .studio-root>.studio-start {
+  box-sizing:border-box;
+  height:48px;
+}

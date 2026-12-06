@@ -1,4 +1,4 @@
 <view class="look-view-switch">
-  <button class="{{!showLookFitting ? 'is-current' : ''}}" bindtap="switchLookView" data-view="collage" aria-pressed="{{!showLookFitting}}">搭配拼图</button>
-  <button class="{{showLookFitting ? 'is-current' : ''}}" bindtap="switchLookView" data-view="fitting" aria-pressed="{{showLookFitting}}">模特试穿</button>
+  <button class="{{!showLookFitting ? 'is-current' : ''}}" bindtap="switchLookView" data-view="collage" aria-pressed="{{!showLookFitting}}" hover-class="tap-pressed">搭配拼图</button>
+  <button class="{{showLookFitting ? 'is-current' : ''}}" bindtap="switchLookView" data-view="fitting" aria-pressed="{{showLookFitting}}" hover-class="tap-pressed">AI试穿图</button>
 </view>

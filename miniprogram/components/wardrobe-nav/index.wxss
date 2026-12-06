@@ -1,11 +1,17 @@
-.nav {position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:white;padding:12rpx 0 calc(6rpx + env(safe-area-inset-bottom));border-top:1rpx solid #eee;}
-.entry {flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4rpx;margin:0;padding:0;background:transparent;color:#999;font:inherit;font-size:24rpx;line-height:1.4;border-radius:0;}
-.entry::after {border:0;}
-.entry image {width:36rpx;height:36rpx;filter:grayscale(1);opacity:.35;}
-.active {color:#292d2e;font-weight:600;}
-.active image {filter:grayscale(1) brightness(.45);opacity:1;}
+@import "../../shared/tap-feedback.wxss";
+@import "../../shared/wardrobe-dock-size.wxss";
+.nav {position:fixed;z-index:45;bottom:calc(12rpx + env(safe-area-inset-bottom));left:7%;right:7%;box-sizing:border-box;display:flex;align-items:center;padding:7rpx 13rpx;background:rgba(250,247,237,.82);border:1rpx solid #fff9;border-radius:64rpx;box-shadow:0 8rpx 34rpx #55462e26;-webkit-backdrop-filter:blur(10px) saturate(1.08);backdrop-filter:blur(10px) saturate(1.08)}
+.nav-in-flow {position:relative;left:auto;right:auto;width:86%;bottom:auto;margin:6rpx auto calc(12rpx + env(safe-area-inset-bottom))}
+.nav {padding-top:0;padding-bottom:0}
+.nav-night {
+  background:linear-gradient(180deg,rgba(68,62,55,.63),rgba(39,36,33,.74));
+  -webkit-backdrop-filter:blur(14px) saturate(1.12);backdrop-filter:blur(14px) saturate(1.12);
+  border:0;
+  box-shadow:inset 0 0 0 .5px rgba(237,223,200,.18),0 6rpx 24rpx rgba(16,14,11,.18);
+}
+.nav-night .entry {color:#b9b1a6}
+.nav-night .nav-icon {filter:brightness(0) invert(63%) sepia(9%) saturate(385%)}.nav-night .active .nav-icon {filter:brightness(0) saturate(100%) invert(77%) sepia(22%) saturate(606%) hue-rotate(356deg)}
+.entry {flex:1;min-width:0;min-height:44px;padding:2rpx 0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:#575146;font-size:11px;font-weight:600;line-height:14px}
+.entry::after {border:0}.nav-icon {display:block;flex:none;width:22px;height:22px}.nav-label {display:block;text-align:center;white-space:nowrap}
 
-.nav.nav-in-flow {position:relative;}
-.entry {min-height:44px;justify-content:center;white-space:nowrap;}
-.analysis-nav .active {color:#009aa5;}
-.analysis-nav .active image {filter:brightness(0) saturate(100%) invert(48%) sepia(92%) saturate(1120%) hue-rotate(141deg);}
+.icon-seat {width:38px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:12px}

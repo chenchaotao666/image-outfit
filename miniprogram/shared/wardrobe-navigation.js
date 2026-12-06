@@ -1,10 +1,9 @@
 const wardrobePage = '/packages/wardrobe/pages/manager/index';
 const tabs = [
-  { id: 'analysis', name: 'AI分析' },
+  { id: 'home', name: '首页' },
   { id: 'closet', name: '衣橱' },
   { id: 'inspiration', name: '搭配' },
-  { id: 'square', name: '帮搭' },
-  { id: 'shop', name: '搭购' },
+  { id: 'analysis', name: 'AI分析' },
   { id: 'mine', name: '我的' }
 ];
 
@@ -23,7 +22,7 @@ function openTab(tab, options = {}) {
 }
 
 function leaveWorkspace() {
-  const home = () => openTab('analysis');
+  const home = () => openTab('home');
   if (getCurrentPages().length <= 1) return home();
   wx.navigateBack({ fail: home });
 }

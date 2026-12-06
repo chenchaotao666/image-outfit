@@ -1,3 +1,4 @@
+const drawLookPiece = require('../../../../shared/draw-look-piece');
 const documents=require('../../../../shared/account-document');
 const wardrobe=require('../../../../shared/closet-store');
 const catalog=require('../../utils/bangda-reference-data');
@@ -8,12 +9,13 @@ const referenceActions=require('./reference-actions');
 const fittingActions=require('./fitting-actions');
 const {measureGarment} = require('../../utils/garment-bounds');
 module.exports = {
- data:{garmentMetrics:{},asset:catalog.ASSET,top:30,view:'main',tab:'shop',title:'搭购',sheet:'',query:'',category:'',sort:'综合',sorts:['综合','热度','新品','价格'],categories:catalog.categories,categoryGroups:catalog.categoryGroups,categoryGroup:'热门推荐',categoryOptions:catalog.categoryGroups[0].items,colors:catalog.colors,seasons:['春季','夏季','秋季','冬季'],styles:['简约知性','浪漫妩媚','清新自然','阳光少年'],filters:{},draftFilters:{},filterCount:0,visible:[],requests:[],squareTab:'广场',squareStatus:'进行',mineTab:'搭配',mineType:'全部',mineTypes:['全部','搭配','单品','分类'],selected:[],canvasItems:[],activeItem:'',layout:null,showTemplate:false,templates:templates.map((_, i) => i),adviceIndex:0,adviceTitles:['突出重点','放大亮点','巧用上下呼应','配饰不抢戏','留出呼吸感'],adviceTexts:['让一件单品成为主角，其他部分保持简洁。','选择一处喜欢的色彩或轮廓，让目光自然停留。','用上下呼应的色彩，增加整体搭配的一致性。','用少量配饰补充细节，避免元素过多。','在颜色和廓形之间保留空间，舒适也是风格。'],form:{},note:'',outfitTitle:'',comment:'',topicName:'',topicDescription:'',selectedTopicItems:[],privacyRows:[],profile:{},savedCount:0,favoriteCount:0,likeCount:0,localItems:[],favorite:false,liked:false,selectMode:false,editorReturn:false},
+ data:{canvasColors:[
+   {name:'透明',color:'transparent'},{name:'白色',color:'#ffffff'},{name:'米灰',color:'#f3ede3'},
+   {name:'炭黑',color:'#2b2822'},{name:'燕麦',color:'#f7efe1'},{name:'雾蓝',color:'#eaf0f4'},
+   {name:'浅粉',color:'#f4e8e8'},{name:'鼠尾草',color:'#e9f0e9'},{name:'淡紫',color:'#f1e9f5'},{name:'杏色',color:'#fff1db'}
+ ],garmentMetrics:{},asset:catalog.ASSET,top:30,view:'main',tab:'shop',title:'搭购',sheet:'',query:'',category:'',sort:'综合',sorts:['综合','热度','新品','价格'],categories:catalog.categories,categoryGroups:catalog.categoryGroups,categoryGroup:'热门推荐',categoryOptions:catalog.categoryGroups[0].items,colors:catalog.colors,seasons:['春季','夏季','秋季','冬季'],styles:['简约知性','浪漫妩媚','清新自然','阳光少年'],filters:{},draftFilters:{},filterCount:0,visible:[],mineTab:'搭配',mineType:'全部',mineTypes:['全部','搭配','单品','分类'],selected:[],canvasItems:[],activeItem:'',layout:null,showTemplate:false,templates:templates.map((_, i) => i),form:{},note:'',outfitTitle:'',comment:'',topicName:'',topicDescription:'',selectedTopicItems:[],privacyRows:[],profile:{},savedCount:0,favoriteCount:0,likeCount:0,localItems:[],favorite:false,liked:false,selectMode:false,editorReturn:false},
  persist(){try{documents.write('bangda',this.db);return true;}catch(e){wx.showToast({title:'保存失败，设备存储空间不足',icon:'none'});return false;}},
- refresh(){const d=this.data;let items=d.tab==='products'||d.selectMode?catalog.products:catalog.looks;if(d.selectMode&&d.libraryFavorites)items=items.filter(p=>this.db.favorites.includes(p.id));const filters=Object.assign({},d.filters);if((d.tab==='products'||d.selectMode)&&d.category)filters.category=d.category;let visible=catalog.filterItems(items,d.query,filters).map(p=>Object.assign({},p,{favorite:this.db.favorites.includes(p.id),liked:this.db.likes.includes(p.id),selected:d.selected.some(s=>s.id===p.id)}));if(d.sort==='热度')visible.sort((a,b)=>(b.likes||0)-(a.likes||0));if(d.sort==='新品')visible.reverse();if(d.sort==='价格')visible.sort((a,b)=>d.priceDescending?b.price-a.price:a.price-b.price);const requests=catalog.requests.concat(this.db.requests).map(r=>Object.assign({},r,{done:r.done||this.db.outfits.some(o=>o.requestId===r.id)})).filter(r=>(d.squareTab==='广场'||r.mine)&&(d.squareStatus==='完成'?r.done:!r.done));let localItems=d.mineTab==='搭配'?this.db.outfits:catalog.products.concat(catalog.looks,this.db.outfits).filter(p=>(d.mineTab==='收藏'?this.db.favorites:this.db.likes).includes(p.id));if(d.mineType==='单品')localItems=localItems.filter(p=>p.id[0]==='p');if(d.mineType==='搭配')localItems=localItems.filter(p=>p.id[0]!=='p');this.setData({detailSelected:d.selected.some(p=>d.detail&&p.id===d.detail.id),visible,requests,localItems,topics:this.db.topics,profile:this.db.profile,savedCount:this.db.outfits.length,favoriteCount:this.db.favorites.length,likeCount:this.db.likes.length,filterCount:Object.values(d.filters).filter(Boolean).length,privacyRows:Object.keys(this.db.privacy).map((key,i)=>({key,title:['公开形象资料','公开收藏','公开赞过'][i],enabled:this.db.privacy[key]}))});},
- setTab(e){const tab=e.currentTarget.dataset.tab;this.history=[];this.setData({tab,view:'main',title:{shop:'搭购',products:'单品',square:'帮搭',mine:'我的'}[tab],sheet:'',query:'',filters:{},category:'',selectMode:false});this.refresh();wx.pageScrollTo({scrollTop:0,duration:0});},
  go(view,title){const snapshot={};for(const key of ['view','title','detail','detailProducts','pieceSlides','comments','favorite','liked','selectMode'])snapshot[key]=this.data[key];this.history.push(snapshot);this.setData({view,title,sheet:''});wx.pageScrollTo({scrollTop:0,duration:0});},
- back(){if(this.data.sheet){this.closeSheet();return;}if(this.data.view==='library'){this.confirmProducts();return;}const prev=this.history.pop();if(prev)this.setData(Object.assign(prev,{sheet:''}));else wx.navigateBack();if(this.data.view==='request')this.setData({requestOutfits:(this.data.request.examples||[]).concat(this.db.outfits.filter(o=>o.requestId===this.data.request.id))});this.refresh();},
  closeSheet(){this.setData({sheet:''});},noop(){},
  search(e){this.setData({query:e.detail.value});this.refresh();},
  chooseCategory(e){const category=e.currentTarget.dataset.value;if(category==='更多'){this.go('categories','所有分类');return;}this.setData({category:this.data.category===category?'':category});this.refresh();},
@@ -25,27 +27,17 @@ module.exports = {
  resetFilter(){this.setData({draftFilters:{}});},
  applyFilter(){this.setData({filters:this.data.draftFilters,sheet:''});this.refresh();},
  clearSearch(){this.setData({query:'',category:'',filters:{}});this.refresh();},
- squareSwitch(e){this.setData({[e.currentTarget.dataset.key]:e.currentTarget.dataset.value});this.refresh();},
- requestDetail(e){const request=catalog.requests.concat(this.db.requests).find(r=>r.id===e.currentTarget.dataset.id);this.setData({request,requestOutfits:this.db.outfits.filter(o=>o.requestId===request.id)});this.go('request','帮搭需求');},
- imageProfile(){this.setData({sheet:'imageProfile'});},
- newRequest(){this.setData({form:{description:'',budget:'0~1000',season:'春季',style:this.db.profile.style}});this.go('requestForm','发布帮搭需求');},
  field(e){const key=e.currentTarget.dataset.key;this.setData({form:Object.assign({},this.data.form,{[key]:e.detail.value})});},
  formChoice(e){this.setData({form:Object.assign({},this.data.form,{[e.currentTarget.dataset.key]:e.currentTarget.dataset.value})});},
- submitRequest(){const form=this.data.form;if(!form.description.trim()){wx.showToast({title:'请描述你的穿搭需求',icon:'none'});return;}const p=this.db.profile;const request=Object.assign({},form,{description:form.description.trim(),id:'r'+Date.now(),name:p.name,age:p.age,height:p.height,weight:p.weight,gender:p.gender,avatar:p.name.slice(0,1),avatarImage:p.avatar,portrait:p.avatar,avatarColor:'#f5d8c5',mine:true,done:false});this.db.requests.unshift(request);if(!this.persist())return;this.history=[];this.deepEntry=false;this.setData({view:'main',tab:'square',title:'帮搭',squareTab:'我的帮搭',myStatus:'发布',squareStatus:'进行'});this.refresh();wx.showToast({title:'需求已保存',icon:'none'});},
  openItem(e){const id=e.currentTarget.dataset.id;const item=catalog.products.concat(catalog.looks,this.db.outfits).find(p=>p.id===id);if(!item)return;this.go(id[0]==='p'?'product':'look',id[0]==='p'?'单品详情':'搭配详情');this.setData({detail:item,favorite:this.db.favorites.includes(id),liked:this.db.likes.includes(id),detailProducts:catalog.products.filter(p=>(item.productIds||[]).includes(p.id)),comments:this.db.comments[id]||[]});},
  toggleFavorite(e){this.toggleMark('favorites',e.currentTarget.dataset.id||this.data.detail.id);},
  toggleLike(e){this.toggleMark('likes',e.currentTarget.dataset.id||this.data.detail.id);},
  toggleMark(key,id){const before=this.db[key].slice();this.db[key]=before.includes(id)?before.filter(x=>x!==id):before.concat(id);if(!this.persist()){this.db[key]=before;return;}this.setData({favorite:this.db.favorites.includes(this.data.detail&&this.data.detail.id),liked:this.db.likes.includes(this.data.detail&&this.data.detail.id)});this.refresh();},
  addProduct(e){const id=e.currentTarget.dataset.id;const product=catalog.products.find(p=>p.id===id);if(this.data.selected.some(p=>p.id===id)){this.setData({selected:this.data.selected.filter(p=>p.id!==id),canvasItems:this.data.canvasItems.filter(p=>p.id!==id)});}else{if(this.data.selected.length>=8){wx.showToast({title:'最多选择 8 件单品',icon:'none'});return;}this.setData({selected:this.data.selected.concat(product)});}this.refresh();},
  productAction(){if(this.data.selected.some(p=>p.id===this.data.detail.id)){this.startEditor();return;}this.addProduct({currentTarget:{dataset:{id:this.data.detail.id}}});wx.showToast({title:'已加入搭配',icon:'success'});},
- startEditor(){this.setData({requestId:this.data.view==='request'?this.data.request.id:'',selectMode:false});this.go('editor','搭配');this.arrange();},
  arrange(){const items=this.data.selected.map((p,i)=>Object.assign({},p,{x:i%3*30+3,y:Math.floor(i/3)*30+4,size:31,z:i+1}));this.setData({canvasItems:items,activeItem:items.length?items[items.length-1].id:''});},
  selectProducts(e){this.setData({selectMode:true,view:'library',title:e.currentTarget.dataset.favorite?'收藏夹':'单品库',query:'',category:'',filters:{},libraryFavorites:!!e.currentTarget.dataset.favorite});this.refresh();if(this.data.libraryFavorites)this.setData({visible:this.data.visible.filter(p=>p.favorite)});},
  confirmProducts(){this.setData({selectMode:false,view:'editor',title:'搭配'});const old=this.data.canvasItems;const items=this.data.selected.map((p,i)=>old.find(o=>o.id===p.id)||Object.assign({},p,{x:i%3*30+3,y:Math.floor(i/3)*30+4,size:31,z:i+1}));this.setData({canvasItems:items,activeItem:items.length?items[items.length-1].id:''});},
- selectCanvas(e){this.setData({activeItem:e.currentTarget.dataset.id});},
- selectGestureItem({ id }) {
-  if (this.data.activeItem !== id) this.setData({ activeItem: id });
- },
  async garmentLoaded(e) {
   const {id, src} = e.currentTarget.dataset;
   const {width, height} = e.detail;
@@ -58,7 +50,7 @@ module.exports = {
     this.setData({garmentMetrics:{...this.data.garmentMetrics, [id]:metrics}});
   }
  },
- commitCanvasPose({ id, x, y, size }) {
+ commitCanvasPose({ id, x, y, size, angle }) {
   const index = this.data.canvasItems.findIndex(item => item.id === id);
   if (index < 0) return;
   const item = this.data.canvasItems[index];
@@ -67,6 +59,7 @@ module.exports = {
   if (item.x !== x) patch[path + '.x'] = x;
   if (item.y !== y) patch[path + '.y'] = y;
   if (item.size !== size) patch[path + '.size'] = size;
+  if (Number.isFinite(angle) && item.angle !== angle) patch[path + '.angle'] = angle;
   if (Object.keys(patch).length) this.setData(patch);
  },
  transform(e) {
@@ -75,6 +68,9 @@ module.exports = {
   const index = items.findIndex(item => item.id === this.data.activeItem);
   if (index < 0) return wx.showToast({title:'请先选择画布上的单品',icon:'none'});
   const item = items[index];
+
+  if(action==='remove'){this.removeSelected({currentTarget:{dataset:{id:item.id}}});return;}
+  if(action==='flip'){this.setData({['canvasItems['+index+'].flipped']:!item.flipped});return;}
   if (action === 'zoom' || action === 'minus') {
    const size = action === 'zoom' ? item.size + 5 : Math.max(Math.min(15,item.size), item.size - 5);
    this.setData({['canvasItems[' + index + '].size']:size});
@@ -97,9 +93,6 @@ module.exports = {
   this.refresh();
  },
  showTemplates(){this.setData({sheet:'templates'});},
- showAdvice(){this.setData({sheet:'advice',adviceIndex:0});},
- adviceNext(){this.setData({adviceIndex:(this.data.adviceIndex+1)%5});},
- editorRequest(){this.setData({sheet:'editorRequest'});},
  nextOutfit() {
    if (!this.data.canvasItems.length) {
      wx.showToast({ title: '请先添加至少一件单品', icon: 'none' });
@@ -107,50 +100,70 @@ module.exports = {
    }
    this.setData({
      total: this.data.canvasItems.reduce((sum, piece) => sum + piece.price, 0).toFixed(2),
-     showLookFitting: false
+     showLookFitting: false, seasonChoices:['春','夏','秋','冬'].map(name=>({name,on:(this.data.outfitSeasons || []).includes(name)}))
    });
-   this.go('publish', '搭配预览');
+   if(this.data.studioEditor){this.setData({sheet:'studioSave',savePieces:this.data.canvasItems.map(p=>p.title).filter(Boolean).join(' / ')});return;}
+   this.go('publish','搭配预览');
  },
  switchLookView(e) {
    const showLookFitting = e.currentTarget.dataset.view === 'fitting' && Boolean(this.data.tryOnId);
    if (this.data.showLookFitting !== showLookFitting) this.setData({ showLookFitting });
  },
  textInput(e){this.setData({[e.currentTarget.dataset.key]:e.detail.value});},
+ clearOutfitTitle(){this.setData({outfitTitle:''});},
  chooseOutfitOccasion(e) {
    const occasion = e.currentTarget.dataset.occasion;
-   if (catalog.occasions.includes(occasion)) this.setData({outfitOccasion:occasion});
+   if ((this.data.occasions || catalog.occasions).includes(occasion)) this.setData({outfitOccasion:this.data.studioEditor && this.data.outfitOccasion===occasion?'':occasion});
+ },
+ pickBackground(){
+   const {boardColor,canvasColors} = this.data;
+   const palette = boardColor && !canvasColors.some(option=>option.color===boardColor)
+     ? [...canvasColors,{name:'原背景',color:boardColor}] : canvasColors;
+   this.setData({sheet:'canvasColor',palette});
+ },
+ boardBackground(e){
+   const color=e.currentTarget.dataset.color;
+   if((this.data.palette || this.data.canvasColors).some(swatch=>swatch.color===color))this.setData({boardColor:color});
+ },
+ clearBoardSelection(e){
+   if(this.data.studioEditor && e.target.id==='studio-board' && this.data.activeItem)this.setData({activeItem:''});
+ },
+ toggleOutfitSeason(e){
+   const name=e.currentTarget.dataset.name, current=this.data.outfitSeasons || [];
+   const seasons=current.includes(name)?current.filter(s=>s!==name):[...current,name];
+   this.setData({outfitSeasons:seasons,seasonChoices:['春','夏','秋','冬'].map(name=>({name,on:seasons.includes(name)}))});
+ },
+ async saveStudioLook(){
+   if(this.data.savingOutfit || !this.data.canvasItems.length)return;
+   this.setData({savingOutfit:true});
+   try{
+     const items=await retainImportedBoards(this.data.canvasItems);
+     const outfit={items,title:this.data.outfitTitle.trim() || '今日搭配',description:this.data.note.trim(),occasion:this.data.outfitOccasion,
+       seasons:this.data.outfitSeasons,background:this.data.boardColor,portraitBoard:!!this.data.portraitBoard,tryOnId:this.data.tryOnId,tryOnPieceIds:this.data.tryOnPieceIds};
+     await savePersonalOutfit(outfit,undefined,this.data.remakeLookId);
+     navigation.openTab('inspiration',{myOutfits:true});
+   }catch(error){wx.showToast({title:error.message || '搭配保存失败',icon:'none'});}
+   finally{this.setData({savingOutfit:false});}
  },
  async publish(e){
   if (this.data.savingOutfit) return;
-  const {canvasItems, requestId, remakeLookId, note, total} = this.data;
+  const {canvasItems, remakeLookId, note, total} = this.data;
   const album = e?.currentTarget?.dataset?.album;
-  if (!requestId) {
-    const albums = wardrobe.read().outfitAlbums;
-    if (this.data.sheet !== 'save-outfit-album' || !albums.includes(album)) {
-      this.setData({sheet:'save-outfit-album', outfitAlbums:albums});
-      return;
-    }
+  const albums = wardrobe.read().outfitAlbums;
+  if (this.data.sheet !== 'save-outfit-album' || !albums.includes(album)) {
+    this.setData({sheet:'save-outfit-album', outfitAlbums:albums});
+    return;
   }
-  const title = this.data.outfitTitle.trim() || (requestId ? '' : '我的搭配');
-  if (!title) return wx.showToast({title:'给这套搭配起个名字吧',icon:'none'});
+  const title = this.data.outfitTitle.trim() || '我的搭配';
   this.setData({savingOutfit:true, sheet:''});
   const outfit = { title, description:note.trim(), occasion:this.data.outfitOccasion, items:canvasItems, productIds:canvasItems.filter(p=>!p.garmentId).map(p=>p.id),
     ...(this.data.tryOnId ? {tryOnId:this.data.tryOnId,tryOnPieceIds:this.data.tryOnPieceIds} : {}),
-    price:Number(total), requestId, author:this.data.profile.name, likes:0 };
+    price:Number(total), author:this.data.profile.name, likes:0 };
   try {
     outfit.items = await retainImportedBoards(canvasItems);
-    if (requestId) {
-      outfit.id = 'o' + Date.now();
-      this.db.outfits.unshift(outfit);
-      if (!this.persist()) { this.db.outfits.shift(); return; }
-      this.setTab({currentTarget:{dataset:{tab:'square'}}});
-      this.setData({squareTab:'我的帮搭',myStatus:'参与',selected:[],canvasItems:[]});
-      this.refresh();
-    } else {
-      await savePersonalOutfit(outfit, album, remakeLookId);
-      navigation.openTab('inspiration', { myOutfits:true });
-    }
-    wx.showToast({title:requestId ? '方案已保存' : '已存入我的搭配'});
+    await savePersonalOutfit(outfit, album, remakeLookId);
+    navigation.openTab('inspiration', { myOutfits:true });
+    wx.showToast({title:'已存入我的搭配'});
   } catch { wx.showToast({title:'搭配保存失败，请重试',icon:'none'}); }
   finally { this.setData({savingOutfit:false}); }
  },
@@ -199,13 +212,13 @@ module.exports = {
   try{const detail=this.data.detail;const pieces=detail.image?[{image:detail.image,x:0,y:0,size:100,z:0}]:(detail.items||[]).slice().sort((a,b)=>a.z-b.z);
    const images=await Promise.all(pieces.map(p=>new Promise((resolve,reject)=>wx.getImageInfo({src:p.image,success:r=>resolve({piece:p,info:r}),fail:reject}))));
    const ctx=wx.createCanvasContext('bangda-poster',this);ctx.setFillStyle(this.data.posterStyle===2?'#f6f4e8':'#ffffff');ctx.fillRect(0,0,600,850);if(this.data.posterStyle===1){ctx.setStrokeStyle('#171717');ctx.setLineWidth(12);ctx.strokeRect(6,6,588,838);}ctx.setFillStyle('#171717');ctx.setFontSize(46);ctx.fillText('TOTAL LOOK',40,76);ctx.setFontSize(15);ctx.setFillStyle('#999999');ctx.fillText('今日穿搭 / STYLE DIARY',42,106);
-   images.forEach(({piece:p,info})=>{const size=p.size*5.2,height=size*(p.heightRatio || 1),ratio=Math.min(size/info.width,height/info.height),w=info.width*ratio,h=info.height*ratio;ctx.drawImage(info.path,40+p.x*5.2+(size-w)/2,150+p.y*5.2+(height-h)/2,w,h);});ctx.setFillStyle('#222222');ctx.setFontSize(25);const title=this.data.posterText||detail.title;ctx.fillText(title.slice(0,19),40,735);if(title.length>19)ctx.fillText(title.slice(19,38),40,770);ctx.setFillStyle('#999999');ctx.setFontSize(17);ctx.fillText(this.db.profile.name+' · 我的穿搭灵感',40,813);
+   images.forEach(({piece:p,info})=>{const size=p.size*5.2,height=size*(p.heightRatio || 1),ratio=Math.min(size/info.width,height/info.height),w=info.width*ratio,h=info.height*ratio;drawLookPiece(ctx,info.path,p,40+p.x*5.2+(size-w)/2,150+p.y*5.2+(height-h)/2,w,h);});ctx.setFillStyle('#222222');ctx.setFontSize(25);const title=this.data.posterText||detail.title;ctx.fillText(title.slice(0,19),40,735);if(title.length>19)ctx.fillText(title.slice(19,38),40,770);ctx.setFillStyle('#999999');ctx.setFontSize(17);ctx.fillText(this.db.profile.name+' · 我的穿搭灵感',40,813);
    await new Promise(resolve=>ctx.draw(false,resolve));const file=await new Promise((resolve,reject)=>wx.canvasToTempFilePath({canvasId:'bangda-poster',width:600,height:850,destWidth:1200,destHeight:1700,success:r=>resolve(r.tempFilePath),fail:reject},this));
    await new Promise((resolve,reject)=>wx.saveImageToPhotosAlbum({filePath:file,success:resolve,fail:reject}));wx.showToast({title:'海报已保存'});
   }catch(error){wx.showToast({title:'保存失败，请检查相册权限后重试',icon:'none'});}finally{this.exporting=false;}
  },
  deleteOutfit(){const id=this.data.detail.id;wx.showModal({title:'删除这套搭配？',content:'删除后无法恢复。',success:r=>{if(!r.confirm)return;this.db.outfits=this.db.outfits.filter(o=>o.id!==id);this.db.topics=this.db.topics.map(t=>Object.assign({},t,{items:t.items.filter(x=>x!==id)}));this.db.favorites=this.db.favorites.filter(x=>x!==id);this.db.likes=this.db.likes.filter(x=>x!==id);this.persist();this.back();this.refresh();}});},
- localNotice(){wx.showModal({title:'帮搭说明',content:'当前商品、广场用户与价格是参考示例。搭配、收藏、需求和资料保存在当前账号中。商品购买、社交发布和认证尚未开放。',showCancel:false});},
+ localNotice(){wx.showModal({title:'搭购说明',content:'当前商品与价格是参考示例。搭配、收藏和资料保存在当前账号中。商品购买、社交发布和认证尚未开放。',showCancel:false});},
  ...referenceActions,
  ...fittingActions
 };

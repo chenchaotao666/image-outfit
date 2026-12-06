@@ -124,4 +124,14 @@ function addTemplatePiece(pieces, addition, layout) {
     return {...placed, ...position, z:reordered ? p.z : placed.z};
   });
 }
-module.exports = {templates, arrangeTemplate, addTemplatePiece};
+function gridGuides(layout,pieces) {
+  return templates[layout].map((slot,index) => {
+    const occupied = pieces.some(piece => {
+      const x = piece.x + piece.size / 2;
+      const y = piece.y + piece.size * (piece.heightRatio || 1) / 2;
+      return x >= slot.x && x <= slot.x + slot.width && y >= slot.y && y <= slot.y + slot.height;
+    });
+    return {...slot,index,occupied};
+  });
+}
+module.exports = {templates, arrangeTemplate, addTemplatePiece, gridGuides};

@@ -157,10 +157,7 @@ page .compact {
 }
 .look-actions {
   display: flex;
-  justify-content: space-around;
-  background: #fff;
-  margin-top: 52rpx;
-  padding: 22rpx;
+  flex-direction: column;
 }
 .look-actions button {
   display: flex;

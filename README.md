@@ -19,6 +19,10 @@ systemctl status image-outfit --no-pager
 journalctl -u image-outfit -n 50 --no-pager
 ```
 
+
+
+**首次使用**：在服务端 `.env` 设置 `OUTFIT_ADMIN_PASSWORD`，重启后打开[本地图库后台 (](http://127.0.0.1:4173/api/admin/outfits)[http://127.0.0.1:4173/api/admin/outfits)，用账号](http://127.0.0.1:4173/api/admin/outfits)，用账号) `admin` 和设置的密码登录。图库初始为空，发布第一张参考照片后即可用对应衣物验证推荐。
+
 ## 本地开发
 
 安装 Node.js 22.13 或更高版本，在项目根目录运行 `npm start`。默认 API 地址为 `http://127.0.0.1:4173/api`。

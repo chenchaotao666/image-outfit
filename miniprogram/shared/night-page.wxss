@@ -1,0 +1,53 @@
+.night-page {min-height:100vh;background:var(--sand);color:var(--ink)}
+.night-page .reports-page,.night-page .intro,.night-page .guide,.night-page .guide.light,
+.night-page .style-guide,.night-page .v2-page,.night-page .package-page,.night-page .detect {
+  background:var(--sand);color:var(--ink);
+}
+.night-page .card,.night-page .fixed-bottom,.night-page .sheet,.night-page .account-list,
+.night-page .report-card,.night-page .report-tabs,.night-page .v2-tabs,.night-page .chapter,
+.night-page .section-heading,.night-page .chapter-title,.night-page .report-helper,
+.night-page .detail-sheet,.night-page .tip-sheet,.night-page .action-card,.night-page .score-breakdown,
+.night-page .skin-summary-card,.night-page .skin-finding,.night-page .skin-self-card,
+.night-page .purchase-notes,.night-page .compare,.night-page .plan,.night-page .confirm-panel,
+.night-page .body-card,.night-page .profile-sheet,.night-page .season-introduction,.night-page .season-paper,
+.night-page .wardrobe-introduction,.night-page .reference-panel,.night-page .color-guide-banner {
+  background:var(--surface);color:var(--ink);border-color:var(--line);
+}
+.night-page .card-banner,.night-page .angle-card,.night-page .metric-highlight,.night-page .consult,
+.night-page .plan.chosen,.night-page .assessment-pill,.night-page .skin-options>button,.night-page .ratio-summary,
+.night-page .manual-field input,.night-page .measurement-result,.night-page .evidence-guide,
+.night-page .preference-options>view,.night-page .wardrobe-group-heading:before {
+  background:var(--soft);color:var(--ink);border-color:var(--line);
+}
+.night-page .v2-tab.selected,.night-page .report-tab.active,.night-page .strong,.night-page .story-head>view,
+.night-page .measurement-heading,.night-page .metric-block-title,.night-page .recommendation-heading,
+.night-page .story-subheading,.night-page .data-row>text:last-child,.night-page .metric-row text:last-child,
+.night-page .result-label,.night-page .priority-advice>view,.night-page .score-value,.night-page .detail-head,
+.night-page .manual-field,.night-page .evidence-heading,.night-page .skin-headline,.night-page .skin-grid-heading,
+.night-page .skin-finding-title,.night-page .skin-self-title,.night-page .wardrobe-emphasis {color:var(--ink)}
+.night-page .muted,.night-page .body-copy,.night-page .notice,.night-page .caption,.night-page .guide-swatch>text,
+.night-page .guide-number,.night-page .recipe-row,.night-page .palette-tile,.night-page .bmi-heading,
+.night-page .measurement-heading>text,.night-page .wardrobe-product-advice>text,
+.night-page .skin-summary-copy,.night-page .skin-care-row>view>view {color:var(--quiet)}
+.night-page .preference-options .chosen,.night-page .skin-options>button.selected {background:var(--accent);color:#292115}
+.night-page .body-fit,.night-page .brow-panel,.night-page .glasses-panel,.night-page .eyewear-options,
+.night-page .scale-strip,.night-page .skin-conclusions,.night-page .detail-content .detail-item {
+  background:var(--soft);color:var(--ink);border-color:var(--line);
+}
+.night-page .body-ratios text,.night-page .skin-question,.night-page .brow-step,.night-page .score-row>view:first-child,
+.night-page .evidence-note,.night-page .evidence-missing,.night-page .story-head>view,
+.night-page .bmi-value,.night-page .ratio-summary>view,.night-page .skin-observations>view>view {color:var(--ink)}
+.night-page .feature-face,.night-page .intro-bottom,.night-page .proportion,.night-page .style-story,
+.night-page .style-chapter,.night-page .style-story+.style-story:before,.night-page .style-story+.style-story:after,
+.night-page .body-progress {background:var(--surface);color:var(--ink)}
+.night-page .hero-title,.night-page .quote .strong,.night-page .brow-name,.night-page .notice-label,
+.night-page .ratio-plans>view,.night-page .ratio-plans>view>text,.night-page .style-basis-label,
+.night-page .principle,.night-page .fashion-word,.night-page .look-description>text {color:var(--ink)}
+.night-page .v2-page .quote,.night-page .ratio-summary>text,.night-page .intro-emphasis,.night-page .privacy-note,
+.night-page .example-start,.night-page .checkout,.night-page .plan .old-price,
+.night-page .proportion text,.night-page .intro-bottom .eyebrow {color:var(--quiet)}
+.night-page .plan .prices,.night-page .checkout>view>text {color:#f9978e}
+.night-page .body-progress .active,.night-page .scale-strip .selected {background:#17676c;color:#fff}
+.night-page .intro-bottom .secondary {color:var(--ink);border-color:var(--quiet)}
+.night-page .principle>view,.night-page .precautions .notice-label {color:var(--ink)}
+.night-page .precautions .privacy-note,.night-page .precautions .example-start {color:var(--quiet)}

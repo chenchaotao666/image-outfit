@@ -1,0 +1,2 @@
+/* WeChat applies this class while the control is pressed. Keep its own background and text colors. */
+.tap-pressed { opacity: .78; }

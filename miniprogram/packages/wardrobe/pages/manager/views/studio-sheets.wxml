@@ -1,0 +1,153 @@
+<view wx:if="{{studioSheet}}" style="{{studioSheet==='yearCalendar'?'--calendar-nav:'+(top+navHeight)+'px':''}}" class="studio-mask {{studioSheet==='filterChoice' && choiceKey==='category'?'category-filter-mask':''}} {{studioSheet==='guide'?'guide-mask':''}} {{studioSheet==='itemMenu'||studioSheet==='lookMenu'||studioSheet==='recordMenu'?'popover-mask':''}}" bindtap="dismissStudio"><view wx:if="{{studioSheet==='filterChoice'}}" class="studio-sheet facet-sheet facet-parent" aria-hidden="true"><view class="studio-x"><text class="sheet-cross"></text></view><include src="filter-form.wxml"/><view class="facet-veil"></view></view><view class="studio-sheet {{studioSheet==='add'?'add-sheet':studioSheet==='photos'?'photo-sheet':studioSheet==='yearCalendar'?'calendar-sheet':''}} {{studioSheet==='filters'||studioSheet==='filterChoice'||studioSheet==='attribute'?'facet-sheet':''}} {{studioSheet==='attribute'?'attribute-sheet attribute-'+attributeKey:''}} {{studioSheet==='attribute' && attributeKey==='fabric'?'fabric-sheet':''}} {{studioSheet==='lookInfo'?'look-info-sheet':''}} {{studioSheet==='guide'?'guide-panel':''}} {{studioSheet==='itemMenu'||studioSheet==='lookMenu'||studioSheet==='recordMenu'?'studio-popover':''}}" style="{{studioSheet==='itemMenu'||studioSheet==='lookMenu'||studioSheet==='recordMenu'?'top:'+(top+navHeight)+'px':''}}" catchtap="noop"><view class="studio-grip"></view><button wx:if="{{studioSheet!=='add' && studioSheet!=='itemMenu' && studioSheet!=='lookMenu' && studioSheet!=='recordMenu'}}" class="studio-x" hover-class="tap-pressed" aria-label="关闭" bindtap="dismissStudio"><text class="sheet-cross"></text></button>
+<include src="product-sheets.wxml"/>
+<block wx:if="{{studioSheet==='assistPicker'}}">
+  <view class="studio-title small"><text class="assistant-star">✦</text> AI 帮选</view>
+    <view wx:if="{{!assistReason}}" class="ask-input">
+      <input value="{{assistNote}}" bindinput="updateAssistNote" bindconfirm="assistPick" confirm-type="send" maxlength="240" placeholder-class="home-placeholder" placeholder="{{assistIds.length?'调整要求，或直接换一套…':pickedIds.length?'围绕已选衣物，帮我配齐…':'让小奇帮我选一套…'}}" aria-label="补充穿搭要求，可选"/>
+      <button bindtap="assistPick" disabled="{{assistBusy || !studioItems.length}}" aria-label="{{assistBusy?'正在挑选':assistIds.length?'换一套':pickedIds.length?'帮我配齐':'帮我选一套'}}" hover-class="tap-pressed">
+        <view wx:if="{{assistBusy}}" class="assist-spinner"></view>
+        <image wx:else src="/assets/studio-icons/send-chevron.svg" mode="aspectFit" aria-hidden="true"/>
+      </button>
+    </view>
+    <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="assist-scenes"><view class="assist-scene-row">
+      <button wx:for="{{assistScenes}}" wx:key="*this" data-name="{{item}}" bindtap="chooseAssistScene" aria-pressed="{{assistScene===item}}" class="{{assistScene===item?'on':''}}" hover-class="tap-pressed">{{item}}</button>
+    </view></scroll-view>
+    <view wx:if="{{assistReason}}" class="assist-result">
+      <view class="studio-card-title">{{pickerScene}}搭配 · {{pickedItems.length}} 件</view>
+      <scroll-view enhanced scroll-x show-scrollbar="{{false}}" class="assist-preview">
+        <view class="assist-preview-row"><image wx:for="{{pickedItems}}" wx:key="id" src="{{item.image}}" mode="aspectFit" aria-label="{{item.name}}"/></view>
+      </scroll-view>
+      <view class="assist-reason">{{assistReason}}</view>
+      <view class="assist-refine-options"><button wx:for="{{['换双好走的鞋','配个包或配饰','再暖和一点']}}" wx:key="*this" bindtap="editAssistAdjustment" data-note="{{item}}" disabled="{{assistBusy}}" hover-class="tap-pressed">{{item}}</button></view>
+      <view class="ask-input"><input value="{{assistAdjustment}}" disabled="{{assistBusy}}" bindinput="editAssistAdjustment" bindconfirm="assistPick" data-action="refine" maxlength="200" confirm-type="send" placeholder="这套想怎么调整？"/><button disabled="{{assistBusy || !assistAdjustment}}" data-action="refine" bindtap="assistPick" aria-label="发送调整需求" hover-class="tap-pressed"><image src="/assets/studio-icons/send-chevron.svg" mode="aspectFit"/></button></view>
+      <view class="assist-result-actions"><button disabled="{{assistBusy}}" bindtap="assistPick" hover-class="tap-pressed">{{assistBusy?'挑选中…':'换一套'}}</button><button class="gold-button" bindtap="dismissStudio" hover-class="tap-pressed">收起，查看已选衣物</button></view>
+    </view>
+</block>
+<block wx:elif="{{studioSheet==='yearCalendar'}}">
+  <view class="studio-title small">穿搭日历</view>
+  <view class="year-switch">
+    <button bindtap="shiftCalendarYear" disabled="{{year<=1900}}" data-delta="-1" aria-label="上一年" hover-class="tap-pressed"><text class="facet-chevron back-chevron"></text></button>
+    <text>{{year}}</text>
+    <button bindtap="shiftCalendarYear" disabled="{{year>=2100}}" data-delta="1" aria-label="下一年" hover-class="tap-pressed"><text class="facet-chevron"></text></button>
+  </view>
+  <scroll-view enhanced show-scrollbar="{{false}}" scroll-y class="year-months" scroll-top="{{calendarScrollTop}}">
+    <view wx:for="{{calendarMonths}}" wx:for-item="m" wx:key="month" class="year-month" id="cal-{{m.month}}">
+      <view class="month-heading">{{year}} 年 {{m.month}} 月<button wx:if="{{m.marked}}" open-type="share" data-calendar-month="{{m.month}}" aria-label="分享{{m.month}}月穿搭打卡" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/share.png"/></button></view>
+      <view class="year-grid">
+        <text wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="*this" class="weekday">{{item}}</text>
+        <block wx:for="{{m.dates}}" wx:key="key">
+          <view wx:if="{{!item.date}}" aria-hidden="true"></view>
+          <button wx:else class="calendar-date {{item.date===calendarToday?'today':''}} {{item.date===selectedDate?'on':''}} {{item.recorded?'has-record':''}} {{item.date>calendarToday?'future':''}}" data-date="{{item.date}}" bindtap="inspectCalendarDay" hover-class="tap-pressed" aria-label="{{item.date}} {{item.solarTerm || item.lunarLabel}}{{item.recorded?'，有穿搭记录':''}}">
+            <text class="day-number">{{item.day}}</text>
+            <image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit"/>
+            <text wx:elif="{{item.solarTerm}}" class="solar-term">{{item.solarTerm}}</text>
+            <text wx:else class="lunar-day">{{item.lunarLabel}}</text>
+          </button>
+        </block>
+      </view>
+      <view class="month-summary">{{m.marked?'穿搭打卡 '+m.marked+' 天'+(m.lookCount?' · '+m.lookCount+' 套':''):'这个月还没有穿搭记录'}}</view>
+ <view wx:if="{{m.expanded}}" class="calendar-selection"><view class="day-summary"><text>{{calendarDayLabel}}</text><text wx:if="{{dayWorn.length}}">已穿 {{dayWorn.length}} 件</text></view><view wx:if="{{!dayWorn.length && !dayLooks.length}}" class="studio-sub">这天没有穿搭记录</view><scroll-view enhanced show-scrollbar="{{false}}" wx:if="{{dayWorn.length}}" scroll-x class="studio-strip day-pieces"><button wx:for="{{dayWorn}}" wx:key="id" data-id="{{item.id}}" bindtap="openCalendarGarment" hover-class="tap-pressed"><image src="{{item.image}}" mode="aspectFit"/><text>{{item.name}}</text></button></scroll-view><button wx:for="{{dayLooks}}" wx:key="id" class="studio-row" data-id="{{item.id}}" bindtap="openCalendarLook" hover-class="tap-pressed">{{item.name}}<text class="facet-chevron"></text></button></view>
+</view></scroll-view><view class="calendar-footnote">打卡当天的搭配和单品会出现在这里 · 点日期查看 · 一天可记录多套</view></block>
+<block wx:elif="{{studioSheet==='pickerHelp'}}"><view class="studio-title small">选衣帮助</view><view class="guide-copy">轻点衣物右上角即可选中。切换分类或筛选后，已选衣物会保留在底部。{{pickerMode==='fitting'?'最多可选 6 件，再选择自动模特或人物照试穿。':pickerMode==='canvas'?'点「完成」把选择应用到当前搭配图；返回可取消本次修改。':'选好后点「下一步」，可在搭配图中拖动、缩放和旋转单品。'}}</view><button class="gold-button wide" bindtap="dismissStudio" hover-class="tap-pressed">知道了</button></block>
+<block wx:elif="{{studioSheet==='add'}}"><view class="add-title"><view class="studio-title small">添加衣物</view></view>
+  <view class="add-methods"><button data-source="camera" data-auto="true" bindtap="studioPhoto" hover-class="tap-pressed"><view><image src="/packages/wardrobe/assets/controls/camera.png"/><text>拍照添加</text></view><text>拍单件实物，自动识别</text></button>
+  <button data-source="album" data-auto="true" bindtap="studioPhoto" hover-class="tap-pressed"><view><image src="/packages/wardrobe/assets/controls/gallery.png"/><text>相册选单品</text></view><text>单品图或网购截图，可多选</text></button></view>
+  <button class="add-extract" bindtap="openExtraction" hover-class="tap-pressed"><view class="extract-symbol"><image src="/assets/studio-icons/category.png"/></view><view>从穿搭照 / 合照提取多件<text>1 张全身穿搭或合照，自动拆出多件单品</text></view><text class="facet-chevron"></text></button>
+  <button class="add-extract" bindtap="openProductLibrary" hover-class="tap-pressed"><view class="extract-symbol"><image src="/assets/studio-icons/category.png"/></view><view>从衣物库选择<text>按分类挑选单品，一键加入衣橱</text></view><text class="facet-chevron"></text></button>
+  <button class="add-manual" data-manual="true" data-source="album" bindtap="studioPhoto" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/edit.png"/>手动添加<text>自己填写衣物信息</text><text class="facet-chevron"></text></button>
+</block>
+<block wx:elif="{{studioSheet==='itemMenu'}}">
+  <button class="studio-row menu-action" disabled="{{repairingProduct}}" bindtap="repairProductPhoto" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/gallery.png"/>{{repairingProduct?'正在修正展示图':'修正单品展示图'}}</button>
+  <button class="studio-row menu-action" bindtap="shareStudio" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/share.png"/>分享衣物</button>
+  <button class="studio-row menu-action danger" bindtap="deleteFromMenu" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/trash.png"/>删除衣物</button></block>
+<block wx:elif="{{studioSheet==='guide'}}"><view class="studio-title small">✦ {{guideTitle}}</view><view class="guide-copy">{{guideText}}</view><view class="studio-buttons"><text>{{guideIndex+1}} / 5</text><button wx:if="{{guideIndex}}" bindtap="previousGuide" hover-class="tap-pressed">上一步</button><button class="gold-button" bindtap="nextGuide" hover-class="tap-pressed">{{guideIndex===4?'结束引导':'下一步'}}</button></view></block>
+<block wx:elif="{{studioSheet==='photos'}}">
+  <view class="studio-title small">整理图片</view>
+  <view class="studio-sub">点选封面，或添加这件衣物的其他照片。</view>
+  <scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip picture-options">
+    <view class="picture-strip">
+      <view wx:if="{{detail.image}}" class="picture-choice current"><image src="{{detail.image}}" mode="aspectFit"/><text class="cover-tag">封面</text></view>
+      <button class="picture-choice" wx:for="{{detail.pictures}}" wx:key="*this" hover-class="tap-pressed" bindtap="selectGarmentCover" data-src="{{item}}" aria-label="将这张图片设为封面"><image src="{{item}}" mode="aspectFit"/></button>
+      <button class="picture-choice add" hover-class="tap-pressed" bindtap="addGarmentPicture"><view class="picture-plus" aria-hidden="true"></view>添加图片</button>
+    </view>
+  </scroll-view>
+  <view class="photo-actions">
+    <button class="photo-rotate" hover-class="tap-pressed" bindtap="rotateStudioPhoto" disabled="{{!detail.image || photoRotating}}">{{photoRotating?'旋转中…':'旋转 90°'}}</button>
+    <button class="gold-button" hover-class="tap-pressed" bindtap="replaceStudioPhoto" disabled="{{photoRotating}}">更换图片</button>
+  </view>
+  <canvas canvas-id="upload-export" class="upload-export-canvas" style="width:1000px;height:1000px"></canvas>
+</block>
+<block wx:elif="{{studioSheet==='filters'}}"><include src="filter-form.wxml"/></block>
+<block wx:elif="{{studioSheet==='filterChoice'}}">
+  <view class="studio-title small">{{choiceTitle}}</view>
+  <view wx:if="{{choiceKey==='fabric'||choiceKey==='brand'}}" class="facet-search-box"><image src="/assets/studio-icons/search.png"/><input placeholder="搜索{{choiceTitle}}" bindinput="searchChoice" value="{{choiceSearch}}"/></view>
+  <view wx:if="{{choiceKey==='category'}}" class="category-columns">
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y><button wx:for="{{choiceOptions}}" wx:key="name" class="option-row {{item.name===choiceFamily?'family-current':''}}" bindtap="filterFamily" data-name="{{item.name}}" hover-class="tap-pressed"><image wx:if="{{item.icon}}" src="/assets/studio-icons/{{item.icon}}.png"/>{{item.name}}<text wx:if="{{item.selectedCount}}" class="family-count">{{item.selectedCount}}</text></button></scroll-view>
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y scroll-into-view="{{choiceAnchor}}"><view id="choice-start"></view><button wx:for="{{choiceChildren}}" wx:key="value" class="option-row {{item.on&&!item.covered?'chosen':''}} {{item.covered?'covered':''}}" aria-role="checkbox" aria-checked="{{item.on}}" data-name="{{item.value}}" bindtap="toggleChoice" hover-class="tap-pressed"><image wx:if="{{item.icon}}" src="/assets/studio-icons/{{item.icon}}.png"/><view wx:elif="{{item.glyph}}" class="sub-icon"><image class="sub-glyphs" src="/assets/studio-icons/subcategories.png" style="left:-{{item.glyph.x}}rpx;top:-{{item.glyph.y}}rpx"/></view><image wx:elif="{{choiceFamilyIcon}}" src="/assets/studio-icons/{{choiceFamilyIcon}}.png"/>{{item.name}}<text class="facet-check {{item.on?'checked':''}}"></text></button></scroll-view>
+  </view>
+  <view wx:elif="{{choiceKey==='color'||choiceKey==='season'}}" class="facet-chips {{choiceKey}}">
+    <button wx:for="{{choiceOptions}}" wx:key="name" class="{{item.on?'picked':''}}" style="{{choiceKey==='season' && item.on?'border-color:'+item.tone+';background:'+item.tone+'22':''}}" data-name="{{item.name}}" bindtap="toggleChoice" aria-role="checkbox" aria-checked="{{item.on}}" hover-class="tap-pressed"><text class="facet-dot" style="background:{{item.tone}}"></text>{{item.short}}</button>
+  </view>
+  <scroll-view enhanced show-scrollbar="{{false}}" wx:else scroll-y class="facet-list {{choiceKey}}"><block wx:for="{{choiceOptions}}" wx:key="name"><view wx:if="{{item.group && (index===0 || item.group!==choiceOptions[index-1].group)}}" class="facet-group">{{item.group}}</view><button class="option-row {{item.on?'chosen':''}}" data-name="{{item.name}}" bindtap="toggleChoice" aria-role="{{choiceKey==='sort'?'radio':'checkbox'}}" aria-checked="{{item.on}}" hover-class="tap-pressed"><image wx:if="{{item.swatch}}" class="fabric-dot" src="/assets/fabrics/{{item.swatch}}.webp"/>{{item.name}}<text wx:if="{{choiceKey!=='sort'||item.on}}" class="{{choiceKey==='sort'?'facet-tick':'facet-check'}} {{item.on?'checked':''}}"></text></button></block>
+    <view wx:if="{{!choiceOptions.length}}" class="studio-empty">{{choiceKey==='brand'&&!choiceSearch?'还没有记录过品牌，在衣物详情里填写后这里会出现':'暂无匹配项'}}</view>
+  </scroll-view>
+  <view wx:if="{{choiceKey!=='sort'}}" class="studio-buttons"><button wx:if="{{choiceValues.length}}" bindtap="clearChoice" hover-class="tap-pressed">清除</button><button class="gold-button" bindtap="commitChoice" hover-class="tap-pressed">完成{{choiceValues.length?'（'+choiceValues.length+'）':''}}</button></view>
+</block>
+<block wx:elif="{{studioSheet==='attribute'}}">
+  <view class="studio-title small">{{attributeKey==='category'?'选择分类':attributeKey==='season'?'适用季节':attributeTitle}}</view>
+  <view wx:if="{{attributeKey==='category'}}" class="category-columns">
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y><button wx:for="{{attributeOptions}}" wx:key="name" class="option-row {{attributeFamily===item.name?'family-current':''}}" bindtap="attributeChoice" data-name="{{item.name}}" hover-class="tap-pressed"><image wx:if="{{item.icon}}" src="/assets/studio-icons/{{item.icon}}.png"/>{{item.name}}</button></scroll-view>
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y><button class="option-row {{!attributeChild?'chosen':''}}" bindtap="attributeChild" hover-class="tap-pressed"><image wx:if="{{attributeFamilyIcon}}" src="/assets/studio-icons/{{attributeFamilyIcon}}.png"/>{{attributeFamily}} · 不细分<text wx:if="{{!attributeChild}}" class="facet-tick checked"></text></button><button wx:for="{{attributeChildren}}" wx:key="name" class="option-row {{attributeChild===item.name?'chosen':''}}" bindtap="attributeChild" data-name="{{item.name}}" hover-class="tap-pressed"><view wx:if="{{item.glyph}}" class="sub-icon"><image class="sub-glyphs" src="/assets/studio-icons/subcategories.png" style="left:-{{item.glyph.x}}rpx;top:-{{item.glyph.y}}rpx"/></view>{{item.name}}<text wx:if="{{attributeChild===item.name}}" class="facet-tick checked"></text></button></scroll-view>
+  </view>
+  <block wx:elif="{{attributeKey==='temperature'}}">
+    <view class="studio-row">设置适穿温度<switch checked="{{tempEnabled}}" bindchange="temperatureToggle" color="#c5a26a"/></view>
+    <view wx:if="{{tempEnabled}}" wx:for="{{['tempLow','tempHigh']}}" wx:key="*this" class="studio-row temp-row"><text>{{index?'最高':'最低'}}</text><button data-field="{{item}}" data-delta="-1" bindtap="temperatureStep" hover-class="tap-pressed">−</button><text>{{index?tempHigh:tempLow}}°C</text><button data-field="{{item}}" data-delta="1" bindtap="temperatureStep" hover-class="tap-pressed">＋</button></view>
+  </block>
+  <picker-view wx:elif="{{attributeKey==='purchaseDate'}}" class="date-wheel" mask-style="{{darkMode?'background-image:linear-gradient(to bottom, #292420, rgba(41,36,32,0)),linear-gradient(to top, #292420, rgba(41,36,32,0))':''}}" value="{{dateIndices}}" bindchange="changeDateParts" indicator-style="height:90rpx">
+    <picker-view-column><view wx:for="{{dateYears}}" wx:key="*this" class="{{dateIndices[0]===index?'wheel-current':''}}">{{item}}年</view></picker-view-column><picker-view-column><view wx:for="{{dateMonths}}" wx:key="*this" class="{{dateIndices[1]===index?'wheel-current':''}}">{{item}}月</view></picker-view-column><picker-view-column><view wx:for="{{dateDays}}" wx:key="*this" class="{{dateIndices[2]===index?'wheel-current':''}}">{{item}}日</view></picker-view-column>
+  </picker-view>
+  <block wx:elif="{{attributeKey==='fabric'}}">
+    <view class="facet-search"><view class="facet-search-box"><image src="/assets/studio-icons/search.png"/><input bindinput="searchAttribute" value="{{attributeSearch}}" placeholder="搜索材质" aria-label="搜索材质"/></view><button bindtap="addAttributeOption" hover-class="tap-pressed">＋ 添加</button></view>
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y scroll-into-view="{{fabricAnchor}}" class="studio-choices option-list"><block wx:for="{{attributeOptions}}" wx:key="name"><view wx:if="{{item.group && (index===0 || item.group!==attributeOptions[index-1].group)}}" class="facet-group">{{item.group}}</view><button id="fabric-option-{{index}}" class="option-row {{item.on?'chosen':''}}" aria-role="checkbox" aria-checked="{{item.on}}" data-name="{{item.name}}" bindtap="attributeChoice" hover-class="tap-pressed"><image wx:if="{{item.swatch}}" class="fabric-dot" src="/assets/fabrics/{{item.swatch}}.webp"/><view wx:else class="fabric-dot fabric-placeholder"></view>{{item.name}}<text class="facet-check {{item.on?'checked':''}}"></text></button></block><view wx:if="{{!attributeOptions.length}}" class="fabric-empty">未找到匹配的材质</view></scroll-view>
+  </block>
+  <scroll-view enhanced show-scrollbar="{{false}}" wx:elif="{{attributeOptions.length && attributeKey!=='tags' && attributeKey!=='name' && attributeKey!=='brand' && attributeKey!=='size' && attributeKey!=='price' && attributeKey!=='location' && attributeKey!=='notes' && attributeKey!=='styleNote'}}" scroll-y class="studio-choices">
+    <view class="{{attributeKey==='season'?'option-list season-list':'facet-chips'}} {{attributeKey}}"><button wx:for="{{attributeOptions}}" wx:key="name" bindtap="attributeChoice" data-name="{{item.name}}" class="{{item.on?'picked':''}}" aria-role="{{attributeMultiple?'checkbox':'radio'}}" aria-checked="{{item.on}}" hover-class="tap-pressed"><text wx:if="{{item.tone}}" class="facet-dot" style="background:{{item.tone}}"></text>{{item.short}}<text wx:if="{{attributeKey==='season'&&item.on}}" class="facet-tick checked"></text></button></view>
+
+  </scroll-view>
+  <block wx:elif="{{attributeKey==='tags'}}">
+    <view class="facet-search tag-entry"><input class="studio-input" placeholder="新标签，如：通勤常穿、约会…" maxlength="40" value="{{attributeSearch}}" bindinput="searchAttribute" bindconfirm="addAttributeOption"/><button bindtap="addAttributeOption" hover-class="tap-pressed">添加</button></view>
+    <view wx:if="{{attributeTags.length}}" class="facet-chips tag-values"><button wx:for="{{attributeTags}}" wx:key="*this" bindtap="attributeChoice" data-name="{{item}}" aria-label="移除标签{{item}}" hover-class="tap-pressed">{{item}} ×</button></view>
+    <view wx:else class="tag-empty">还没有标签，用自定义标签建立你自己的整理方式</view>
+  </block>
+  <textarea wx:elif="{{attributeKey==='notes'||attributeKey==='styleNote'}}" class="studio-input note-input" value="{{attributeValue}}" bindinput="typeAttribute" maxlength="500" placeholder="输入{{attributeTitle}}"/>
+  <view wx:elif="{{attributeKey==='size'}}"><view class="studio-sub">常用尺码</view><view class="chips"><button wx:for="{{commonSizes}}" wx:key="*this" class="{{item===attributeValue?'on':''}}" data-name="{{item}}" bindtap="attributeChoice" hover-class="tap-pressed">{{item}}</button></view><input class="studio-input" bindinput="typeAttribute" value="{{attributeValue}}" placeholder="或输入自定义尺码"/></view>
+  <input wx:else class="studio-input" type="{{attributeKey==='price'?'digit':'text'}}" value="{{attributeValue}}" bindinput="typeAttribute" placeholder="输入{{attributeTitle}}" maxlength="200"/>
+  <view wx:if="{{attributeKey==='season' && attributeTags.length}}" class="season-sample">卡片上显示为 <text class="studio-badge season-badge {{seasonClass}}">● {{attributeCount===4?'四季':seasonPreview}}</text></view>
+  <view wx:if="{{attributeKey==='purchaseDate'}}" class="studio-buttons"><button wx:if="{{attributeValue}}" bindtap="clearAttribute" hover-class="tap-pressed">清除</button><button class="gold-button" bindtap="finishDate" hover-class="tap-pressed">完成</button></view>
+  <view wx:elif="{{attributeKey!=='category'}}" class="studio-buttons"><button wx:if="{{attributeKey!=='name' && attributeKey!=='tags'}}" bindtap="clearAttribute" hover-class="tap-pressed">清除</button><button wx:if="{{attributeMultiple || attributeKey==='temperature' || attributeKey==='purchaseDate' || !attributeImmediate}}" class="gold-button" bindtap="saveAttribute" hover-class="tap-pressed">{{attributeMultiple?'完成':'保存'}}{{attributeKey==='fabric'?' '+attributeCount+'/5':attributeKey==='style'||attributeKey==='occasion'?'（'+attributeCount+'/5）':''}}</button></view>
+</block>
+<block wx:elif="{{studioSheet==='share'}}"><view class="studio-title small">分享海报</view><image wx:if="{{posterPath}}" class="poster-preview" src="{{posterPath}}" mode="aspectFit"/><view class="studio-buttons"><button bindtap="savePosterImage" hover-class="tap-pressed">保存海报</button><button class="gold-button" bindtap="sendPosterImage" hover-class="tap-pressed">分享图片</button></view></block>
+<block wx:elif="{{studioSheet==='stylistProfile'}}"><view class="studio-title small">我的小奇</view><view class="studio-sub">管理穿搭记忆和账号服务。</view><button class="studio-row" bindtap="openStylistMemory" hover-class="tap-pressed">我的穿搭记忆<text class="facet-chevron"></text></button><button class="studio-row" data-section="beans" bindtap="stylistAccountLink" hover-class="tap-pressed">会员与素豆<text class="facet-chevron"></text></button><button class="studio-row" data-section="tasks" bindtap="stylistAccountLink" hover-class="tap-pressed">任务中心<text class="facet-chevron"></text></button><button class="studio-row" data-section="help" bindtap="stylistAccountLink" hover-class="tap-pressed">帮助中心<text class="facet-chevron"></text></button></block>
+<block wx:elif="{{studioSheet==='memory'}}"><view class="studio-title small">我的偏好</view><view class="studio-row">启用穿搭记忆<switch color="#c5a26a" checked="{{state.settings.useStylistMemory!==false}}" bindchange="toggleStylistMemory"/></view><view class="studio-sub">希望小奇记住什么？</view><textarea class="studio-input note-input" value="{{stylistMemory}}" data-field="stylistMemory" bindinput="input" maxlength="500" placeholder="例如：上班常穿衬衫，喜欢低饱和度的颜色"/><button class="gold-button wide" bindtap="saveStylistMemory" hover-class="tap-pressed">保存穿搭记忆</button></block>
+<block wx:elif="{{studioSheet==='planConflict'}}"><view class="studio-title small">这一天已有搭配</view><view class="studio-sub">{{planDraft.date}} 已安排「{{planNames}}」，要使用本次推荐吗？</view><view class="studio-buttons"><button bindtap="closeStudio" hover-class="tap-pressed">保留原方案</button><button class="gold-button" bindtap="replaceChatPlan" hover-class="tap-pressed">使用本次搭配</button></view></block>
+<block wx:elif="{{studioSheet==='refine'}}"><view class="studio-title small">微调搭配</view><view class="chips"><button wx:for="{{['想要显高一点','通勤气质一点','换成舒适的鞋','颜色再低调些']}}" wx:key="*this" data-text="{{item}}" bindtap="refineSuggestion" hover-class="tap-pressed">{{item}}</button></view><textarea class="studio-input note-input" value="{{refineText}}" data-field="refineText" bindinput="input" maxlength="200" placeholder="这套穿搭希望怎么调整？"/><button class="gold-button wide" disabled="{{!refineText || stylistBusy}}" bindtap="sendRefinement" hover-class="tap-pressed">发送调整要求</button></block>
+<block wx:elif="{{studioSheet==='sessions'}}">
+  <view class="studio-title small">历史</view><view class="studio-sub">查看或继续之前的穿搭对话。</view><button class="cream-button wide" bindtap="newChat" hover-class="tap-pressed">＋ 新对话</button>
+  <input class="studio-input" placeholder="搜索对话" value="{{sessionQuery}}" bindinput="searchSessions"/>
+  <scroll-view enhanced show-scrollbar="{{false}}" scroll-y class="studio-choices"><view class="studio-row session-row" wx:for="{{sessions}}" wx:key="id"><button bindtap="loadChat" data-id="{{item.id}}" hover-class="tap-pressed">{{item.title}}</button><button bindtap="renameSession" data-id="{{item.id}}" aria-label="重命名对话" hover-class="tap-pressed">✎</button><button bindtap="deleteSession" data-id="{{item.id}}" aria-label="删除对话" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/trash-dark.png"/></button></view><view wx:if="{{!sessions.length}}" class="studio-empty">{{sessionQuery?'没有找到这段对话':'暂无历史对话'}}</view></scroll-view>
+</block>
+<block wx:elif="{{studioSheet==='lookInfo'}}">
+  <view class="studio-title small">保存搭配</view>
+  <view class="studio-sub">已选 {{look.layers.length}} 件{{lookInfoPieces?' · '+lookInfoPieces:''}}</view>
+  <view class="look-info-label">搭配名称</view>
+  <view class="look-info-name"><input value="{{lookInfoName}}" maxlength="20" placeholder="今日搭配" aria-label="搭配名称" bindinput="typeLookName"/><button wx:if="{{lookInfoName}}" bindtap="clearLookName" aria-label="清空搭配名称" hover-class="tap-pressed"><text class="sheet-cross"/></button></view>
+  <view class="look-info-label">适用场景（可选）</view>
+  <view class="facet-chips"><button wx:for="{{lookInfoOccasions}}" wx:key="*this" class="{{item===lookInfoOccasion?'picked':''}}" data-name="{{item}}" bindtap="pickLookOccasion" hover-class="tap-pressed">{{item}}</button></view>
+  <view class="look-info-label">适用季节（可选）</view>
+  <view class="facet-chips"><button wx:for="{{lookInfoSeasons}}" wx:key="name" class="{{item.on?'picked':''}}" data-name="{{item.name}}" bindtap="pickLookSeason" hover-class="tap-pressed">{{item.name}}</button></view>
+  <button class="gold-button wide" bindtap="saveLookInfo" hover-class="tap-pressed">保存</button>
+</block>
+<block wx:elif="{{studioSheet==='recognitionHelp'}}"><view class="studio-title small">识别帮助</view><view class="guide-copy">单品照适合平铺或挂拍，尽量拍全衣物并保持背景清晰。穿搭照和合照可以提取多件，先挑选再确认入柜。识别后的分类、颜色和季节都可以修改。</view><button class="gold-button wide" bindtap="studioOverlay" data-sheet="add" hover-class="tap-pressed">返回添加衣物</button></block>
+<block wx:elif="{{studioSheet==='recordMenu' || studioSheet==='lookMenu'}}"><block wx:if="{{studioSheet==='recordMenu'}}"><button class="studio-row menu-action" data-action="saveResult" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/download.png"/>保存试穿照</button><button class="studio-row menu-action" data-action="shareResult" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/share.png"/>分享</button><button class="studio-row menu-action" data-action="historyFlag" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/bulb.png"/>{{record.starred?'取消收藏':'收藏试穿图'}}</button><button class="studio-row menu-action" data-action="saveRecordLook" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/try.png"/>保存为搭配</button><button class="studio-row menu-action danger" data-action="removeRecord" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/trash.png"/>删除记录</button></block><block wx:else><button wx:for="{{lookMenuActions}}" wx:key="action" class="studio-row menu-action {{item.action==='deleteLook'?'danger':''}}" data-action="{{item.action}}" bindtap="studioMenuAction" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/{{item.icon}}.png"/>{{item.label}}</button></block></block>
+</view></view>
+<canvas canvas-id="studio-poster" class="upload-export-canvas" style="width:540px;height:720px"></canvas>

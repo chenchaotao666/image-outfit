@@ -4,16 +4,6 @@
 .closet-tabs { padding: 14rpx 0 calc(5rpx + env(safe-area-inset-bottom)); border: 0; }
 .closet-tabs .tab { font-size: 24rpx; line-height: 1.3; gap: 4rpx; }
 .tab image { width: 36rpx; height: 36rpx; }
-.closet-app.on-home,.closet-home { background: #b2b2b2; }
-.home-texture { display: none; }
-.greeting { padding: 306rpx 86rpx 0; }
-page .home-avatar { width: 86rpx; height: 86rpx; margin-bottom: 24rpx; }
-.greeting-title { font-size: 64rpx; }
-.greeting-copy { margin-top: 42rpx; font-size: 28rpx; line-height: 1.7; }
-.home-quick-actions { margin: 102rpx 0 136rpx 34.7%; gap: 86rpx; }
-page .home-pill { min-height: 160rpx; padding: 25rpx 12rpx 25rpx 78rpx; }
-.pill-title { font-size: 36rpx; }
-.pill-copy { font-size: 24rpx; letter-spacing: -1rpx; }
 .wardrobe-hero { padding: 0; box-sizing: border-box; }
 .wardrobe-hero-image { opacity: 1; }
 .wardrobe-toolbar { position: absolute; bottom: 28rpx; left: 0; right: 0; padding: 0 28rpx; gap: 20rpx; }
@@ -80,12 +70,11 @@ page .profile-avatar { width: 190rpx; height: 190rpx; border: 0; }
 .inspiration-view .look-preview > .mini-look { border-radius: 15rpx; box-shadow: 0 2rpx 6rpx rgba(25, 29, 28, 0.05), 0 16rpx 30rpx -8rpx rgba(25, 29, 28, 0.16); }
 .look-preview > text { display: none; }
 .inspiration-album { padding-bottom: 35rpx; border-bottom: 1rpx solid #e6e6e6; }
-.look-detail { padding: 30rpx 32rpx calc(140rpx + env(safe-area-inset-bottom)); }
+.look-detail { padding: 30rpx 32rpx calc(40rpx + env(safe-area-inset-bottom)); }
 .look-paper { padding: 26rpx 0 12rpx; border-radius: 20rpx; overflow: hidden; box-shadow: 0 12rpx 28rpx #0001; }
 .look-media { position: relative; width: 100%; padding-top: 100%; overflow: hidden; }
 .look-media .saved-look-canvas, .look-fitting-pane { position: absolute; inset: 0; width: 100%; height: 100%; }
 .look-footer { padding-top: 24rpx; }
-.look-actions { position: fixed; bottom: 0; left: 0; right: 0; padding: 35rpx 20rpx calc(35rpx + env(safe-area-inset-bottom)); }
 .calendar-view { padding: 110rpx 32rpx 50rpx; }
 .calendar-controls { padding-bottom: 45rpx; gap: 20rpx; }
 .calendar-controls .calendar-today { position: absolute; left: 0; color: #b29a6e; font-size: 24rpx; }
@@ -118,7 +107,7 @@ page .calendar-day { height: 120rpx; text-align: left; padding: 8rpx 12rpx; font
 .skin-indicators > button.current { width: 44rpx; }
 .skin-indicators > button.current > view { width: 40rpx; background: #111; }
 .skins-view .skin-apply { width: 610rpx; margin: 0 auto 120rpx; min-height: 95rpx; }
-.skins-view .skin-apply[disabled] { opacity: 1; background: #aaa; color: white; }
+
 .settings-view .list-row:not(:last-child) { box-shadow: inset 0 -1rpx #ededed; }
 .settings-view .list-card { box-shadow: 0 18rpx 50rpx #00000004; }
 .catalog-filters .dropdown-triangle { margin-left: 8rpx; border-left-width: 7rpx; border-right-width: 7rpx; border-top-width: 9rpx; border-top-color: currentColor; }
@@ -140,7 +129,7 @@ page .sheet-option { padding: 28rpx 0; border-bottom: 0; }
 .sheet-rename { align-items: center; justify-content: center; }
 .sheet-rename .closet-sheet { width: 410rpx; border: 0; border-radius: 0; padding: 38rpx 40rpx 0; overflow: hidden; }
 .sheet-rename .sheet-heading,.sheet-rename .sheet-cancel { display: none; }
-.sheet-rename .sheet-input { background: white!important; padding: 8rpx 12rpx; margin: 0; height: 65rpx; box-shadow: inset 0 0 0 1rpx #aaa; font-size: 25rpx; }
+.sheet-rename .sheet-input { background: white!important; padding: 0 12rpx; margin: 0; height: 65rpx; box-shadow: inset 0 0 0 1rpx #aaa; font-size: 25rpx; }
 .dialog-actions { display: flex; margin: 48rpx -40rpx 0; border-top: 1rpx solid #eee; }
 .dialog-actions > button { width: 50%; height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: 28rpx; }
 .dialog-actions > button:first-child { color: #999; }
@@ -150,7 +139,7 @@ page .sheet-option { padding: 28rpx 0; border-bottom: 0; }
 .occasion-grid image { width: 100%; height: 100%; }
 .occasion-check { position: absolute; top: 0; left: 0; background: #333; color: white; width: 30rpx; height: 30rpx; }
 .sheet-save-look .field-label { margin: 8rpx 0; font-size: 30rpx; }
-.skin-slide > button[disabled] { opacity: 1; background: #aaa; color: white; }
+
 .screen-outfit-select .nav-spacer { display: none; }
 .screen-outfit-select .wardrobe-hero { height: 260rpx; }
 .screen-outfit-select .wardrobe-toolbar { left: 120rpx; right: auto; padding: 0; }
@@ -190,7 +179,7 @@ page .sheet-option { padding: 28rpx 0; border-bottom: 0; }
 .feedback-photos { display: flex; gap: 20rpx; background: white; padding: 30rpx; }
 .feedback-photos > image,.feedback-photos > button { width: 110rpx; height: 110rpx; }
 .feedback-photos > button { border: 1rpx solid #ddd; font-size: 50rpx; color: #aaa; }
-.feedback-contact { background: white!important; padding: 30rpx; height: 95rpx; font-size: 26rpx; }
+.feedback-contact { background: white!important; padding: 0 30rpx; height: 95rpx; font-size: 26rpx; }
 .feedback-view .feedback-note { padding: 0 32rpx; }
 .feedback-submit { position: fixed; bottom: 0; left: 0; right: 0; padding: 25rpx 40rpx 50rpx; background: #f5f5f5; }
 .layer-controls > button { position: absolute; width: 28rpx; height: 28rpx; border-radius: 50%; background: #8bdad0; color: #396861; line-height: 26rpx; font-size: 25rpx; }
@@ -213,11 +202,6 @@ page .sheet-option { padding: 28rpx 0; border-bottom: 0; }
 .stat-bar-track { height: 22rpx; }
 .sheet-upload .sheet-heading { margin-bottom: 10rpx; }
 .sheet-upload .sheet-option { min-height: 90rpx; font-size: 28rpx; }
-.invites-view { padding: 430rpx 50rpx 100rpx; text-align: center; color: #aaa; }
-.invites-view > image { width: 390rpx; height: 315rpx; margin: 0 auto 60rpx; }
-.invites-view > view { font-size: 28rpx; margin-bottom: 10rpx; }
-.invites-view > text { font-size: 24rpx; }
-.screen-invites,.screen-invites .closet-nav { background: #ddd; }
 .inspiration-view { background: linear-gradient(110deg,#fff,#fafafa 75%,#fff); }
 .inspiration-view .closet-empty { padding-top: 130rpx; font-weight: 600; }
 .inspiration-view .closet-empty > text { font-size: 26rpx; }
@@ -339,7 +323,7 @@ page .category-filter-row { display: flex; align-items: center; justify-content:
 .collection-actions { background: #fff; gap: 30rpx; }
 .collection-actions > .collection-anchor, .collection-actions > .black-button { flex: 1; }
 .collection-actions .outline-button { width: 100%; margin: 0; }
-.collection-actions button[disabled] { opacity: .45; }
+
 .collection-actions .move-menu { top: auto; bottom: calc(100% + 10rpx); width: 100%; }
 .sheet-collection-occasion .sheet-cancel { display: none; }
 .sheet-collection-occasion .occasion-grid { margin: 24rpx 0 36rpx; }

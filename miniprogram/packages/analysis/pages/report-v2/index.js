@@ -35,7 +35,8 @@ function simpleEvidence(report,group){
  const items=(guides[group.id]||[]).map(([name,text],i)=>{if(group.id==='thirds'){const rows=group.rows.filter(r=>r.label.startsWith(name));const share=rows.find(r=>r.label.includes('占比'));const n=share&&Number.parseFloat(share.display);if(Number.isFinite(n))text+='，约占全脸三庭总长的 '+Math.round(n*100)+'%。';}return {name,text};});
  return {title:group.title+' · 怎么看',diagram:group.diagram,evidence:evidenceView(report,group.id),paragraphs:['检测结果：'+(group.conclusions||[]).join('、'),'根据本次照片由 Face++ 检测。'],items};
 }
-Page({
+const themedPage = require('../../../../shared/themed-page');
+themedPage({
  openGuide(path,section){
   const query=this.reportId?'?id='+encodeURIComponent(this.reportId):'?sample='+this.sampleKind;
   wx.navigateTo({url:'/packages/'+path+'/index'+query+(section?'&section='+section:'')});

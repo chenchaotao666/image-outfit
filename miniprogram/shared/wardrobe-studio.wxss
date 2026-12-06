@@ -1,0 +1,172 @@
+@import "wardrobe-dock-size.wxss";
+.closet-app .studio-sheet.calendar-sheet {
+  display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - var(--calendar-nav, 44px));
+  max-height:calc(100vh - var(--calendar-nav, 44px));border-radius:56rpx 56rpx 0 0;
+  padding:30rpx 38rpx max(24rpx,env(safe-area-inset-bottom));background:var(--sand);
+}
+.calendar-sheet .studio-grip {display:none}
+.closet-app .calendar-sheet .studio-title {display:flex;align-items:center;min-height:76rpx;margin:0 76rpx 27rpx -7rpx;font-size:38rpx;line-height:1.25}
+.closet-app .calendar-sheet .studio-x {width:76rpx;height:76rpx;right:30rpx;top:30rpx}
+.calendar-sheet .year-switch,.year-month,.calendar-selection {background:var(--surface);border:1rpx solid var(--line)}
+.year-switch {display:flex;flex:none;align-items:center;justify-content:space-between;height:102rpx;margin-bottom:23rpx;padding:0 18rpx;border-radius:36rpx;font-size:40rpx;font-weight:700}
+.calendar-sheet .year-switch button,.month-heading button {display:flex;align-items:center;justify-content:center;width:72rpx;height:72rpx;color:var(--quiet)}
+.year-switch .facet-chevron {margin:0}
+.calendar-sheet .year-months {height:0;flex:1;min-height:0}
+.year-month {padding:25rpx 21rpx 23rpx;margin-bottom:22rpx;border-radius:42rpx;text-align:center}
+.year-month:last-child {margin-bottom:0}
+.month-heading {position:relative;display:flex;align-items:center;justify-content:center;min-height:62rpx;margin-bottom:10rpx;font-size:32rpx;font-weight:700}
+.month-heading button {position:absolute;right:-5rpx;top:0;height:100%}
+.month-heading image {width:30rpx;height:30rpx}
+.year-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4rpx}
+.year-grid .weekday,.lunar-day,.month-summary,.calendar-footnote {color:var(--secondary-ink,var(--quiet));font-size:20rpx}
+.weekday {padding:4rpx 0 13rpx}
+.year-grid .calendar-date {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3rpx;height:102rpx;padding:0;border:2rpx solid transparent;border-radius:24rpx;line-height:1.2}
+.year-grid .day-number {font-size:26rpx}
+.year-grid .future {color:var(--secondary-ink,var(--quiet))}
+.year-grid .today {border-color:var(--accent);color:var(--accent)}
+.year-grid .has-record .day-number,.year-grid .today .day-number {font-weight:700}
+.year-grid .on {background:var(--soft);border-color:var(--accent)}
+.year-grid .solar-term {padding:1rpx 9rpx;border-radius:20rpx;font-size:19rpx;background:var(--soft);color:var(--accent)}
+.year-grid image {width:38rpx;height:38rpx}
+.month-summary {margin-top:22rpx;line-height:1.45}
+.calendar-footnote {flex:none;padding-top:23rpx;line-height:1.4;text-align:center}
+.calendar-selection {margin-top:18rpx;border-radius:24rpx;padding:16rpx;text-align:left;font-size:22rpx}
+.calendar-selection .day-pieces button {display:inline-block;width:98rpx;margin:12rpx 12rpx 0 0;padding:0}
+.day-pieces image {width:96rpx;height:96rpx;background:var(--soft);border-radius:18rpx}
+.day-pieces text {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:19rpx}
+.day-summary {display:flex;align-items:center;justify-content:space-between;gap:8rpx;font-weight:600}
+.day-summary text:last-child {white-space:nowrap}
+.person-feature .portrait-action {display:inline-flex;flex:none;align-items:center;gap:8rpx;white-space:nowrap}
+.portrait-action .facet-chevron {border-color:currentColor}
+.outfit-shortcuts {flex:none;padding:0 38rpx}
+.closet-app .outfit-shortcuts .studio-feature {
+  padding:17rpx 24rpx;
+  background:rgba(254,253,249,.72);border-color:rgba(178,156,123,.34);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.member-night .closet-app .outfit-shortcuts .studio-feature {background:rgba(56,49,42,.72);border-color:rgba(197,174,140,.2)}
+.studio-root {--create-button-bottom:calc(max(135rpx, 64px) + env(safe-area-inset-bottom))}
+.closet-app .studio-root>.studio-start {
+  position:absolute;z-index:2;left:38rpx;right:38rpx;bottom:var(--create-button-bottom);
+  width:auto;margin:0;background:rgba(197,162,106,.82);color:#302519;
+  -webkit-backdrop-filter:blur(10px) saturate(1.08);backdrop-filter:blur(10px) saturate(1.08);
+}
+.member-night .closet-app .studio-root>.studio-start {background:rgba(208,177,131,.8)}
+.outfit-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22rpx 12rpx;padding-bottom:calc(var(--create-button-bottom) + 120rpx)}
+.outfit-grid .look-tile {width:100%;min-width:0;padding:0;margin:0}
+.outfit-grid .look-tile .mini-look {position:relative;display:block;width:100%;height:auto;aspect-ratio:3 / 4}
+.create-look-plus {position:relative;width:34rpx;height:34rpx}
+.create-look-plus::before,.create-look-plus::after {content:'';position:absolute;left:50%;top:50%;width:30rpx;height:3rpx;background:currentColor;transform:translate(-50%,-50%)}
+.create-look-plus::after {transform:translate(-50%,-50%) rotate(90deg)}
+.closet-app .studio-strip .result-thumb {margin-right:12rpx}
+.screen-stylist .studio-page {padding:18rpx 26rpx calc(220rpx + env(safe-area-inset-bottom))}
+.chat-turn {margin:16rpx 0 26rpx;color:var(--ink);font-size:26rpx;line-height:1.55}
+.chat-question,.chat-answer,.chat-reason {white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-question {width:fit-content;max-width:84%;margin-left:auto;padding:16rpx 24rpx;border-radius:24rpx 8rpx 24rpx 24rpx;background:var(--accent);color:#302514}
+.chat-author {display:flex;align-items:center;gap:8rpx;margin:0 6rpx 10rpx;font-size:22rpx;color:var(--quiet)}
+.chat-author>text {color:var(--accent);font-size:29rpx}
+.chat-answer,.chat-plan {background:var(--surface);border:1rpx solid var(--line);border-radius:32rpx;padding:26rpx}
+.chat-plan {box-shadow:0 4rpx 14rpx var(--sand-shadow)}
+.chat-plan-head,.chat-poster-status,.chat-plan-actions,.chat-piece-tags {display:flex;align-items:center;gap:12rpx}
+.chat-plan-head,.chat-poster-status {justify-content:space-between}
+.chat-plan-head>view {font-size:29rpx;font-weight:650}
+.chat-plan-head>view>text,.chat-poster-status,.chat-item-count {font-size:21rpx;color:var(--quiet);font-weight:400}
+.closet-app .chat-plan-head button,.closet-app .chat-piece-tags button {display:inline-flex;align-items:center;gap:7rpx;margin:0;width:auto;border:1rpx solid var(--line);background:var(--surface);color:var(--quiet);padding:8rpx 16rpx;border-radius:28rpx;font-size:21rpx;line-height:1.35}
+.chat-plan-body {margin-top:20rpx;border:1rpx solid var(--line);border-radius:28rpx;overflow:hidden}
+.chat-poster-section,.chat-plan-detail {padding:20rpx}
+.chat-poster-section {background:var(--soft)}
+.chat-poster-status {margin:0 0 14rpx}
+.chat-poster {position:relative;width:100%;aspect-ratio:1.4;background-color:var(--surface);background-image:radial-gradient(var(--line) 1.3rpx,transparent 1.3rpx);background-size:25rpx 25rpx;border:1rpx solid var(--line);border-radius:22rpx;overflow:hidden}
+.closet-app .chat-poster button {position:absolute;display:block;margin:0;padding:4rpx;border:0;background:transparent}
+.chat-poster image {display:block;width:100%;height:100%}
+.chat-plan-detail {border-top:1rpx solid var(--line)}
+.chat-piece-tags {flex-wrap:wrap;gap:8rpx}
+.closet-app .chat-piece-tags button {max-width:100%;overflow-wrap:anywhere}
+.chat-reason {margin:18rpx 0 22rpx;line-height:1.65}
+.chat-plan-actions {gap:10rpx}
+.chat-plan-actions picker {min-width:0;flex:1}
+.closet-app .chat-plan-actions button,.chat-schedule {display:flex;align-items:center;justify-content:center;gap:7rpx;margin:0;width:auto;min-height:70rpx;padding:0 14rpx;box-sizing:border-box;background:var(--surface);color:var(--ink);border:1rpx solid var(--line);border-radius:18rpx;font-size:24rpx;line-height:1.2}
+.chat-schedule {font-weight:650;background:var(--accent);border-color:var(--accent);color:#302514}
+.chat-schedule image {height:26rpx;width:26rpx}
+.closet-app .chat-plan-actions .chat-favorite {border-radius:50%;padding:0;width:70rpx;font-size:32rpx}
+.closet-app .chat-favorite.chosen {color:var(--accent)}
+.chat-item-count {border-top:1rpx solid var(--line);margin-top:18rpx;padding-top:15rpx}
+.chat-status {margin:12rpx 0}
+.chat-dock {position:fixed;z-index:5;bottom:0;left:0;right:0;padding:14rpx 24rpx calc(10rpx + env(safe-area-inset-bottom));background:var(--sand)}
+.screen-stylist .chat-composer {display:flex;align-items:center;gap:16rpx;background:var(--surface);border:1rpx solid var(--line);border-radius:54rpx;box-shadow:0 5rpx 16rpx var(--sand-shadow);padding:10rpx 13rpx 10rpx 26rpx}
+.chat-disclosure {margin-top:9rpx;text-align:center;color:var(--quiet);font-size:20rpx}
+.chat-composer input {flex:1;min-width:0;height:72rpx;padding:0;border:0;background:transparent;color:var(--ink);font-size:27rpx}
+.closet-app .chat-composer .chat-send {flex:none;display:flex;justify-content:center;align-items:center;width:74rpx;height:74rpx;border-radius:50%;background:#c5a26a;color:#30281b;padding:0;margin:0}
+
+.send-arrow {width:3rpx;height:25rpx;background:currentColor;position:relative}
+.send-arrow::before {content:'';position:absolute;left:50%;top:0;width:15rpx;height:15rpx;border-left:3rpx solid currentColor;border-top:3rpx solid currentColor;transform:translateX(-50%) rotate(45deg)}
+.screen-stylist .chat-start-card .gold-button {display:inline-flex;width:auto;margin:0;padding:14rpx 23rpx;font-size:23rpx;border-radius:18rpx}
+.screen-stylist .closet-nav .chat-history-link,.screen-stylist .closet-nav .chat-profile-link {position:absolute;bottom:0;height:100%;max-height:84rpx;display:flex;align-items:center;width:auto;padding:0 10rpx;margin:0;color:#655c50;font-size:21rpx;background:transparent}
+.chat-history-link {left:80rpx}
+.chat-history-link::before {content:'';width:19rpx;height:12rpx;margin-right:7rpx;border-top:2rpx solid currentColor;border-bottom:2rpx solid currentColor;background:linear-gradient(currentColor,currentColor) center/100% 2rpx no-repeat}
+@media (max-width:350px) {.screen-stylist .closet-nav .chat-profile-link {font-size:18rpx;padding:0}}
+
+.schedule-panel .schedule-month button {display:flex;align-items:center;justify-content:center;width:68rpx;height:68rpx}
+.schedule-panel .schedule-grid button.chosen {background:#c5a26a;color:#292217;border-radius:18rpx}
+
+
+/* A card supplies its own inset. Its heading must not add another outer margin. */
+.studio-card > .studio-line:first-child {margin:0 0 18rpx;min-height:36rpx}
+.studio-card > .studio-line:first-child > button {min-height:36rpx;line-height:1.25}
+.studio-card-title,.studio-group-name {line-height:1.3}
+.studio-line > button {display:inline-flex;align-items:center;justify-content:center;gap:8rpx}
+.studio-line > button .facet-chevron {margin-left:0}
+.studio-scroll .recent-results {padding:24rpx}
+.recent-results .result-thumb {width:29%;height:240rpx}
+.studio-card.recent-results > .studio-line {margin:0 0 20rpx}
+.closet-app .style-note {margin:18rpx 0 24rpx}
+.screen-look .look-detail {display:flex;flex-direction:column;gap:26rpx;padding-left:38rpx;padding-right:38rpx}
+.screen-look .look-paper {margin:0;padding:20rpx;border:1rpx solid #ded4c4;border-radius:32rpx;box-shadow:none}
+.look-summary-heading {display:flex;align-items:center;justify-content:space-between;gap:12rpx;font-size:36rpx;line-height:1.32;font-weight:650}
+.look-summary-heading > text {min-width:0;overflow-wrap:anywhere}
+.look-summary-heading button {display:flex;align-items:center;justify-content:center;flex:none;width:56rpx;height:56rpx}
+.look-summary-heading .action-glyph {margin:0}
+.look-summary .studio-sub {margin-top:4rpx}
+.look-description {margin-top:12rpx;font-size:24rpx;line-height:1.5;color:#645b4e}
+.screen-look .look-detail > .studio-card {margin:0;padding:24rpx 30rpx 28rpx;border:1rpx solid #ded4c4}
+.screen-look .look-detail .look-piece-card {width:44%;vertical-align:top;border-radius:26rpx;padding:12rpx;margin-right:16rpx}
+.screen-look .look-piece-card image {display:block;height:260rpx;margin-bottom:12rpx;border-radius:20rpx;padding:10rpx;box-sizing:border-box}
+.screen-look .look-piece-card > view,.screen-look .look-piece-card > text {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.screen-look .look-paper .look-view-switch {margin:12rpx 0 16rpx}
+.screen-look .look-media {border-radius:18rpx}
+.screen-look .look-piece-card .look-season {display:table;margin-top:12rpx;padding:2rpx 11rpx;border-radius:18rpx;background:var(--soft);color:var(--quiet);font-size:19rpx}
+.screen-look .look-poster-head {margin-bottom:12rpx}
+.screen-look .look-poster-head button {display:flex;align-items:center;justify-content:center;width:56rpx;height:56rpx;border-radius:50%;background:#fff}
+.screen-look .look-poster-head .action-glyph {margin:0}
+.screen-look .look-actions .wide,.screen-look .look-actions .studio-buttons button {box-sizing:border-box;border-radius:60rpx}
+.screen-look .look-actions {gap:20rpx}
+.screen-look .look-actions .wide,.look-actions .studio-buttons button {display:flex;align-items:center;justify-content:center;gap:10rpx;line-height:1.25;margin:0}
+.screen-look .look-actions .gold-button {min-height:98rpx}
+.screen-look .look-actions .cream-button {min-height:88rpx;background:#efe4ce;border:2rpx solid #d4bea0}
+.look-actions .studio-buttons {margin:0;flex-wrap:nowrap;gap:20rpx}
+.look-actions .studio-buttons button {min-height:80rpx}
+.look-actions .action-glyph {margin:0;flex:none}
+
+/* 试穿选衣：两条横向滚动栏的间距由外层控制。 */
+.fitting-picker .picker-person {margin:0 0 38rpx}
+.fitting-picker .picker-section-title {margin:0;font-size:28rpx;line-height:40rpx}
+.fitting-picker .chips {display:block;height:64rpx;margin:0}
+.fitting-picker .scene-strip {margin-top:28rpx}
+.fitting-picker .chips button {box-sizing:border-box;height:62rpx;min-height:0;margin:0 14rpx 0 0;vertical-align:top}
+.fitting-picker .scene-strip .on {color:#463823;background:#fdf8ef;border:2rpx solid #c5a26a}
+.screen-picker .picker-toolbar {--picker-control-size:58rpx}
+.closet-app .fitting-picker .picker-toolbar {--picker-control-size:62rpx;margin:32rpx 0 24rpx}
+.screen-picker .picker-toolbar .chips {height:var(--picker-control-size);margin:0}
+.screen-picker .picker-toolbar .chips button {
+  box-sizing:border-box;height:var(--picker-control-size);min-height:0;
+  margin:0 12rpx 0 0;vertical-align:top;line-height:1.25;
+}
+.screen-picker .picker-toolbar .chips button:last-child {margin-right:0}
+.closet-app.screen-picker .picker-toolbar .picker-filter {
+  flex:0 0 var(--picker-control-size);width:var(--picker-control-size);
+  min-width:0;height:var(--picker-control-size);margin:0;
+}
+.fitting-picker .picker-filter {border:1rpx solid var(--line)}
+.fitting-picker .pick-grid.two {margin-top:22rpx;gap:28rpx 22rpx}
+.fitting-picker .pick-check {width:44rpx;height:44rpx}
+.look-media.portrait-look {padding-top:133.3333%}

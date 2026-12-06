@@ -1,88 +1,17 @@
-<view class="inspiration-view content-pad {{inspirationTab === '灵感' ? 'saved-inspiration' : ''}}" wx:if="{{!screen && (tab === 'inspiration' || (tab === 'analysis' && previousWardrobeTab === 'inspiration'))}}">
-  <view class="inspiration-heading">
-    <view class="inline-tabs">
-      <button bindtap="inspirationTabChange" data-name="收藏" class="{{inspirationTab === '收藏' ? 'active' : ''}}">我的搭配</button>
-      <button bindtap="inspirationTabChange" data-name="灵感" class="{{inspirationTab === '灵感' ? 'active' : ''}}">收藏灵感</button>
-    </view>
-    <view class="inline-icons">
-      <button bindtap="manageAlbums" aria-label="管理分类">
-        <image src="{{asset}}settings-dark.png"  mode="aspectFit" />
-      </button>
-      <button bindtap="openCollection" aria-label="{{inspirationTab === '收藏' ? '管理收藏搭配' : '管理收藏灵感'}}">
-        <image src="{{asset}}grid-dark.png"  mode="aspectFit" />
-      </button>
-    </view>
-  </view>
-  <button wx:if="{{inspirationTab === '收藏'}}" class="outline-button" bindtap="startOutfit">创建搭配</button>
-  <view class="outfit-results">
-  <view wx:if="{{inspirationTab === '收藏'}}">
-    <view wx:for="{{outfitGroups}}" wx:for-item="group" wx:key="name" class="inspiration-album">
-    <view class="album-heading">
-      <view class="outfit-group-label"><text>{{group.name}}</text><text class="outfit-count">{{group.looks.length}} 套</text></view>
-      <button wx:if="{{group.name !== '默认分类'}}" id="outfit-album-{{index}}" bindtap="albumMenu" data-name="{{group.name}}" aria-label="{{group.name}}更多操作">···</button>
-    </view>
-    <view class="look-grid">
-      <view wx:for="{{group.looks}}" wx:key="id" class="look-preview" bindtap="openLook" data-id="{{item.id}}">
-        <include src="look-thumbnail.wxml" />
-        <text>{{item.name}}</text>
-      </view>
-    </view>
-    </view>
-    <view class="closet-empty" wx:if="{{!state.looks.length && !communityOutfits.length}}">
-      <image class="empty-icon" src="{{asset}}star-light.png"  mode="aspectFit" />
-      <view>把喜欢的搭配收藏起来</view>
-      <text>在搭配详情中点击收藏，随时重温穿搭灵感</text>
-
-    </view>
-  </view>
-  <view wx:if="{{inspirationTab === '灵感'}}">
-    <view wx:for="{{state.albums}}" wx:key="*this" wx:for-item="albumName" class="inspiration-album">
-      <view class="album-heading">
-        {{albumName}}
-        <button class="album-upload" bindtap="uploadInspiration" data-album="{{albumName}}" aria-label="上传灵感">
-          <image src="{{asset}}plus-dark.png" mode="aspectFit" />
-        </button>
-      </view>
-      <view class="look-grid">
-        <view
-          wx:for="{{inspirationItems}}"
-          wx:key="id"
-          wx:if="{{item.album === albumName}}"
-          class="inspiration-image"
-          bindtap="previewInspiration"
-          data-id="{{item.id}}"
-        >
-          <image src="{{item.image}}" mode="widthFix" />
-        </view>
-      </view>
-    </view>
-    <view class="closet-empty" wx:if="{{!inspirationItems.length}}">
-      <image class="empty-illustration" src="{{asset}}empty-inspiration.jpg" mode="aspectFit" />
-      <view>日常心动的穿搭图</view>
-      <text>快快上传保存吧</text>
-    </view>
-  </view>
-  <view wx:if="{{inspirationTab === '收藏' && communityOutfits.length}}">
-    <view class="album-heading">
-      <view class="outfit-group-label"><text>帮搭作品</text><text class="outfit-count">{{communityOutfits.length}} 套</text></view>
-      <button bindtap="outfitGroupMenu" aria-label="帮搭作品更多操作">···</button>
-    </view>
-    <button wx:for="{{communityOutfits}}" wx:key="id" class="list-row" data-id="{{item.id}}" bindtap="openCommunityLook"><text>{{item.title}}</text><view class="ui-chevron"></view></button>
-  </view>
-  </view>
-</view>
+<include src="studio-looks.wxml" />
+<include src="studio-chat.wxml" />
 <view class="content-pad categories-view category-manager" wx:if="{{screen === 'albums'}}">
   <view class="category-group" wx:for="{{inspirationTab === '收藏' ? state.outfitAlbums : state.albums}}" wx:key="*this">
     <view class="list-row">
       <text class="category-name">{{item}}</text>
-      <button wx:if="{{item !== '默认分类'}}" id="managed-album-{{index}}" class="more-button" bindtap="albumMenu" data-name="{{item}}" aria-label="{{item}}更多操作">···</button>
+      <button wx:if="{{item !== '默认分类'}}" id="managed-album-{{index}}" class="more-button" bindtap="albumMenu" data-name="{{item}}" aria-label="{{item}}更多操作" hover-class="tap-pressed">···</button>
     </view>
   </view>
-  <button class="floating-add" bindtap="addAlbum" aria-label="新增分类">＋</button>
+  <button class="floating-add" bindtap="addAlbum" aria-label="新增分类" hover-class="tap-pressed">＋</button>
 </view>
 <view class="inspiration-preview" wx:if="{{sheet === 'inspiration-preview'}}" catchtap="closeSheet" catchtouchmove="noop">
   <image class="inspiration-preview-photo" src="{{photo.image}}" mode="aspectFit" aria-label="灵感大图，轻点关闭" />
-  <button class="inspiration-preview-action" catchtap="deleteInspiration" aria-label="删除这张灵感">删除</button>
+  <button class="inspiration-preview-action" catchtap="deleteInspiration" aria-label="删除这张灵感" hover-class="tap-pressed">删除</button>
 </view>
 
 <include src="outfit-collection.wxml" />

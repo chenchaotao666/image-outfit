@@ -1,0 +1,7 @@
+  <view class="studio-grid pick-grid {{pickerMode==='fitting' && screen==='picker'?'two':''}}">
+    <button wx:for="{{screen==='family'?familyItems:pickerItems}}" wx:key="id" class="pick-tile" aria-role="{{screen==='picker'?'checkbox':'button'}}" aria-checked="{{screen==='picker'&&item.on}}" bindtap="tapGridItem" data-id="{{item.id}}" hover-class="tap-pressed">
+      <view class="pick-photo {{item.on?'selected':''}}" style="background:{{item.cardTone}}"><image class="garment-sticker" src="{{item.image}}" mode="aspectFit"/><text wx:if="{{screen==='family' && item.starred}}" class="garment-favorite">✦</text><text wx:if="{{screen==='picker'}}" class="pick-check facet-check {{item.on?'checked':''}}"></text></view>
+      <view class="pick-meta"><view class="pick-caption">{{item.name}}</view><view wx:if="{{screen==='family' || pickerMode==='fitting'}}" class="studio-sub garment-meta"><text wx:if="{{item.seasonLabel}}" class="garment-season-dot {{item.seasonClass}}"></text><text>{{item.seasonLabel}}{{item.wearCount?(item.seasonLabel?' · ':'')+'穿 '+item.wearCount+' 次':''}}</text></view></view>
+    </button>
+  </view>
+  <view wx:if="{{!(screen==='family'?familyItems.length:pickerItems.length)}}" class="studio-empty">暂无符合条件的衣物<button wx:if="{{(screen==='picker'&&pickerFilterCount)||(screen==='family'&&filterActive)}}" bindtap="clearStudioFilters" hover-class="tap-pressed">清除筛选</button><button wx:elif="{{screen==='family'&&query}}" bindtap="clearStudioQuery" hover-class="tap-pressed">清除搜索</button></view>

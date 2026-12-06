@@ -1,83 +1,14 @@
-<view class="closet-mine" wx:if="{{!screen && tab === 'mine'}}">
-  <view class="profile-cover">
-    <image src="{{skinImage}}" mode="aspectFill" />
-    <view class="profile-curve"></view>
+<scroll-view enhanced show-scrollbar="{{false}}" wx:if="{{!screen && tab==='mine'}}" scroll-y class="member-scroll">
+ <view class="member-content">
+  <view class="member-top-tools"><button wx:for="{{memberTools}}" wx:key="key" data-section="{{item.key}}" bindtap="openPersonal" aria-label="{{item.key==='night' && darkMode?'切换到日间外观':item.label}}" hover-class="tap-pressed"><image src="/assets/member/{{item.key==='night' && darkMode?'sun':item.key}}.svg"/></button></view>
+  <view class="member-card profile-card">
+    <view class="member-line"><image class="member-avatar" src="{{avatarImage}}" mode="aspectFill"/><view class="profile-intro"><view>{{state.profile.name}}</view><text>用素柜，遇见更好的自己 ✦</text></view><button class="pill-outline" data-section="profile" bindtap="openPersonal" hover-class="tap-pressed">编辑资料<text class="facet-chevron"></text></button></view>
+    <button class="style-tag-link" data-section="preferences" bindtap="openPersonal" hover-class="tap-pressed">{{preferenceTags.length?preferenceLabel:'＋ 添加风格标签'}}</button>
+    <view class="count-tiles"><button wx:for="{{countTiles}}" wx:key="key" class="count-tile count-{{item.key}}" data-section="{{item.key}}" bindtap="openPersonal" hover-class="tap-pressed"><view class="tile-top"><image src="/assets/member/{{item.icon}}.svg"/><text><text class="facet-chevron"></text></text></view><view class="tile-number">{{item.value}}<text>{{item.unit}}</text></view><view>{{item.label}}</view><view class="tile-rule"></view></button></view>
   </view>
-  <view class="closet-profile">
-    <button class="profile-avatar" bindtap="editProfile">
-      <image src="{{avatarImage}}" mode="aspectFill" />
-      <view><image src="{{asset}}edit-dark.png"  mode="aspectFit" /></view>
-    </button>
-    <view>
-      <button class="profile-name" bindtap="editProfile">{{state.profile.name}}</button>
-      <view class="profile-meta">
-        <text>◇ 普通会员</text>
-        <text>我的衣橱</text>
-      </view>
-    </view>
-  </view>
-  <view class="mine-body">
-    <view class="membership">
-      <text>♛　普通用户</text>
-      <button bindtap="unavailable" data-feature="会员服务">升级</button>
-    </view>
-    <view class="mine-shortcuts">
-      <button bindtap="open" data-screen="settings" data-title="衣橱设置">
-        <image src="{{asset}}closet-dark.png"  mode="aspectFit" />
-        <text>衣橱设置</text>
-      </button>
-      <button bindtap="open" data-screen="calendar" data-title="穿搭日历">
-        <image src="{{asset}}calendar-dark.png"  mode="aspectFit" />
-        <text>穿搭日历</text>
-      </button>
-      <button bindtap="open" data-screen="statistics" data-title="衣橱分析">
-        <image src="{{asset}}chart-dark.png"  mode="aspectFit" />
-        <text>衣橱分析</text>
-      </button>
-      <button bindtap="openMyRequests">
-        <image src="{{asset}}user-dark.png"  mode="aspectFit" />
-        <text>我的帮搭</text>
-      </button>
-    </view>
-    <view class="closet-summary">
-      <text>
-        已收纳
-        <text class="gold-number">{{state.items.length}}</text>
-        件服饰
-      </text>
-      <button class="mint-button" bindtap="open" data-screen="tutorial" data-title="上传服饰">添加</button>
-    </view>
-    <view class="field-label">其他设置</view>
-    <view class="list-card">
-      <navigator class="list-row" url="/pages/mine/index"><text>AI 分析服务</text><view class="ui-chevron"></view></navigator>
-      <button class="list-row" bindtap="openStyleArchive"><text>穿搭风格档案</text><view class="ui-chevron"></view></button>
-      <button class="list-row" bindtap="openCommunityCollection"><text>帮搭收藏与专题</text><view class="ui-chevron"></view></button>
-      <button class="list-row" bindtap="open" data-screen="invites" data-title="邀我帮搭"><text>邀我帮搭</text><view class="ui-chevron"></view></button>
-      <button class="list-row" bindtap="unavailable" data-feature="联系客服">
-        <text>联系客服</text>
-        <view class="ui-chevron"></view>
-      </button>
-      <button class="list-row" bindtap="open" data-screen="help" data-title="常见问题">
-        <text>常见问题</text>
-        <view class="ui-chevron"></view>
-      </button>
-      <button class="list-row" bindtap="open" data-screen="about" data-title="功能介绍">
-        <text>功能介绍</text>
-        <view class="ui-chevron"></view>
-      </button>
-      <button class="list-row" bindtap="open" data-screen="feedback" data-title="用户反馈">
-        <text>用户反馈</text>
-        <view class="ui-chevron"></view>
-      </button>
-      <button class="list-row" bindtap="open" data-screen="privacy" data-title="使用协议与数据说明">
-        <text>使用协议</text>
-        <view class="ui-chevron"></view>
-      </button>
-      <button class="list-row" bindtap="unavailable" data-feature="账号安全">
-        <text>账号安全</text>
-        <view class="ui-chevron"></view>
-      </button>
-    </view>
-    <view class="version-label">我的衣橱 · v1.0.0</view>
-  </view>
-</view>
+  <button class="pro-banner" data-section="pro" bindtap="openPersonal" hover-class="tap-pressed"><view><view><image class="action-glyph" src="/packages/wardrobe/assets/controls/crown.png"/>素柜 PRO</view><text>会员权益与活动</text></view><text class="pro-link">查看权益</text></button>
+  <button class="member-card beans-card" data-section="beans" bindtap="openPersonal" hover-class="tap-pressed"><image src="/assets/member/beans.svg"/><text class="beans-total">{{rewards?rewards.balance:'—'}}</text> 素豆 <view class="member-link-end"><text>查看我的素豆</text><view class="facet-chevron" aria-hidden="true"></view></view></button>
+  <view class="member-card profile-menu"><button wx:for="{{memberMenu}}" wx:key="key" data-section="{{item.key}}" bindtap="openPersonal" hover-class="tap-pressed"><image src="/assets/member/{{item.icon}}.svg"/><view>{{item.label}}</view><view class="member-link-end"><text>{{item.copy}}</text><view class="facet-chevron" aria-hidden="true"></view></view></button></view>
+  <button class="member-card concierge" bindtap="openStylist" hover-class="tap-pressed"><image src="/assets/member/concierge.jpg" mode="aspectFill"/><view><view class="card-heading">小奇衣橱管家 ✦</view><text class="member-muted">穿搭、识别与衣橱整理</text></view><text class="pro-link">联系小奇</text></button>
+ </view>
+</scroll-view>

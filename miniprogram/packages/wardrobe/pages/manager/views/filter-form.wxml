@@ -1,0 +1,11 @@
+<view class="studio-title small">筛选</view>
+  <view class="filter-fields">
+    <view class="studio-row" wx:for="{{filterRows}}" wx:key="key" data-key="{{item.key}}" bindtap="openFilterRow">
+      <view class="field-label"><image src="{{item.key==='sort'?'/packages/wardrobe/assets/filter-sort.png':'/assets/studio-icons/'+(item.key==='name'?'search':item.key)+'.png'}}"/>{{item.label}}</view>
+      <input wx:if="{{item.key==='name'&&studioSheet==='filters'}}" placeholder="按名称搜索" bindinput="typeFilterName" value="{{filterDraft.name}}" maxlength="80"/>
+      <view wx:else class="field-value {{item.value?'has-value':''}}"><text>{{item.value || (item.key==='name'?'按名称搜索':'添加'+item.label)}}</text><text wx:if="{{item.key!=='name'}}" class="facet-chevron"></text></view>
+    </view>
+    <view class="facet-divider"></view>
+    <button wx:for="{{['star','incomplete']}}" wx:key="*this" class="studio-row" data-key="{{item}}" bindtap="toggleFilterFlag" aria-role="switch" aria-checked="{{!!filterDraft[item]}}" hover-class="tap-pressed"><view class="field-label"><image src="{{index?'/assets/studio-icons/organize.png':'/packages/wardrobe/assets/filter-favorite.png'}}"/>{{index?'只看信息待完善':'只看收藏'}}</view><text class="facet-switch {{filterDraft[item]?'enabled':''}}"></text></button>
+  </view>
+  <view class="studio-buttons"><button wx:if="{{filterDraftCount}}" bindtap="resetFilterDraft" hover-class="tap-pressed">清除筛选</button><button class="gold-button" bindtap="applyStudioFilters" hover-class="tap-pressed">查看结果</button></view>

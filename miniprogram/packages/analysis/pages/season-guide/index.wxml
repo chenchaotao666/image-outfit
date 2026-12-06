@@ -1,3 +1,5 @@
+<include src="../../../../shared/night-navigation.wxml"/>
+<view class="{{darkMode?'night-page':''}}">
 <view wx:if="{{guide}}" class="season-page">
  <image wx:if="{{guide.cover}}" class="season-cover" src="{{guide.cover}}" mode="widthFix"/>
  <view wx:else class="season-cover-placeholder"><view>季节色系示范</view><text>Four seasons</text></view>
@@ -18,3 +20,5 @@
 </view>
 <view wx:if="{{missing}}" class="season-missing">未找到报告，请返回重新打开。</view>
 <view wx:if="{{photo}}" class="season-photo-overlay" bindtap="closePhoto"><image src="{{photo}}" mode="aspectFit"/></view>
+
+</view>

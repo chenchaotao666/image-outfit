@@ -1,3 +1,4 @@
+const {fittingScenes,outfitOccasions} = require('../../miniprogram/shared/outfit-scenes');
 const { randomUUID } = require('node:crypto');
 const { image, ApiError } = require('../contract');
 
@@ -29,6 +30,14 @@ function tryOnJobs(database, run) {
         throw new ApiError('INVALID_TRYON', '请提供至少一件单品或一张搭配图，最多 15 张参考图');
       if (busy) throw new ApiError('BUSY', '试穿服务正在使用中，请稍后再试', 429);
       const input = {model, images:photos.map(image)};
+      if (body.items !== undefined) {
+        if (!Array.isArray(body.items) || body.items.length>15 || body.items.some(item=>
+          !Number.isInteger(item?.imageIndex) || item.imageIndex<0 || item.imageIndex>=photos.length ||
+          [item.name,item.category,item.subcategory].some(value=>typeof value!=='string' || value.length>100)))
+          throw new ApiError('INVALID_TRYON','试穿单品与参考图不匹配，请重新选择');
+        input.items=body.items.map(({imageIndex,name,category,subcategory})=>({imageIndex,name,category,subcategory}));
+      }
+      if ([...fittingScenes,...outfitOccasions].includes(body.scene)) input.scene=body.scene;
       if (model === 'custom') input.personPhoto = image(body.personPhoto);
       // Keep all individual garments when a portrait takes the last reference slot.
       if (body.board && !(input.personPhoto && photos.length === 15)) input.board = image(body.board);

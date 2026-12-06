@@ -17,6 +17,7 @@ test('closet opens independently and navigation reuses only recently synced reco
   t.mock.method(api, 'session', async () => ({ userId: owner }));
   t.mock.method(api, 'cachedUser', () => owner);
   t.mock.method(api, 'call', async (path, method, value, userId) => {
+    if (path==='/wardrobe/rewards')return {code:'test',balance:0};
     requests.push([path, userId]);
     peak = Math.max(peak, ++simultaneous);
     await new Promise(resolve => setImmediate(resolve));
@@ -29,10 +30,13 @@ test('closet opens independently and navigation reuses only recently synced reco
   delete require.cache[path];
   const page = { ...definition, options: {}, data: structuredClone(definition.data),
     setData(values) { Object.assign(this.data, values); } };
+  page.data.tab='closet';
   await page.loadAccount();
   assert.equal(page.data.accountReady, true, page.data.accountError);
   assert.deepEqual(requests, [['/data/wardrobe', owner]]);
   await page.switchTab({ detail: { tab: 'inspiration' } });
+  assert.equal(requests.length, 1);
+  await page.switchTab({ detail: { tab: 'mine' } });
   assert.deepEqual(requests.slice(1), [['/data/bangda', owner]]);
   await documents.openWorkspace('bangda', 'wardrobe');
   assert.equal(requests.length, 2);

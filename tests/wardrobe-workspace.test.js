@@ -29,13 +29,48 @@ function workspace() {
   function open(entry) {
     const page = {...definition, data:structuredClone(definition.data), entry,
       setData(values) { Object.assign(this.data,values); }};
-    page.showBangda();
+    page.showShop();
     page.enterWorkspace();
     return page;
   }
   return {open,item,routes,copies};
 }
 const tap = dataset => ({currentTarget:{dataset}});
+
+test('portrait gallery saves picker bytes even when image-info and native copy fail and retains its default', async t=>{
+  workspace();
+  const api=require('../miniprogram/shared/account-api');
+  const profile=require('../miniprogram/packages/wardrobe/pages/manager/profile-actions');
+  t.mock.method(api,'cachedUser',()=> 'portrait-owner');
+  const files=new Map();
+  let quota=false, choice='temp/first.jpg';
+  wx.chooseMedia=({success})=>success({tempFiles:[{tempFilePath:choice}]});
+  wx.getImageInfo=({fail})=>fail({errMsg:'getImageInfo:fail'});
+  wx.compressImage=({src,success})=>success({tempFilePath:src+'.small.jpg'});
+  wx.getFileSystemManager=()=>({
+    copyFile({srcPath,destPath,success,fail}){
+      if(!quota)return fail({errMsg:'copyFile:fail'});
+      if(!srcPath.endsWith('.small.jpg'))return fail({errMsg:'copyFile:fail storage limit exceeded'});
+      files.set(destPath,srcPath);success();
+    },
+    readFile({filePath,success}){success({data:filePath});},
+    writeFile({filePath,data,success}){files.set(filePath,data);success();},
+    accessSync(path){if(!files.has(path))throw Error('missing');},unlinkSync(path){files.delete(path);}
+  });
+  const page={...profile,data:{},setData(patch){Object.assign(this.data,patch);},toast(text){this.notice=text;}};
+  await page.addPortrait();
+  const first=page.data.personPhoto;
+  assert.equal(files.get(first),choice);
+  quota=true;choice='temp/second.jpg';
+  await page.addPortrait();
+  assert.deepEqual(page.data.portraits.map(p=>p.active),[true,false]);
+  assert.equal(page.data.personPhoto,first);
+  assert.equal(files.get(page.data.portraits[1].path),choice+'.small.jpg');
+  wx.compressImage=({fail})=>fail({errMsg:'compressImage:fail'});
+  await page.addPortrait();
+  assert.match(page.notice,/空间不足/);
+  assert.equal(files.size,2);
+});
 
 test('selecting an outfit template fits the picked pieces by type and retains rectangular slots on remake', async () => {
   const {open,item} = workspace();
@@ -58,6 +93,67 @@ test('selecting an outfit template fits the picked pieces by type and retains re
     const reopened = restored.data.canvasItems.find(it => it.id === p.id);
     assert.deepEqual([reopened.x,reopened.y,reopened.size,reopened.heightRatio],[p.x,p.y,p.size,p.heightRatio]);
   }
+});
+
+test('studio canvas background and portrait layout survive saving and reopening the outfit', async () => {
+  const {open,item} = workspace();
+  const page = open({action:'editor',studio:true,item:item.id});
+  assert.equal(page.data.boardColor,'transparent');
+  const pose = {...page.data.canvasItems[0]};
+  page.nextOutfit();
+  assert.equal(page.data.sheet,'studioSave');
+  page.closeSheet();
+  page.clearBoardSelection({target:{id:'studio-board'}});
+  assert.equal(page.data.activeItem,'');
+  page.pickBackground();
+  page.boardBackground(tap({color:'#2b2822'}));
+  assert.equal(page.data.sheet,'canvasColor');
+  assert.deepEqual(page.data.canvasItems[0],pose);
+  page.closeSheet();
+  page.nextOutfit();
+  assert.equal(page.data.sheet,'studioSave');
+  await page.saveStudioLook(tap({}));
+  const look = wardrobe.read().looks[0];
+  const reopened = open({action:'remake',studio:true,look:look.id});
+  assert.equal(reopened.data.boardColor,'#2b2822');
+  assert.equal(reopened.data.portraitBoard,true);
+  reopened.boardBackground(tap({color:'transparent'}));
+  await reopened.saveStudioLook(tap({}));
+  assert.equal(wardrobe.read().looks[0].background,'transparent');
+  const old = wardrobe.saveLook({name:'旧搭配',layers:look.layers});
+  const legacy = open({action:'remake',studio:true,look:old.id});
+  assert.equal(legacy.data.portraitBoard,true);
+  assert.equal(legacy.data.boardColor,'transparent');
+  const converted = legacy.data.canvasItems[0];
+  assert.equal(converted.y,12.5 + old.layers[0].y*.75);
+  assert.equal(converted.size,old.layers[0].width);
+  assert.equal(converted.heightRatio,.75*old.layers[0].height/converted.size);
+  await legacy.saveStudioLook(tap({}));
+  const again = open({action:'remake',studio:true,look:old.id});
+  assert.equal(again.data.canvasItems[0].y,converted.y);
+  assert.equal(again.data.canvasItems[0].heightRatio,converted.heightRatio);
+});
+
+test('the last garment touched on the studio board or tray stays in front after reopening', async () => {
+  const {open,item} = workspace();
+  const pants = wardrobe.addItem({name:'牛仔裤',category:'下装',image:'pants.jpg'}).items[0];
+  const shoes = wardrobe.addItem({name:'运动鞋',category:'鞋',image:'shoes.jpg'}).items[0];
+  const editor = open({action:'editor',studio:true,itemIds:[item.id,pants.id,shoes.id]});
+  const [shirt,jeans,sneakers] = editor.data.canvasItems;
+  const order = page => page.data.canvasItems.slice().sort((a,b)=>a.z-b.z).map(piece=>piece.id);
+  assert.equal(editor.data.activeItem,sneakers.id);
+  assert.equal(order(editor).at(-1),shirt.id);
+  editor.selectGestureItem({id:sneakers.id});
+  assert.deepEqual(order(editor),[jeans.id,shirt.id,sneakers.id]);
+  editor.selectCanvas(tap({id:jeans.id}));
+  assert.deepEqual(order(editor),[shirt.id,sneakers.id,jeans.id]);
+  editor.selectGestureItem({id:shirt.id});
+  editor.clearBoardSelection({target:{id:'studio-board'}});
+  assert.deepEqual(order(editor),[sneakers.id,jeans.id,shirt.id]);
+  assert.deepEqual(editor.data.selected.map(p=>p.id),[shirt.id,jeans.id,sneakers.id]);
+  await editor.saveStudioLook(tap({}));
+  const reopened = open({action:'remake',studio:true,look:wardrobe.read().looks[0].id});
+  assert.deepEqual(order(reopened),order(editor));
 });
 
 test('all fourteen templates have distinct artwork and keep repeated garments inside the canvas', () => {
@@ -169,6 +265,32 @@ test('resizing a fitted drag frame keeps its top left corner fixed', () => {
   assert.deepEqual(edits,[{id:'shirt',x:8,y:11.25,size:50}]);
 });
 
+test('the corner handle turns and scales around the visible garment on a portrait board', () => {
+  const gesture = require('../miniprogram/packages/bangda/pages/bangda/canvas-gesture.wxs');
+  const state = {}, ownerState = {}, edits = [];
+  let garmentStyle, controlStyle;
+  const piece = {getState:()=>state, getDataset:()=>({active:true}), setStyle:style=>{garmentStyle=style;}};
+  const nodes = {
+    '.bd-canvas':{getComputedStyle:()=>({width:'300px',height:'400px'})},
+    '#canvas-piece-0':piece, '#canvas-controls-0':{setStyle:style=>{controlStyle=style;}}
+  };
+  const owner = {getState:()=>ownerState, selectComponent:key=>nodes[key], callMethod:(_,pose)=>edits.push(pose)};
+  const point = (clientX,clientY)=>({identifier:1,clientX,clientY});
+  const frame = {left:.25,top:.125,width:.5,height:.5};
+  gesture.syncPose('10,20,40,1,0',null,owner,piece);
+  gesture.start({...tap({id:'pants',index:0,resize:true,turn:true,frame}),touches:[point(120,180)]},owner);
+  gesture.move({touches:[point(30,185)]},owner);
+  assert.deepEqual(controlStyle,garmentStyle);
+  assert.equal(garmentStyle.transform,'rotate(90deg)');
+  assert.deepEqual(edits,[]);
+  gesture.end({type:'touchend',touches:[],changedTouches:[point(30,185)]},owner);
+  assert.equal(edits.length,1);
+  assert.equal(edits[0].angle,90);
+  for (const [key,value] of Object.entries({size:60,x:-10,y:5})) assert.ok(Math.abs(edits[0][key]-value)<1e-8);
+  const metrics = {ratio:1,left:.125,right:.625,top:0,bottom:1};
+  assert.equal(gesture.frame(metrics,1,true,true).left,.375);
+});
+
 test('canvas drag follows the finger locally and sends only the final pose to the editor', () => {
   const gestures = require('../miniprogram/packages/bangda/pages/bangda/canvas-gesture.wxs');
   const pieceState = {};
@@ -229,14 +351,14 @@ test('zoom keeps the crop anchored and the tray can retrieve a fully off-canvas 
   assert.deepEqual(updates.pop(), {activeItem:item.id, 'canvasItems[0].x':-12.5, 'canvasItems[0].y':-12.5});
 });
 
-test('all six bottom menu items share one page and the community panel survives repeated switches', async () => {
+test('all five bottom menu items share one page and the community panel survives repeated switches', async () => {
   const { open } = workspace();
   let host, component;
   global.Page = value => { host = value; };
   global.Component = value => { component = value; };
   require('../miniprogram/packages/wardrobe/pages/manager/index');
   require('../miniprogram/packages/bangda/pages/bangda/panel');
-  const panel = { ...open({tab:'square'}), ...component.methods, mounted:true };
+  const panel = { ...open({tab:'shop'}), ...component.methods, mounted:true };
   panel.data.accountReady = true;
   const page = { ...host, route:navigation.wardrobePage.slice(1), options:{},
     data:structuredClone(host.data), communityReady:true,
@@ -250,7 +372,7 @@ test('all six bottom menu items share one page and the community panel survives 
   for (const method of ['navigateTo','redirectTo','navigateBack','switchTab','reLaunch']) {
     wx[method] = () => assert.fail('bottom menu used ' + method);
   }
-  for (const tab of ['analysis','square','analysis','mine','shop','inspiration','analysis','square','closet']) {
+  for (const tab of ['home','closet','analysis','mine','inspiration','analysis','home','closet']) {
     await navigation.openTab(tab);
     assert.equal(page.data.communityEntry?.tab || page.data.tab, tab);
     if (page.data.communityEntry) assert.equal(panel.data.tab, tab);
@@ -288,17 +410,22 @@ test('wardrobe picker filters by the user’s categories and keeps selections ac
   assert.deepEqual(page.data.canvasItems.map(p => p.garmentId),[piece.id]);
 });
 
-test('try-on sends all canvas pieces, including layered tops and shoes, without choosing a model', async t => {
+test('try-on sends all canvas pieces, including layered tops and shoes, in automatic mode', async t => {
   const {open,item} = workspace();
   const page = open({action:'editor',item:item.id});
-  const photos=['shirt','shoe','top'].map(value=>'data:image/jpeg;base64,'+Buffer.from(value).toString('base64'));
-  page.setData({canvasItems:[{...page.data.canvasItems[0],image:photos[0],z:1},{id:'b',category:'鞋子',image:photos[1],z:2},{id:'t',category:'内搭',image:photos[2],z:3}],selected:[{id:'hidden',category:'裤装'}]});
+  const photos=['shirt','shoe','top','bag'].map(value=>'data:image/jpeg;base64,'+Buffer.from(value).toString('base64'));
+  page.setData({canvasItems:[{...page.data.canvasItems[0],image:photos[0],z:1},{id:'b',category:'鞋子',image:photos[1],z:2},{id:'t',category:'内搭',image:photos[2],z:3},{id:'bag',category:'包',title:'棕色单肩包',image:photos[3],z:4}],selected:[{id:'hidden',category:'裤装'}]});
   page.openFitting();
+  assert.equal(page.data.fittingModel,'custom');
+  page.fittingModelChange(tap({model:'auto'}));
   const api = require('../miniprogram/shared/account-api');
   t.mock.method(api,'session',async()=>({userId:'owner'}));
   const post = t.mock.method(api,'call',async()=>{throw Error('test response');});
   await page.generateFitting();
-  assert.deepEqual(post.mock.calls[0].arguments,['/wardrobe/try-on','POST',{model:'auto',images:photos},'owner']);
+  const items=post.mock.calls[0].arguments[2].items;
+  assert.deepEqual(items.map(i=>[i.imageIndex,i.category]),[[0,'上装'],[1,'鞋子'],[2,'内搭'],[3,'包']]);
+  assert.equal(items[3].name,'棕色单肩包');
+  assert.deepEqual(post.mock.calls[0].arguments,['/wardrobe/try-on','POST',{model:'auto',images:photos,items},'owner']);
   page.setData({tryOnId:'photo',tryOnPieceIds:['t']});
   page.removeCanvas(tap({id:'b'}));
   assert.equal(page.data.tryOnId,'photo');
@@ -334,6 +461,17 @@ test('an attached try-on reopens from the preview and from a saved outfit', asyn
   const remake = open({action:'remake', look:look.id});
   remake.openFitting();
   assert.equal(remake.data.fittingResult.id, 'saved-image');
+  remake.openFittingSettings();
+  remake.setData({accountReady:true});
+  wx.navigateTo = () => {};
+  remake.openFittingPortraits();
+  t.mock.method(require('../miniprogram/shared/person-photo'),'savedPhoto',()=> 'replacement.jpg');
+  remake.onShow();
+  assert.equal(remake.data.fittingPersonPhoto, 'replacement.jpg');
+  assert.equal(remake.awaitingPortrait, false);
+  assert.equal(remake.data.sheet, 'fitting');
+  assert.equal(remake.data.tryOnId, 'saved-image');
+  assert.equal(remake.data.fittingResult, null);
   remake.changeFitting();
   assert.equal(remake.data.fittingResult, null);
   remake.closeSheet();
@@ -382,12 +520,12 @@ test('custom model photos persist per account across editors and are sent only f
   assert.equal(post.mock.callCount(), 0);
   await page.generateFitting();
   assert.deepEqual(post.mock.calls[0].arguments[2], {model:'custom',images:[garment],personPhoto:'data:image/jpeg;base64,/9j/AAAA'});
-  page.fittingModelChange(tap({model:'female'}));
+  page.fittingModelChange(tap({model:'auto'}));
   await page.generateFitting();
-  assert.deepEqual(post.mock.calls[1].arguments[2], {model:'female',images:[garment]});
+  assert.deepEqual(post.mock.calls[1].arguments[2], {model:'auto',images:[garment]});
   const next = open({action:'editor',item:item.id});
   next.openFitting();
-  assert.equal(next.data.fittingModel,'female');
+  assert.equal(next.data.fittingModel,'auto');
   next.fittingModelChange(tap({model:'custom'}));
   assert.equal(next.data.fittingPersonPhoto, second);
   owner = 'another-account';
@@ -395,11 +533,11 @@ test('custom model photos persist per account across editors and are sent only f
   assert.equal(post.mock.callCount(), 2);
   next.openFitting();
   assert.equal(next.data.fittingPersonPhoto,'');
-  assert.equal(next.data.fittingModel,'auto');
+  assert.equal(next.data.fittingModel,'custom');
   next.fittingModelChange(tap({model:'male'}));
   next.startEditor();
   next.openFitting();
-  assert.equal(next.data.fittingModel,'male');
+  assert.equal(next.data.fittingModel,'custom');
   owner = 'owner';
   next.openFitting();
   assert.equal(next.data.fittingPersonPhoto,second);
@@ -500,30 +638,6 @@ test('the shared editor preserves owned and catalog layers when selecting, savin
   assert.deepEqual(wardrobe.read().looks.map(l => l.id),[look.id]);
 });
 
-test('a help request keeps its garment and its completed proposal can be saved once to my outfits', async () => {
-  const {open,item} = workspace();
-  const page = open({tab:'square',action:'request',item:item.id});
-  page.field({...tap({key:'description'}),detail:{value:'上班如何搭配？'}});
-  page.submitRequest();
-  assert.equal(page.data.squareTab,'我的帮搭');
-  const [request] = page.data.requests;
-  page.requestDetail(tap({id:request.id}));
-  page.startEditor();
-  assert.deepEqual(page.data.canvasItems.map(p => p.garmentId),[item.id]);
-  page.nextOutfit();
-  page.setData({outfitTitle:'通勤'});
-  await page.publish();
-  assert.equal(page.data.myStatus,'参与');
-  page.requestDetail(tap({id:request.id}));
-  const [solution] = page.data.requestOutfits;
-  page.openItem(tap({id:solution.id}));
-  await page.keepOutfit();
-  await page.keepOutfit();
-  assert.equal(wardrobe.read().looks.length,1);
-  assert.equal(wardrobe.read().looks[0].sourceOutfitId,solution.id);
-  assert.equal(open({tab:'square',action:'myRequests'}).data.requests[0].id,request.id);
-});
-
 test('outfit collection filters by album and occasion, moves selected looks and confirms deletion', () => {
   workspace();
   const make = (occasion, album) => wardrobe.saveLook({name:occasion,occasion,layers:[{image:'shirt.jpg'}]},album);
@@ -601,4 +715,87 @@ test('the shared collection manages inspiration photos separately from looks and
   assert.deepEqual(page.data.collectionAlbums, state.outfitAlbums);
   assert.equal(page.data.collectionOccasion, '');
   assert.equal(page.data.collectionSelecting, false);
+});
+
+test('studio save sheet retains flipped canvas pieces when reopening the same outfit', async () => {
+  const {open,item}=workspace();
+  const p=open({action:'editor',studio:true,itemIds:[item.id]});
+  assert.equal(p.data.canvasItems[0].size,80);
+  const piece=p.data.canvasItems[0];
+  const updates=p.setData.bind(p);
+  p.setData=patch=>{
+    for(const [key,value] of Object.entries(patch)){
+      const match=/^canvasItems\[(\d+)\]\.(\w+)$/.exec(key);
+      if(match)p.data.canvasItems[Number(match[1])][match[2]]=value;else updates({[key]:value});
+    }
+  };
+  p.chooseOutfitOccasion(tap({occasion:'逛街'}));p.transform(tap({action:'flip'}));p.commitCanvasPose({...piece,angle:32});p.nextOutfit();
+  assert.equal(p.data.sheet,'studioSave');assert.equal(p.data.view,'editor');
+  await p.saveStudioLook(tap({}));
+  const look=wardrobe.read().looks[0];assert.equal(look.layers[0].flipped,true);assert.equal(look.layers[0].itemId,item.id);
+  const reopened=open({action:'remake',studio:true,look:look.id});
+  assert.equal(reopened.data.canvasItems[0].flipped,true);assert.ok(piece.flipped);assert.equal(look.layers[0].angle,32);assert.equal(reopened.data.canvasItems[0].angle,32);assert.equal(reopened.data.outfitOccasion,'逛街');
+});
+
+
+test('two fingers rotate and scale the collage without snapping when a finger lifts', () => {
+  const gesture=require('../miniprogram/packages/bangda/pages/bangda/canvas-gesture.wxs');
+  const state={}, local={}, commits=[];
+  const piece={getState:()=>state,getDataset:()=>({active:true}),setStyle(){}};
+  const canvas={getComputedStyle:()=>({width:'400px',height:'400px'})};
+  const owner={getState:()=>local,selectComponent:s=>s==='.bd-canvas'?canvas:piece,callMethod:(name,p)=>commits.push(p)};
+  const pt=(identifier,clientX,clientY)=>({identifier,clientX,clientY});
+  const first=pt(1,150,200),second=pt(2,250,200);
+  gesture.syncPose('25,25,50,1,0',null,owner,piece);
+  gesture.start({...tap({id:'shirt',index:0}),touches:[first]},owner);
+  gesture.start({...tap({id:'shirt',index:0}),touches:[first,second]},owner);
+  const a=pt(1,200,100),b=pt(2,200,300);
+  gesture.move({touches:[a,b]},owner);
+  assert.deepEqual(state.pose,{x:0,y:0,size:100,angle:90});
+  gesture.end({type:'touchend',touches:[a],changedTouches:[b]},owner);
+  gesture.end({type:'touchend',touches:[],changedTouches:[pt(1,220,100)]},owner);
+  assert.deepEqual(commits,[{id:'shirt',x:5,y:0,size:100,angle:90}]);
+});
+
+test('export rotates and mirrors a piece around its displayed center', () => {
+  const draw=require('../miniprogram/shared/draw-look-piece');
+  const ops=[],ctx=Object.fromEntries(['save','translate','rotate','scale','drawImage','restore'].map(k=>[k,(...args)=>ops.push([k,...args])]));
+  draw(ctx,'asset',{angle:90,flipped:true},10,20,80,40);
+  assert.deepEqual(ops,[['save'],['translate',50,40],['rotate',Math.PI/2],['scale',-1,1],['drawImage','asset',-40,-20,80,40],['restore']]);
+});
+
+test('studio canvas opens the new wardrobe picker and commits only confirmed selection changes', () => {
+  const {open,item} = workspace();
+  const extra = wardrobe.addItem({name:'长裤',image:'pants.jpg',category:'下装'}).items.find(p=>p.id!==item.id);
+  const page = open({action:'editor',studio:true,item:item.id});
+  const first = {...page.data.canvasItems[0],x:19,y:12,angle:35,flipped:true,z:7};
+  page.setData({canvasItems:[first],tryOnId:'already-generated'});
+  let route,initial;
+  wx.navigateTo = options => {route=options;options.success({eventChannel:{emit:(event,data)=>{initial=data;}}});};
+  page.selectProducts(tap({source:'wardrobe'}));
+  assert.match(route.url,/picker=canvas/);
+  assert.deepEqual(initial.ids,[item.id]);
+  assert.equal(page.data.selectMode,false);
+  assert.deepEqual(page.data.canvasItems,[first]);
+  route.events.canvasSelection([item.id]);
+  assert.equal(page.data.tryOnId,'already-generated');
+  route.events.canvasSelection([item.id,extra.id,extra.id]);
+  assert.deepEqual(page.data.canvasItems[0],first);
+  assert.equal(page.data.canvasItems.length,2);
+  assert.equal(page.data.tryOnId,'');
+  route.events.canvasSelection([]);
+  assert.deepEqual(page.data.canvasItems,[]);
+  assert.deepEqual(page.data.selected,[]);
+});
+test('grid template renders empty guides again when a piece moves out of its cell', () => {
+  const {arrangeTemplate,gridGuides}=require('../miniprogram/packages/bangda/utils/outfit-templates');
+  for(const layout of [0,1]){
+    const pieces=arrangeTemplate([{id:'one'}],layout);
+    const guides=gridGuides(layout,pieces);
+    assert.equal(guides.filter(c=>c.occupied).length,1);
+    const empty=guides.find(c=>!c.occupied);
+    const moved=gridGuides(layout,[{x:empty.x,y:empty.y,size:empty.width,heightRatio:empty.height/empty.width}]);
+    assert.equal(moved[empty.index].occupied,true);
+    assert.equal(moved[guides.find(c=>c.occupied).index].occupied,false);
+  }
 });

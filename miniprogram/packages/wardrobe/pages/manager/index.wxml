@@ -1,31 +1,40 @@
-<view class="workspace {{(communityEntry ? communityMenuVisible : !screen && !sheet && !busy && (tab === 'analysis' || tab === 'closet' || tab === 'inspiration')) ? 'workspace-bounded' : ''}}">
+<page-meta page-style="{{darkMode?'background-color:#141311;color:#eee7df;':''}}{{screen==='family'?'overflow:hidden;':''}}"/>
+<view class="workspace {{(communityEntry ? communityMenuVisible : !screen) ? 'workspace-bounded' : ''}} {{darkMode?'member-night':''}}">
 <view class="workspace-body">
-<view hidden="{{!!communityEntry || tab !== 'analysis'}}"><include src="views/analysis.wxml" /></view>
-<view hidden="{{!!communityEntry || tab === 'analysis'}}">
-<view wx:if="{{!accountReady}}" class="account-status"><text>{{accountError || '正在读取账号数据…'}}</text><block wx:if="{{accountError}}"><button bindtap="loadAccount">重试</button><button bindtap="back">返回</button></block></view>
-<view wx:else class="closet-app {{!screen && (tab === 'closet' || tab === 'inspiration') ? 'tab-viewport' : ''}} screen-{{screen}} tab-{{tab}} {{!screen && tab === 'home' ? 'on-home' : ''}}">
-  <view
+<view wx:if="{{tab==='analysis' && !communityEntry}}" class="analysis-subpage"><include src="views/analysis.wxml"/><button class="analysis-return" style="top:{{top+5}}px" aria-label="返回" bindtap="back" hover-class="tap-pressed"><text class="facet-chevron back-chevron"></text></button></view>
+<view hidden="{{!!communityEntry || tab==='analysis'}}">
+<view wx:if="{{!accountReady}}" class="account-status"><text>{{accountError || '正在读取账号数据…'}}</text><block wx:if="{{accountError}}"><button bindtap="loadAccount" hover-class="tap-pressed">重试</button><button bindtap="openAnalysis" hover-class="tap-pressed">AI 穿搭分析</button><button bindtap="back" hover-class="tap-pressed">返回</button></block></view>
+<view wx:else class="closet-app {{!screen ? 'tab-viewport' : ''}} screen-{{screen}} tab-{{tab}} {{!screen && tab === 'home' ? 'on-home' : ''}}">
+  <view wx:if="{{screen}}"
     class="closet-nav {{(!screen && tab === 'closet') || screen === 'outfit-select' ? 'nav-dark' : ''}} {{!screen && (tab === 'home' || tab === 'mine') ? 'nav-clear' : ''}}"
     style="padding-top:{{top}}px;height:{{navHeight}}px"
   >
-    <button wx:if="{{screen || tab !== 'home'}}" class="back-button" bindtap="back" aria-label="返回">
+    <button wx:if="{{screen || tab !== 'home'}}" class="back-button" bindtap="back" aria-label="返回" hover-class="tap-pressed">
       <image src="{{asset}}back-{{!screen && (tab === 'closet' || tab === 'home') || screen === 'outfit-select' || screen === 'catalog' ? 'white' : 'dark'}}.png" />
     </button>
+    <button wx:if="{{screen==='item' || screen==='look' || screen==='fittingRecord'}}" class="studio-nav-more" hover-class="tap-pressed" aria-label="更多操作" style="right:{{capsuleInset || 100}}px" bindtap="studioOverlay" data-sheet="{{screen==='item'?'itemMenu':screen==='look'?'lookMenu':'recordMenu'}}"><image src="/assets/studio-icons/more.png"/></button>
+    <button wx:if="{{screen==='memberLibrary'}}" class="library-manage" style="right:{{capsuleInset || 100}}px" bindtap="manageLibrary" hover-class="tap-pressed">{{libraryEditing?'取消':'管理'}}</button>
+    <button wx:if="{{screen==='picker' && (pickerMode==='canvas' || pickerMode==='fitting')}}" class="picker-help" aria-label="选衣帮助" style="right:{{capsuleInset || 100}}px" data-sheet="pickerHelp" bindtap="studioOverlay" hover-class="tap-pressed">帮助</button>
+    <block wx:if="{{screen==='stylist'}}"><button class="chat-history-link" data-sheet="sessions" bindtap="studioOverlay" hover-class="tap-pressed">历史</button><button class="chat-profile-link" style="right:{{capsuleInset}}px" bindtap="stylistProfile" hover-class="tap-pressed">我的小奇</button></block>
     <text>{{screen === 'tutorial' ? '' : screen ? title : tab === 'closet' ? state.settings.name : tab === 'inspiration' ? '搭配' : ''}}</text>
   </view>
   <view
     class="nav-spacer"
     style="height:{{top + navHeight}}px"
-    wx:if="{{screen || (tab !== 'home' && tab !== 'mine' && tab !== 'closet')}}"
+    wx:if="{{screen || !communityEntry}}"
   ></view>
   <include src="views/home.wxml" />
+  <include src="views/member-details.wxml" />
+  <include src="views/member-sheets.wxml" />
   <include src="views/closet.wxml" />
+  <include src="views/product-library.wxml" />
   <include src="views/inspiration.wxml" />
   <include src="views/mine.wxml" />
   <include src="views/upload.wxml" />
   <include src="views/outfits.wxml" />
   <include src="views/settings.wxml" />
   <include src="views/sheets.wxml" />
+  <include src="views/studio-sheets.wxml" />
   <view class="loading-mask" wx:if="{{busy}}">
     <view class="loading-spinner"></view>
     <text>正在处理照片…</text>
@@ -33,8 +42,8 @@
 </view>
 </view>
 <view hidden="{{!communityEntry}}">
-  <community-panel id="community-panel" wx:if="{{communityMounted}}" destination="{{communityEntry}}" bind:menustate="communityMenuChanged" bind:exitpanel="exitCommunity" />
+  <community-panel night="{{darkMode}}" id="community-panel" wx:if="{{communityMounted}}" destination="{{communityEntry}}" bind:menustate="communityMenuChanged" bind:exitpanel="exitCommunity" bind:resultready="showStudioResult" />
 </view>
 </view>
-<wardrobe-nav class="workspace-nav" wx:if="{{communityEntry ? communityMenuVisible : !screen && !sheet && !busy}}" in-flow="{{!!communityEntry || tab === 'analysis' || tab === 'closet' || tab === 'inspiration'}}" active="{{communityEntry ? communityEntry.tab : tab}}" bind:select="switchTab" />
+<wardrobe-nav class="workspace-nav" wx:if="{{communityEntry ? communityMenuVisible : !screen && !sheet && !busy && !studioSheet && !landingSheet}}" night="{{darkMode}}" in-flow="{{!!communityEntry || tab==='analysis'}}" active="{{tab}}" bind:select="switchTab" />
 </view>

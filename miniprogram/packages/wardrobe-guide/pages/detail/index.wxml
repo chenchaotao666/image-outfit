@@ -1,3 +1,5 @@
+<include src="../../../../shared/night-navigation.wxml"/>
+<view class="{{darkMode?'night-page':''}}">
 <view wx:if="{{guide}}" class="wardrobe-guide">
  <image class="wardrobe-cover" src="{{guide.cover}}" mode="widthFix"/>
  <view class="wardrobe-introduction"><view class="binder"><view></view><view></view></view><view class="wardrobe-kicker"># 风格衣橱 GET #</view><view class="wardrobe-english">{{guide.english}}</view><view class="wardrobe-title">{{guide.title}}</view><view class="wardrobe-intro-copy">{{guide.intro}}<view class="wardrobe-emphasis">{{guide.emphasis}}</view></view></view>
@@ -10,3 +12,5 @@
 </view>
 <view wx:if="{{missing}}" class="wardrobe-note">未找到报告，请返回重新打开。</view>
 <view wx:if="{{photo}}" class="wardrobe-photo-overlay" bindtap="closePhoto"><image src="{{photo}}" mode="aspectFit"/></view>
+
+</view>

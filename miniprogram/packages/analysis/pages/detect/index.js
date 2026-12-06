@@ -2,7 +2,8 @@ const api = require('../../utils/api');
 const v2 = require('../../utils/report-v2');
 const analysis = require('../../utils/analysis');
 const store = require('../../../../shared/report-store');
-Page({
+const themedPage = require('../../../../shared/themed-page');
+themedPage({
   data: { stage:'photo', notice:true, tutorial:false, agreed:false, photo:'', bodyPhoto:'', profile:{gender:'男',age:'',height:'',weight:''}, error:'', progress:0, scanText:'面部轮廓与五官比例', scanSteps:['面部轮廓与五官比例','个人风格与身形结构','季节色彩与搭配建议','发型与场合穿搭'], busy:false },
   onLoad(){this.setData({preferences:{},occasions:['日常休闲','商务通勤','社交聚会'],styles:['简洁耐看','精致优雅','个性鲜明'],maintenance:['轻松打理','愿意造型']});const p=api.pending();if(p){this.control={stopped:false};this.setData({notice:false,stage:'analyzing',real:true,scanText:'正在恢复分析任务…'});api.resume(p,s=>this.updateStage(s),this.control).then(r=>this.finish(r)).catch(e=>{if(!this.disposed)this.setData({stage:'photo',error:e.message});});}},
   preference(e){this.setData({['preferences.'+e.currentTarget.dataset.field]:e.currentTarget.dataset.value});},

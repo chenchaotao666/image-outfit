@@ -1,4 +1,5 @@
 const api = require('./account-api');
+const { shopDocument } = require('./shop-document');
 const legacyKeys = { wardrobe: 'yanchuang.wardrobe.v1', bangda: 'bangda.local.v1' };
 const active = new Map();
 const versions = new Map();
@@ -26,6 +27,61 @@ function keepPhotosLocal(value) {
     return files.get(item);
   });
 }
+// Persist portable references so previews and physical devices can use their own API origin.
+function wardrobeReferences(kind, value, display) {
+  if (kind !== 'wardrobe' || !value) return value;
+  return JSON.parse(JSON.stringify(value, (_, field) => {
+    if (typeof field !== 'string') return field;
+    const photo = /^(?:https?:\/\/[^/]+)?\/api\/wardrobe\/photos\/([a-f0-9]{64})$/.exec(field);
+    return photo ? (display ? api.BASE : '/api') + '/wardrobe/photos/' + photo[1] : field;
+  }));
+}
+
+const wardrobePhotos = require('./wardrobe-photo');
+const migrations = new Set();
+function replacePictures(value, replacements) {
+  return JSON.parse(JSON.stringify(value, (_, field) => replacements.get(field) || field));
+}
+
+async function importedPhotos(kind, value, owner) {
+  if (kind !== 'wardrobe') return keepPhotosLocal(value);
+  const inline = new Map();
+  JSON.stringify(value, (_, field) => {
+    if (typeof field === 'string' && field.startsWith('data:image/')) inline.set(field,null);
+    return field;
+  });
+  for (const path of inline.keys()) inline.set(path,await wardrobePhotos.save(path,owner));
+  return wardrobeReferences(kind,replacePictures(value,inline),false);
+}
+
+// Replace only paths still present when the upload finishes. Edits made in the meantime win.
+async function migrateWardrobePictures(doc) {
+  if (migrations.has(doc.key)) return;
+  const root = wx.env?.USER_DATA_PATH;
+  if (!root) return;
+  const paths = new Map();
+  const value = read('wardrobe');
+  for (const item of value?.items || []) {
+    for (const path of [item.image,...(Array.isArray(item.pictures) ? item.pictures : [])]) {
+      if (typeof path === 'string' && path.startsWith(root+'/') &&
+          /\/(?:closet|cutout|photo)-[\w-]+\.(?:png|jpe?g|webp)$/i.test(path)) paths.set(path,null);
+    }
+  }
+  if (!paths.size) return;
+  migrations.add(doc.key);
+  try {
+    const migrated = new Map();
+    for (const path of paths.keys()) {
+      if (active.get('wardrobe') !== doc || api.cachedUser() !== doc.userId) return;
+      try { migrated.set(path,await wardrobePhotos.save(path,doc.userId)); }
+      catch (error) { if (error.offline || error.status) break; }
+    }
+    if (migrated.size && active.get('wardrobe') === doc && api.cachedUser() === doc.userId) {
+      write('wardrobe',replacePictures(read('wardrobe'),migrated));
+    }
+  } finally { migrations.delete(doc.key); }
+}
+
 function confirm(options) {
   const result = dialogs.then(() => new Promise((resolve, reject) => wx.showModal({
     ...options, success: choice => resolve(choice.confirm), fail: reject
@@ -36,8 +92,12 @@ function confirm(options) {
 
 function read(kind) {
   const doc = active.get(kind);
-  if (doc?.localKey) return wx.getStorageSync(doc.localKey) || (doc.legacyKey && wx.getStorageSync(doc.legacyKey));
-  return doc ? wx.getStorageSync(doc.key).value : wx.getStorageSync(legacyKeys[kind]);
+  if (doc?.localKey) {
+    const value = wx.getStorageSync(doc.localKey) || (doc.legacyKey && wx.getStorageSync(doc.legacyKey));
+    return wardrobeReferences(kind, shopDocument(kind, value), true);
+  }
+  const value = doc ? wx.getStorageSync(doc.key).value : wx.getStorageSync(legacyKeys[kind]);
+  return wardrobeReferences(kind, shopDocument(kind, value), true);
 }
 
 async function flush(doc) {
@@ -47,7 +107,7 @@ async function flush(doc) {
     entry.sent = mutation;
     wx.setStorageSync(doc.key, entry);
     const result = await api.call('/data/' + doc.kind, 'PUT', {
-      revision: entry.revision, mutation, value: entry.value
+      revision: entry.revision, mutation, value: shopDocument(doc.kind, entry.value)
     }, doc.userId);
     // New edits can arrive while the last snapshot is in transit.
     entry = wx.getStorageSync(doc.key);
@@ -67,6 +127,7 @@ function schedule(doc) {
 }
 
 function write(kind, value) {
+  value = wardrobeReferences(kind, shopDocument(kind, value), false);
   const doc = active.get(kind);
   if (!doc || doc.localKey) {
     wx.setStorageSync(doc?.localKey || legacyKeys[kind], value);
@@ -75,7 +136,7 @@ function write(kind, value) {
   }
   const entry = wx.getStorageSync(doc.key);
   doc.freshUntil = 0;
-  wx.setStorageSync(doc.key, { ...entry, value: keepPhotosLocal(value), pending: mutationId() });
+  wx.setStorageSync(doc.key, { ...entry, value: kind === 'wardrobe' ? value : keepPhotosLocal(value), pending: mutationId() });
   changed(kind);
   schedule(doc).catch(() => {
     doc.freshUntil = 0;
@@ -120,8 +181,8 @@ async function applyDocument(kind, { userId, remote, offline }) {
     const legacyKey = legacyKeys[kind];
     const legacy = wx.getStorageSync(legacyKey);
     if (!draft && legacy && !wx.getStorageSync(legacyKey + '.claimed')) {
-      const importOld = await confirm({ title: '发现旧版本的本机记录', content: '将本机记录作为当前账号的版本保存？若账号已有记录，将被本机版本覆盖。照片文件仍保存在本机。', confirmText: '导入本机', cancelText: '使用账号' });
-      if (importOld) entry = { revision: remote.revision, value: keepPhotosLocal(legacy), pending: mutationId() };
+      const importOld = await confirm({ title: '发现旧版本的本机记录', content: '将本机记录作为当前账号的版本保存？若账号已有记录，将被本机版本覆盖。', confirmText: '导入本机', cancelText: '使用账号' });
+      if (importOld) entry = { revision: remote.revision, value: await importedPhotos(kind,legacy,userId), pending: mutationId() };
       wx.setStorageSync(key, entry);
       wx.setStorageSync(legacyKey + '.claimed', userId);
     }
@@ -137,7 +198,7 @@ async function applyDocument(kind, { userId, remote, offline }) {
   }
   if (draft) {
     const importDraft = await confirm({ title: '发现离线记录', content: '选择本机版本将用离线记录替换当前账号的这份数据。', confirmText: '使用本机', cancelText: '使用账号' });
-    if (importDraft) entry = { revision: remote.revision, value: keepPhotosLocal(draft), pending: mutationId() };
+    if (importDraft) entry = { revision: remote.revision, value: await importedPhotos(kind,draft,userId), pending: mutationId() };
   }
   wx.setStorageSync(key, entry);
   if (draft) {
@@ -148,6 +209,7 @@ async function applyDocument(kind, { userId, remote, offline }) {
   }
   if (entry.pending) await schedule(doc);
   active.set(kind, doc);
+  if (kind === 'wardrobe') migrateWardrobePictures(doc).catch(() => {});
 }
 function notifyOffline() {
   wx.showToast({ title: '离线使用，修改将暂存本机', icon: 'none' });
@@ -187,4 +249,17 @@ function openWorkspace(...kinds) {
   return openDocuments(kinds, true);
 }
 
-module.exports = { open, openWorkspace, read, write, version };
+// Report and editor deep links can open before the wardrobe workspace is loaded.
+function wardrobeNight() {
+  const owner = api.cachedUser();
+  const doc = active.get('wardrobe');
+  if (doc && (doc.userId === owner || (!owner && doc.localKey))) return !!read('wardrobe')?.settings?.night;
+  const cached = owner && wx.getStorageSync('account.data.' + owner + '.wardrobe');
+  if (cached) return !!cached.value?.settings?.night;
+  const legacy = legacyKeys.wardrobe;
+  const draft = wx.getStorageSync('account.draft.wardrobe') ||
+    (!wx.getStorageSync(legacy + '.claimed') && wx.getStorageSync(legacy));
+  return !!draft?.settings?.night;
+}
+
+module.exports = { open, openWorkspace, read, write, version, wardrobeNight };

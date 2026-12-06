@@ -24,9 +24,6 @@ Object.assign(looks[4],{title:'清爽甜美少女风',author:'时尚搭配师',l
 looks.push({id:'l10',displayId:'1466',saves:2,title:'职业工作休闲装',image:ASSET+'office-look.jpg',author:'用户484966',authorAvatar:ASSET+'avatar-default.jpg',likes:0,season:'春季',style:'简约知性',productIds:['p22','p23','p24','p25'],price:592,description:'符合许多岗位搭配，悠闲职业',gender:'女',color:'蓝色'});
 looks.push({id:'l11',title:'女生秋日｜复古棕的甜酷时髦穿搭',image:ASSET+'brown-look.jpg',author:'益善',authorAvatar:ASSET+'avatar-default.jpg',likes:1,season:'秋季',style:'简约知性',productIds:['p8','p5'],price:1174.5,description:'复古棕调与利落线条，轻松穿出秋日氛围。',gender:'女',color:'棕色'});
 for(const l of looks)l.priceText=l.price.toFixed(2);
-const requests=base.requests.map((r,i)=>Object.assign({},r,{avatarImage:ASSET+'avatar-request-'+i+'.jpg',portrait:ASSET+'portrait-'+(i===1?'1':'3')+'.jpg',height:i===1?155:167,weight:i===1?47:52.5,stage:'职场',occupation:i===1?'家庭主妇':'',occasion:'精致社交'}));
-requests.push({id:'r6',name:'月亮邮递员',age:21,season:'夏季',budget:'0~1000',style:'简约知性',description:'夏天的长裙膝盖以下的 然后我有小肚子 希望能遮肚子的，不要太过于成熟了',avatarImage:ASSET+'avatar-default.jpg',portrait:ASSET+'portrait-complete.jpg',height:160,weight:55,gender:'女',done:true,mine:false,examples:[{id:'l1',image:ASSET+'completed-look.jpg',title:'温柔夏日',price:806,author:'吐个泡泡',adopted:true}]});
-requests.push({id:'r7',name:'辛美',age:29,season:'春季',budget:'1000~2500',style:'简约知性',description:'约会，休闲及时尚感主要是适合自己根据五官穿搭',avatarImage:ASSET+'avatar-request-0.jpg',portrait:ASSET+'portrait-3.jpg',height:165,weight:50,gender:'女',done:true,mine:false,examples:[{id:'l3',image:ASSET+'completed-look-2.jpg',title:'春日温柔',price:699},{id:'l4',image:ASSET+'completed-look-3.jpg',title:'甜美春日',price:257}]});
 const colors=[['黑色','#121212'],['白色','#ffffff'],['灰色','#d9d9d9'],['红色','#e00000'],['橙色','#fb5831'],['黄色','#ffb53d'],['绿色','#9ed33b'],['青色','#9bdfcf'],['蓝色','#9fd4e5'],['紫色','#c99dcb'],['粉色','#ed2ba0']].map(([name,hex])=>({name,hex}));
 const occasions=['商务职场','都市休闲','旅行度假','精致社交'];
 const types=['霸气御姐','浪漫妩媚','简约知性','前卫个性','温柔优雅','甜酷风格','少女风格','自然风格','少年风格'];
@@ -34,7 +31,5 @@ const styles=['简约','温柔','性感','小香风','复古','法式','日系',
 const styleNames=['简约','复古','法式','日系','慵懒','韩版','欧美','街头','港风','学院','文艺'];
 const styleOptions=styleNames.map((name,i)=>({name,image:ASSET+'style-avatar-'+i+'.jpg'}));
 const menu=[['搭配认证','certification','shirt'],['形象档案','archive','palette'],['资料修改','profile','edit'],['账号安全','account','shield'],['隐私设置','privacy','lock'],['自购订单','orders','bag'],['我的钱包','wallet','wallet'],['My衣橱','wardrobe','closet'],['联系客服','service','support'],['商务合作','business','help']].map(([title,view,icon])=>({title,view,icon}));
-const adviceTitles=['布局紧凑','突出主体','放大饱满','鞋右下包中间','摆放端正'];
-const adviceTexts=['整体布局单品都须摆放紧凑一些，不要太过分散影响美观','每套搭配都有突出的主体单品，主体占据的面积较大（如上衣、裤子、裙子等），非主体单品占用面积较小（如鞋、包、配饰等）','搭配尽量将方框占满，单品分清主次情况下尽量放大，但不超出方框范围，不出现边框裁剪单品的情况','鞋子尽量放在右下角，包包等配饰放在中间，这样整体比较美观','单品选择摆放尽量端正，以便后续搭配更美观'];
 function filterItems(items,query,f){return base.filterItems(items,query,Object.assign({},f,{price:f.price==='300~399'?'300~399':f.price,style:f.type||(f.style&&types.includes(f.style)?f.style:'')})).filter(p=>(!f.min||p.price>=Number(f.min))&&(!f.max||p.price<=Number(f.max))&&(!f.occasion||f.occasion===p.occasion||(!p.occasion&&f.occasion==='都市休闲'))&&(!f.style||types.includes(f.style)||p.title.includes(f.style)||p.description&&p.description.includes(f.style)));}
-module.exports={ASSET,products,looks,requests,colors,categoryGroups:categories,categories:['上装','裤装','内搭','裙装','鞋子','更多'],occasions,types,styles,styleOptions,menu,adviceTitles,adviceTexts,filterItems};
+module.exports={ASSET,products,looks,colors,categoryGroups:categories,categories:['上装','裤装','内搭','裙装','鞋子','更多'],occasions,types,styles,styleOptions,menu,filterItems};

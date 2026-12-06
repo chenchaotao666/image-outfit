@@ -1,7 +1,5 @@
 const store = require("../../utils/closet-store");
 const photo = require('../../utils/closet-photo');
-const cutouts = require('../../utils/closet-cutout');
-const {removeUnusedPhotos, refreshSimulatorStorage} = require('../../utils/photo-storage');
 async function saveDraftPhotos(drafts, files) {
   const items = [];
   for (const draft of drafts) {
@@ -9,9 +7,8 @@ async function saveDraftPhotos(drafts, files) {
     // Restore uses the source while editing. The wardrobe only needs the final picture.
     delete item.originalImage;
     const path = item.image;
-    const inline = wx.env?.USER_DATA_PATH && path?.startsWith('data:image/png;base64,');
-    if (files.has(path) || inline) {
-      if (!files.get(path)) files.set(path, inline ? await cutouts.saveCutout(path) : await photo.save(path));
+    if (files.has(path) || path?.startsWith('data:image/')) {
+      if (!files.get(path)) files.set(path, await photo.save(path));
       item.image = files.get(path);
     }
     items.push(item);
@@ -22,10 +19,12 @@ function newGarment(image) {
   return { image, name:'', category:'', subcategory:'', color:'', season:'', seasons:[],
     brand:'', price:'', notes:'', rating:3 };
 }
-function garmentError(draft) {
-  if (!draft.category) return '请选择分类';
-  if (!draft.color) return '请选择颜色';
-  if (!draft.season) return '请选择季节';
+function garmentError(draft, manualEntry) {
+  if (!manualEntry) {
+    if (!draft.category) return '请选择分类';
+    if (!draft.color) return '请选择颜色';
+    if (!draft.season) return '请选择季节';
+  }
   if (draft.price && (!Number.isFinite(Number(draft.price)) || Number(draft.price) < 0)) return '请填写有效价格';
   return '';
 }
@@ -117,6 +116,9 @@ module.exports = {
     });
   },
   choosePhoto(e) {
+    const recognize = this.recognizeOnPick;
+    this.recognizeOnPick = false;
+    const manualEntry = Boolean(e.currentTarget.dataset.manual);
     const source = e.currentTarget.dataset.source || "album";
     const type = this.data.uploadType || 'item';
     this.closeSheet();
@@ -132,18 +134,22 @@ module.exports = {
           if (!paths.length || paths.some(path => !path)) return this.toast('未能读取所选照片，请重新选择');
           if (type === 'item') {
             this.uploadPhotoFiles = new Map();
+            this.recognizedDraftValues=new Map();
+            this.autoRecognizeBatch=Boolean(recognize);
             const drafts = paths.map(path => newGarment(this.stageUploadPhoto(path)));
-            this.setData({uploadDrafts:source === 'album' ? drafts : [], uploadIndex:0,
+            this.setData({manualEntry,recognitionPreview:Boolean(recognize),showRecognitionDetails:false,showPhotoTools:false,uploadDrafts:source === 'album' ? drafts : [], uploadIndex:0,
               draft:drafts[0], editingId:'', uploadMore:false});
-            this.go('upload','服饰上传');
+            this.go('upload',recognize ? 'AI 识别结果' : '添加衣物');
             this.refreshUpload();
+            if(recognize && type==='item'){this.setData({busy:false});await this.analyzeUploadPhoto();}
             return;
           }
           if (type === 'replacement') {
             this.cancelPhotoEditor();
             this.retryCutout = null;
             const draft = {...this.data.draft,image:this.stageUploadPhoto(paths[0]),originalImage:''};
-            if (this.data.uploadDrafts.length) Object.assign(draft,{category:'',subcategory:'',color:'',season:'',seasons:[]});
+            this.clearRecognizedValues(draft,this.data.draft.originalImage || this.data.draft.image);
+            draft.recognized=false;
             this.setData({draft});
             this.refreshUpload();
             return;
@@ -204,9 +210,12 @@ module.exports = {
     if (this.data.screen !== 'upload' || this.data.busy || this.data.analysisStatus) return;
     if (this.data.editingPhoto && !(await this.confirmPhoto())) return;
     try {
-      const drafts = this.data.uploadDrafts.length ? this.data.uploadDrafts : [this.data.draft];
+      const { manualEntry } = this.data;
+      const draft = this.data.draft;
+      const current = manualEntry ? {...draft, name:draft.name?.trim() || draft.subcategory || draft.category || '未命名衣物'} : draft;
+      const drafts = !manualEntry && !this.data.recognitionPreview && this.data.uploadDrafts.length ? this.data.uploadDrafts : [current];
       for (const [index,draft] of drafts.entries()) {
-        const error = garmentError(draft);
+        const error = garmentError(draft, manualEntry);
         if (error) {
           if (drafts.length === 1) return this.toast(error);
           this.selectBatchDraft(index);
@@ -216,16 +225,7 @@ module.exports = {
       }
       this.setData({busy:true});
       const files = this.uploadPhotoFiles || (this.uploadPhotoFiles = new Map());
-      let items;
-      try {
-        items = await saveDraftPhotos(drafts, files);
-      } catch (error) {
-        if (!photo.isStorageFull(error.message)) throw error;
-        const removed = removeUnusedPhotos();
-        const refreshed = await refreshSimulatorStorage();
-        if (!removed && !refreshed) throw error;
-        items = await saveDraftPhotos(drafts, files);
-      }
+      const items = await saveDraftPhotos(drafts, files);
       if (this.data.editingId) {
         store.update((s) => {
           const at = s.items.findIndex((i) => i.id === this.data.editingId);
@@ -233,6 +233,10 @@ module.exports = {
         });
         this.setData({ detail: items[0] });
       } else store.addItems(items);
+      if ((this.data.manualEntry || this.data.recognitionPreview) && this.data.uploadIndex + 1 < this.data.uploadDrafts.length) {
+        this.setData({busy:false});
+        return this.nextRecognitionDraft();
+      }
       this.endBatchUpload();
       this.refresh();
       this.toast("服饰已保存");

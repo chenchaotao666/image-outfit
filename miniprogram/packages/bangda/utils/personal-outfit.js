@@ -17,13 +17,13 @@ async function savePersonalOutfit(outfit, album, remakeLookId) {
   const layers = await Promise.all(ordered.map(async piece => ({
     id: wardrobe.uid(), itemId: piece.garmentId || '', productId: piece.garmentId ? '' : piece.id || '',
     image: await wardrobeImage(piece.editorImage || piece.image), title:piece.title || outfit.title, category:piece.category || '', subcategory:piece.subcategory || '', price:piece.price || 0,
-    x: piece.x, y: piece.y, width: piece.size, height: piece.size * (piece.heightRatio || 1)
+    angle:Number(piece.angle) || 0, flipped:Boolean(piece.flipped), x: piece.x, y: piece.y, width: piece.size, height: piece.size * (piece.heightRatio || 1)
   })));
   if (outfit.id && wardrobe.read().looks.some(look => look.sourceOutfitId === outfit.id)) return;
-  wardrobe.saveLook({ name: outfit.title, caption: outfit.description || '', occasion: outfit.occasion || '日常',
+  return wardrobe.saveLook({ name: outfit.title, caption: outfit.description || '', occasion: outfit.occasion || '日常',
     ...(outfit.tryOnId || remakeLookId ? {tryOnId:outfit.tryOnId || '',tryOnPieceIds:outfit.tryOnPieceIds || []} : {}),
     ...(!remakeLookId ? {sourceOutfitId:outfit.id || ''} : {}),
-    editor:'bangda', background: '#ffffff', layers }, album, remakeLookId);
+    seasons:outfit.seasons || [], editor:'bangda', portraitBoard:!!outfit.portraitBoard, background: outfit.background || '#ffffff', layers }, album, remakeLookId);
 }
 // Promote an album pick from temporary storage only when its outfit is explicitly saved.
 async function retainImportedBoards(pieces) {

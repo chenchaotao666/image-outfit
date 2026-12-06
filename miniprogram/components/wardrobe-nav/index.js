@@ -1,6 +1,6 @@
 const { tabs } = require('../../shared/wardrobe-navigation');
 Component({
-  properties: { active: String, inFlow: Boolean },
+  properties: { active: String, inFlow: Boolean, night: Boolean },
   data: { tabs },
   methods: {
     select(e) {

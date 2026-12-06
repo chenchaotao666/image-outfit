@@ -1,5 +1,5 @@
 // Fractions are relative to the saved layer, which remains the image's aspect-fit box.
-function frame(metrics, layerRatio) {
+function frame(metrics, layerRatio, tight, flipped) {
   if (!metrics || !metrics.ratio) return {left:0, top:0, width:1, height:1}
   var r = layerRatio || 1
   var imageWidth = Math.min(1, r / metrics.ratio)
@@ -8,6 +8,8 @@ function frame(metrics, layerRatio) {
   var top = (1-imageHeight)/2 + imageHeight * (metrics.top || 0)
   var w = imageWidth * ((metrics.right || 1) - (metrics.left || 0))
   var h = imageHeight * ((metrics.bottom || 1) - (metrics.top || 0))
+  if (flipped) left = 1-left-w
+  if (tight) return {left:left,top:top,width:w,height:h}
   var side = Math.max(w, h*r)
   var width = Math.min(1,side), height = Math.min(1,side/r)
   return {
@@ -16,18 +18,21 @@ function frame(metrics, layerRatio) {
   }
 }
 
-function frameStyle(metrics, ratio) {
-  var f = frame(metrics, ratio)
+function frameStyle(metrics, ratio, tight, flipped) {
+  var f = frame(metrics, ratio, tight, flipped)
   return 'left:'+100*f.left+'%;top:'+100*f.top+'%;width:'+100*f.width+'%;height:'+100*f.height+'%'
 }
 
-function draw(piece, pose) {
-  piece.setStyle({
+function draw(piece, pose, controls) {
+  var style = {
     left: pose.x + '%',
     top: pose.y + '%',
     width: pose.size + '%',
     height: (pose.size * (piece.getState().heightRatio || 1)) + '%'
-  })
+  }
+  if (pose.angle !== undefined) style.transform = 'rotate('+pose.angle+'deg)'
+  piece.setStyle(style)
+  if (controls && controls !== piece) controls.setStyle(style)
 }
 
 function syncPose(value, oldValue, owner, piece) {
@@ -37,10 +42,73 @@ function syncPose(value, oldValue, owner, piece) {
   var values = value.split(',')
   state.heightRatio = +values[3] || 1
   state.pose = { x: +values[0], y: +values[1], size: +values[2] }
+  if (values.length > 4) state.pose.angle = +values[4] || 0
   draw(piece, state.pose)
 }
 
+function pair(touches) {
+  var a = touches[0], b = touches[1]
+  var x = b.clientX-a.clientX, y = b.clientY-a.clientY
+  return {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2,
+    distance:Math.sqrt(x*x+y*y), angle:Math.atan2(y,x)}
+}
+
+function pinch(gesture, touches) {
+  var initial = gesture.pair, current = pair(touches), origin = gesture.base
+  if (!initial.distance || !current.distance) return
+  var size = Math.max(Math.min(15,origin.size), origin.size*current.distance/initial.distance)
+  var angle = (origin.angle || 0)+(current.angle-initial.angle)*180/Math.PI
+  var pose = {x:origin.x+(origin.size-size)/2+100*(current.x-initial.x)/gesture.width,
+    y:origin.y+(origin.size-size)*gesture.ratio/2+100*(current.y-initial.y)/gesture.height,
+    size:size, angle:((angle+180)%360+360)%360-180}
+  gesture.piece.getState().pose = pose
+  draw(gesture.piece,pose,gesture.controls)
+}
+
+function rotate(x, y, angle) {
+  return {x:x*Math.cos(angle)-y*Math.sin(angle), y:x*Math.sin(angle)+y*Math.cos(angle)}
+}
+
+// The visible garment can sit off-center in a padded source image.
+function cornerGeometry(gesture) {
+  var origin = gesture.origin, box = gesture.frame
+  var width = origin.size * gesture.width / 100
+  var height = origin.size * gesture.ratio * gesture.height / 100
+  var angle = (origin.angle || 0) * Math.PI / 180
+  return {
+    arm:rotate(box.width*width/2, box.height*height/2, angle),
+    offset:rotate((box.left+box.width/2-0.5)*width, (box.top+box.height/2-0.5)*height, angle)
+  }
+}
+
+function turnCorner(gesture, touch) {
+  var origin = gesture.origin, arm = gesture.corner.arm, offset = gesture.corner.offset
+  var dx = touch.clientX-gesture.startX, dy = touch.clientY-gesture.startY
+  var vx = arm.x+dx, vy = arm.y+dy
+  var length = Math.sqrt(arm.x*arm.x+arm.y*arm.y)
+  if (!length || (!vx && !vy)) return
+  var size = Math.max(Math.min(15,origin.size), origin.size*Math.sqrt(vx*vx+vy*vy)/length)
+  var delta = Math.atan2(vy,vx)-Math.atan2(arm.y,arm.x)
+  var scale = size/origin.size
+  var next = rotate(offset.x*scale,offset.y*scale,delta)
+  var angle = (origin.angle || 0)+delta*180/Math.PI
+  var pose = {x:origin.x+(origin.size-size)/2+(offset.x-next.x)*100/gesture.width,
+    y:origin.y+(origin.size-size)*gesture.ratio/2+(offset.y-next.y)*100/gesture.height,
+    size:size, angle:((angle+180)%360+360)%360-180}
+  gesture.piece.getState().pose = pose
+  draw(gesture.piece,pose,gesture.controls)
+}
+
 function start(event, owner) {
+  if (event.touches.length === 2) {
+    var ongoing = owner.getState().gesture
+    if (ongoing && !ongoing.pair) {
+      ongoing.base = ongoing.piece.getState().pose
+      ongoing.first = ongoing.first || ongoing.origin
+      ongoing.pair = pair(event.touches)
+    }
+    return
+  }
   if (event.touches.length !== 1) return
   var data = event.currentTarget.dataset
   var piece = owner.selectComponent('#canvas-piece-' + data.index)
@@ -53,26 +121,44 @@ function start(event, owner) {
   var height = parseFloat(bounds.height)
   if (!(width > 0 && height > 0)) return
   var touch = event.touches[0]
-  owner.getState().gesture = {
+  var gesture = {
     piece: piece, id: data.id, finger: touch.identifier, resize: data.resize,
-    frame: data.frame || {left:0,top:0,width:1}, ratio: state.heightRatio || 1,
+    controls: owner.selectComponent('#canvas-controls-' + data.index),
+    frame: data.frame || {left:0,top:0,width:1,height:1}, ratio: state.heightRatio || 1,
     startX: touch.clientX, startY: touch.clientY, origin: pose, width: width, height: height
   }
+  if (data.resize && data.turn) gesture.corner = cornerGeometry(gesture)
+  owner.getState().gesture = gesture
   state.dragging = true
-  if (!piece.getDataset().active) owner.callMethod('selectGestureItem', { id: data.id })
+  var layer = piece.getDataset()
+  if (layer.raise || !layer.active) owner.callMethod('selectGestureItem', { id: data.id })
 }
 
 function applyTouch(gesture, touch) {
+  if (gesture.resize && gesture.corner) {
+    turnCorner(gesture, touch)
+    return
+  }
   var origin = gesture.origin
   var dx = 100 * (touch.clientX - gesture.startX) / gesture.width
   var dy = 100 * (touch.clientY - gesture.startY) / gesture.height
-  var size = gesture.resize ? Math.max(Math.min(15, origin.size), origin.size + dx / gesture.frame.width) : origin.size
+  var angle = (origin.angle || 0)*Math.PI/180
+  var localDx = angle ? dx*Math.cos(angle) + dy*gesture.height/gesture.width*Math.sin(angle) : dx
+  var size = gesture.resize ? Math.max(Math.min(15, origin.size), origin.size + localDx / gesture.frame.width) : origin.size
   var x = gesture.resize ? origin.x - (size-origin.size)*gesture.frame.left : origin.x + dx
   var y = gesture.resize ? origin.y - (size-origin.size)*gesture.ratio*gesture.frame.top : origin.y + dy
+  if (gesture.resize && angle) {
+    var change = size-origin.size
+    var anchorX = (gesture.frame.left-0.5)*change*gesture.width
+    var anchorY = (gesture.frame.top-0.5)*change*gesture.ratio*gesture.height
+    x = origin.x-change/2-(anchorX*Math.cos(angle)-anchorY*Math.sin(angle))/gesture.width
+    y = origin.y-change*gesture.ratio/2-(anchorX*Math.sin(angle)+anchorY*Math.cos(angle))/gesture.height
+  }
   var state = gesture.piece.getState()
   if (x === state.pose.x && y === state.pose.y && size === state.pose.size) return
   state.pose = { x: x, y: y, size: size }
-  draw(gesture.piece, state.pose)
+  if (origin.angle !== undefined) state.pose.angle = origin.angle
+  draw(gesture.piece, state.pose, gesture.controls)
 }
 
 function findTouch(touches, finger) {
@@ -84,21 +170,39 @@ function findTouch(touches, finger) {
 function move(event, owner) {
   var gesture = owner.getState().gesture
   if (!gesture) return
+  if (gesture.pair) {
+    if (event.touches.length===2) pinch(gesture,event.touches)
+    return
+  }
   var touch = findTouch(event.touches, gesture.finger)
   if (touch) applyTouch(gesture, touch)
 }
 
 function end(event, owner) {
   var gesture = owner.getState().gesture
-  if (!gesture || findTouch(event.touches, gesture.finger)) return
+  if (!gesture) return
+  if (gesture.pair && event.touches.length === 1) {
+    var remaining = event.touches[0]
+    gesture.finger = remaining.identifier
+    gesture.startX = remaining.clientX
+    gesture.startY = remaining.clientY
+    gesture.origin = gesture.piece.getState().pose
+    gesture.resize = false
+    gesture.pair = null
+    return
+  }
+  if (findTouch(event.touches, gesture.finger)) return
   var touch = findTouch(event.changedTouches, gesture.finger)
-  if (touch && event.type !== 'touchcancel') applyTouch(gesture, touch)
+  if (touch && !gesture.pair && event.type !== 'touchcancel') applyTouch(gesture, touch)
   var state = gesture.piece.getState()
   var pose = state.pose
   state.dragging = false
   owner.getState().gesture = null
-  if (pose.x !== gesture.origin.x || pose.y !== gesture.origin.y || pose.size !== gesture.origin.size) {
-    owner.callMethod('commitCanvasPose', { id: gesture.id, x: pose.x, y: pose.y, size: pose.size })
+  var initial = gesture.first || gesture.origin
+  if (pose.x !== initial.x || pose.y !== initial.y || pose.size !== initial.size || pose.angle !== initial.angle) {
+    var patch = {id:gesture.id, x:pose.x, y:pose.y, size:pose.size}
+    if (pose.angle !== initial.angle) patch.angle = pose.angle
+    owner.callMethod('commitCanvasPose', patch)
   }
 }
 

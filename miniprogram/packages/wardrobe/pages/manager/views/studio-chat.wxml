@@ -1,0 +1,33 @@
+<view wx:if="{{screen==='stylist'}}" class="studio-page"><view wx:if="{{!chatMessages.length}}" class="studio-chat-intro"><view class="studio-title small">{{chatGreeting || '你好'}}，想聊点什么穿搭？</view><view class="studio-sub">衣橱里有 {{studioItems.length}} 件衣物可以搭配。</view><view class="chat-start-card"><button class="gold-button" data-question="搭配今天" bindtap="askStylist" hover-class="tap-pressed">搭配今天 <text class="nav-chevron" aria-hidden="true"></text></button><view>结合今天的安排，从衣橱里选一套。</view></view><view class="chips"><button wx:for="{{['安排未来几天的穿搭','今天想穿得舒服保暖点','看看我的衣橱有哪些衣物']}}" wx:key="*this" data-question="{{item}}" bindtap="askStylist" hover-class="tap-pressed">{{item}}</button></view></view>
+<view wx:for="{{chatMessages}}" wx:key="id" id="chat-turn-{{item.id}}" class="chat-turn">
+  <view wx:if="{{item.role==='user'}}" class="chat-question">{{item.content}}</view>
+  <block wx:else>
+    <view class="chat-author"><text>✧</text> 小奇</view>
+    <view wx:if="{{item.items.length}}" class="chat-plan">
+      <view class="chat-plan-head"><view><text>衣橱穿搭 · 穿搭计划</text><view>1 套搭配</view></view><button data-id="{{item.id}}" bindtap="chatToOutfit" hover-class="tap-pressed">穿搭画板<text class="facet-chevron"></text></button></view>
+      <view class="chat-plan-body">
+        <view class="chat-poster-section">
+          <view class="chat-poster-status"><text>穿搭画报</text><text>{{item.scheduled?'已安排 · '+item.scheduled:'未安排'}}</text></view>
+          <view class="chat-poster">
+            <button wx:for="{{item.layers}}" wx:for-item="layer" wx:key="itemId" data-id="{{layer.itemId}}" bindtap="studioItem" aria-label="查看{{layer.title}}" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height}}%" hover-class="tap-pressed"><image mode="aspectFit" src="{{layer.image}}"/></button>
+          </view>
+        </view>
+        <view class="chat-plan-detail">
+          <view class="chat-piece-tags"><button wx:for="{{item.items}}" wx:for-item="piece" wx:key="id" data-id="{{piece.id}}" bindtap="studioItem" hover-class="tap-pressed">{{piece.name}}</button></view>
+          <view class="chat-reason">{{item.content}}</view>
+          <view class="chat-plan-actions">
+            <picker mode="date" data-id="{{item.id}}" bindchange="scheduleChatLook"><view class="chat-schedule"><image src="/assets/studio-icons/calendar.png"/>{{item.scheduled?'调整日期':'安排到日历'}}</view></picker>
+            <button data-id="{{item.id}}" bindtap="refineChat" hover-class="tap-pressed"><text>✧</text>微调</button>
+            <button class="chat-favorite {{item.favorite?'chosen':''}}" data-id="{{item.id}}" bindtap="favoriteChat" aria-pressed="{{item.favorite}}" aria-label="{{item.favorite?'取消收藏':'收藏搭配'}}" hover-class="tap-pressed">{{item.favorite?'♥':'♡'}}</button>
+          </view>
+          <view class="chat-item-count">✦ {{item.items.length}} 件单品 · 我的衣橱<text wx:if="{{item.missing}}"> · 另有 {{item.missing}} 件已移出衣橱</text></view>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="chat-answer">{{item.content}}<view wx:if="{{item.missing}}" class="chat-item-count">这套搭配的单品已移出衣橱</view></view>
+  </block>
+</view>
+<view wx:if="{{stylistBusy || stylistError}}" class="studio-sub chat-status">{{stylistError || '小奇正在从衣橱挑选衣物…'}}</view>
+<view class="chat-dock"><view class="chat-composer"><input confirm-type="send" placeholder="今天有什么安排？" value="{{chatInput}}" data-field="chatInput" bindinput="input" maxlength="500" bindconfirm="askStylist"/><button class="chat-send" aria-label="发送" bindtap="askStylist" disabled="{{stylistBusy || !chatValue.ready(chatInput)}}" hover-class="tap-pressed"><view class="send-arrow"></view></button></view><view class="chat-disclosure">内容由 AI 生成</view></view></view>
+
+<wxs module="chatValue">module.exports.ready = function(value) { return !!value && value.trim().length > 0; };</wxs>

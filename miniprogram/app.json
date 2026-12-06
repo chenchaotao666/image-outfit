@@ -13,6 +13,8 @@
     "backgroundColor": "#f5f6f6"
   },
   "style": "v2",
+  "permission": {"scope.userFuzzyLocation":{"desc":"用于选择常驻城市并显示当地天气"}},
+  "requiredPrivateInfos": ["getFuzzyLocation"],
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "preloadRule": {

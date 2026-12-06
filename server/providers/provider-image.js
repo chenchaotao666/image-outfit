@@ -10,6 +10,6 @@ function prepare(face,signal,options={}){return new Promise((resolve,reject)=>{
  p.on('error',()=>end(failure()));p.stdin.on('error',()=>end(failure()));p.stderr.on('data',()=>{});
  p.stdout.on('data',chunk=>{output+=chunk;if(output.length>8*1024*1024)cancel();});
  p.on('close',()=>{try{const r=JSON.parse(output);if(!r.face||!r.preview||!(r.width>0&&r.height>0))throw Error();end(null,r);}catch{end(failure());}});
- if(signal.aborted)return cancel();p.stdin.end(JSON.stringify({face,maxSize:options.maxSize||2560}));
+ if(signal.aborted)return cancel();p.stdin.end(JSON.stringify({face,maxSize:options.maxSize||2560,box:options.box,outlines:options.outlines,excludeOutlines:options.excludeOutlines}));
 });}
 module.exports={prepare};

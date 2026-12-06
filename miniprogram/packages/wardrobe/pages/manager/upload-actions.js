@@ -1,20 +1,18 @@
 const photo = require('../../utils/closet-photo');
 const cutouts = require('../../utils/closet-cutout');
 const account = require('../../../../shared/account-api');
-const { pairShoes } = require('../../utils/recognition-items');
+const { pairShoes, recognitionPatch } = require('../../utils/recognition-items');
+const {describe} = require('./studio-model');
+const {recognitionCategories, colors:studioColors} = require('../../utils/garment-catalog');
 const shortSeason = {春季:'春',夏季:'夏',秋季:'秋',冬季:'冬',四季:'四季'};
 const options = {
   brand:['361°','阿迪达斯(Adidas)','阿玛尼(Armani)','爱马仕(Hermes)','艾高(AIGLE)','安踏(Anta)'],
   fabric:['麻布','蚕丝','纯棉','涤纶','尼龙','长毛绒','牛津布','棉绒','灯芯绒','绒布'],
   size:['XXXS','XXS','XS','S','M','L','XL','XXL','XXXL','35','36','37'],
 };
-async function requestRecognition(image, categories) {
-  return account.call('/wardrobe/recognize', 'POST', {
-    image,
-    categories: categories.map(({ name, children }) => ({ name, children }))
-  });
-}
 module.exports = {
+  draftName(e){this.setData({'draft.name':e.detail.value});this.refreshUpload();},
+  togglePhotoTools(){this.setData({showPhotoTools:!this.data.showPhotoTools});},
   stageUploadPhoto(path) {
     if (path.startsWith('data:image/')) return path;
     if (!this.uploadPhotoFiles) this.uploadPhotoFiles = new Map();
@@ -23,19 +21,21 @@ module.exports = {
   },
   endBatchUpload() {
     this.uploadPhotoFiles = null;
+    this.recognizedDraftValues = null;
     this.retryCutout = null;
     this.cancelPhotoEditor();
     this.cancelPhotoAnalysis();
-    this.setData({uploadDrafts:[], uploadIndex:0});
+    this.studioUpload=false;this.autoRecognizeBatch=false;this.setData({uploadDrafts:[], uploadIndex:0,manualEntry:false,recognitionPreview:false});
   },
   async selectBatchDraft(index) {
     const draft = this.data.uploadDrafts[index];
     if (!draft || this.data.busy || index === this.data.uploadIndex) return;
     if (this.data.editingPhoto && !(await this.confirmPhoto())) return;
-    this.setData({uploadIndex:index, draft, uploadMore:false});
+    this.setData({uploadIndex:index, draft, uploadMore:false,showRecognitionDetails:false});
     this.retryCutout = null;
     this.refreshUpload();
     this.cancelPhotoAnalysis();
+    if(this.autoRecognizeBatch && !draft.recognized)await this.analyzeUploadPhoto();
   },
   cancelPhotoAnalysis() {
     this.analysisSession = null;
@@ -51,7 +51,7 @@ module.exports = {
     this.setData({analysisStatus:'分析中…'});
     try {
       const image = await photo.dataUrl(source);
-      const response = await requestRecognition(image, this.data.categories);
+      const response = await account.call('/wardrobe/recognize','POST',{image,catalogVersion:2,categories:recognitionCategories(this.data.categories)});
       if (!current()) return;
       const items = pairShoes(response.items);
       if (!items.length) return this.toast('未识别到服饰，可手动填写');
@@ -64,28 +64,30 @@ module.exports = {
       this.retryCutout = null;
       let cutout;
       let message = multiple ? '未获取到这件服饰的轮廓，已保留原图' : '分析完成';
-      if (multiple && item.outlines?.length) {
+      if (multiple && (item.outlines?.length || item.garmentBox)) {
         this.setData({analysisStatus:'抠图中…'});
         try {
-          cutout = await cutouts.removeBackground(image, false, item.outlines, this);
+          cutout = await cutouts.removeBackground(image, false, item.garmentBox ? item : item.outlines, this);
           message = '已抠出所选服饰';
         } catch (error) {
           if (!current()) return;
-          this.retryCutout = {preview:draft.image, source, outlines:item.outlines};
+          this.retryCutout = {preview:draft.image, source, selection:item.garmentBox ? item : item.outlines};
           message = error.message || '所选服饰抠图失败，点自动抠图可重试';
         }
         if (!current()) return;
       }
-      const updated = {...this.data.draft};
+      const updated = {...this.data.draft,recognized:true};
+      const previous = this.recognizedDraftValues?.get(source);
+      if (multiple && previous && previous.label !== item.label) this.clearRecognizedValues(updated, source);
       if (multiple) {
         if (cutout) Object.assign(updated, {image:this.stageUploadPhoto(cutout), originalImage:source});
         if (updated.name === updated.category || updated.name === updated.subcategory) updated.name = '';
       }
-      if (multiple || !updated.category) Object.assign(updated, {category:item.category, subcategory:item.subcategory});
-      if (multiple || !updated.color) updated.color = item.color;
-      if (multiple || !updated.season) Object.assign(updated, {
-        season:item.seasons.length === 4 ? '四季' : item.seasons[0] || '', seasons:item.seasons
-      });
+      const patch = recognitionPatch(updated, item);
+      Object.assign(updated, patch);
+      if (!this.recognizedDraftValues) this.recognizedDraftValues = new Map();
+      this.recognizedDraftValues.set(source, {label:item.label, values:{...(previous?.label===item.label ? previous.values : {}), ...patch}});
+      this.studioUpload = true;
       this.setData({draft:updated});
       this.refreshUpload();
       this.toast(message);
@@ -94,6 +96,30 @@ module.exports = {
     } finally {
       if (this.analysisSession === session) this.cancelPhotoAnalysis();
     }
+  },
+  clearRecognizedValues(draft, source) {
+    const previous = this.recognizedDraftValues?.get(source);
+    if (!previous) return;
+    for (const [key,value] of Object.entries(previous.values)) {
+      if (JSON.stringify(draft[key]) === JSON.stringify(value)) draft[key] = Array.isArray(value) ? [] : '';
+    }
+  },
+  toggleRecognitionDetails(){this.setData({showRecognitionDetails:!this.data.showRecognitionDetails});},
+  nextRecognitionDraft() {
+    if (this.data.busy || this.data.analysisStatus || this.data.uploadIndex + 1 >= this.data.uploadDrafts.length) return;
+    wx.pageScrollTo({scrollTop:0, duration:0});
+    return this.selectBatchDraft(this.data.uploadIndex + 1);
+  },
+  async confirmRecognitionDraft(){
+    if(this.data.busy || this.data.analysisStatus)return;
+    if (!this.data.manualEntry && (!this.data.draft.category || !this.data.draft.color || !this.data.draft.season)) {
+      const draft=this.data.draft;
+      const key=!draft.category?'category':!draft.color?'color':'season';
+      this.editAttribute({currentTarget:{dataset:{key}}});
+      this.toast('请补充分类、颜色和季节后保存');
+      return;
+    }
+    await this.saveItem();
   },
   restoreUploadPhoto() {
     const draft = this.data.draft;
@@ -110,8 +136,25 @@ module.exports = {
   refreshUpload() {
     const draft = this.data.draft;
     if (this.data.uploadDrafts?.length) this.setData({['uploadDrafts['+this.data.uploadIndex+']']:draft});
-    const selected = draft.seasons || (draft.season === '四季' ? ['春季','夏季','秋季','冬季'] : [draft.season].filter(Boolean));
-    this.setData({uploadSeasonText:selected.map(s=>shortSeason[s]).join(';'), uploadColorValue:(this.data.colors.find(c=>c.name===draft.color)||{}).value || '#333', ratingHearts:[1,2,3,4,5].map(n=>n<=Number(draft.rating||3))});
+    const selected = draft.seasons?.length ? draft.seasons : (draft.season === '四季' ? ['春季','夏季','秋季','冬季'] : [draft.season].filter(Boolean));
+    const studioForm = Boolean(this.studioUpload);
+    const review = this.data.manualEntry || this.data.recognitionPreview;
+    const detailSections = studioForm || review ? describe(draft) : [];
+    const recognitionSummarySections = [];
+    if (review) {
+      const basic = detailSections[0];
+      const fifthKey = basic.rows.some(row => row.key === 'sleeve') ? 'sleeve' : 'fabric';
+      const visibleKeys = ['category', 'season', 'color', 'length', fifthKey];
+      const visibleRows = visibleKeys.map(key => basic.rows.find(row => row.key === key));
+      recognitionSummarySections.push({...basic, rows:visibleRows});
+      detailSections[0] = {...basic, rows:[...visibleRows, ...basic.rows.filter(row => !visibleKeys.includes(row.key))]};
+    }
+    this.setData({
+      studioForm, uploadDetailSections:detailSections, recognitionSummarySections,
+      uploadSeasonText:selected.length===4?'四季':selected.map(s=>shortSeason[s] || s).join(''),
+      uploadColorValue:studioColors[draft.color] || (this.data.colors.find(c=>c.name===draft.color)||{}).value || '#333',
+      ratingHearts:[1,2,3,4,5].map(n=>n<=Number(draft.rating||3))
+    });
   },
   openPhotoEditor() {
     if (this.data.editingPhoto || this.data.screen !== 'upload') return;
@@ -194,7 +237,7 @@ module.exports = {
     const original = retry ? retry.source : preview;
     this.setData({busy:true, photoProcessing:true});
     try {
-      const image = await cutouts.removeBackground(original, false, retry?.outlines, this);
+      const image = await cutouts.removeBackground(original, false, retry?.selection, this);
       if (this.editorSession === session && this.data.screen === 'upload' && this.data.draft.image === preview) {
         this.retryCutout = null;
         this.setData({draft:{...this.data.draft,image:this.stageUploadPhoto(image),originalImage:this.data.draft.originalImage || original}});
@@ -211,6 +254,10 @@ module.exports = {
   },
   replaceUploadPhoto(){this.cancelPhotoAnalysis();this.setData({uploadType:'replacement'});this.choosePhoto({currentTarget:{dataset:{source:'album'}}});},
   editUploadField(e) {
+    if(this.studioUpload && e.currentTarget.dataset.field!=='rating'){
+      const field=e.currentTarget.dataset.field;
+      this.editAttribute({currentTarget:{dataset:{key:field==='seasons'?'season':field}}});return;
+    }
     if (this.data.busy) return;
     this.setData({purchaseCalendarOpen:false});
     const field=e.currentTarget.dataset.field;

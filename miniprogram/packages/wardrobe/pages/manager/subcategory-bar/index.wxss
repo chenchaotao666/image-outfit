@@ -1,3 +1,4 @@
+@import "../../../../../shared/tap-feedback.wxss";
 .bar { position: relative; }
 .bar-open { z-index: 50; }
 .labels { display: flex; overflow: hidden; }

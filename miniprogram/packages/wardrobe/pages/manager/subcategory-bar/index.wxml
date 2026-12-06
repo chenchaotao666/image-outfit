@@ -1,12 +1,12 @@
 <view class="bar {{open ? 'bar-open' : ''}}">
   <view class="labels">
-    <button wx:for="{{names}}" wx:key="*this" class="label {{selected === item ? 'selected' : ''}} {{visibleCount >= 0 && index >= visibleCount ? 'concealed' : ''}}" bindtap="choose" data-name="{{item}}">{{item}}</button>
+    <button wx:for="{{names}}" wx:key="*this" class="label {{selected === item ? 'selected' : ''}} {{visibleCount >= 0 && index >= visibleCount ? 'concealed' : ''}}" bindtap="choose" data-name="{{item}}" hover-class="tap-pressed">{{item}}</button>
   </view>
   <view wx:if="{{open}}" class="dismiss-area" catchtap="close"></view>
-  <button class="more {{visibleCount >= 0 && visibleCount < names.length ? '' : 'concealed'}}" aria-label="更多子分类" bindtap="toggle">
+  <button class="more {{visibleCount >= 0 && visibleCount < names.length ? '' : 'concealed'}}" aria-label="更多子分类" bindtap="toggle" hover-class="tap-pressed">
     <view class="menu-icon"><view></view></view>
   </button>
   <scroll-view wx:if="{{open && visibleCount >= 0 && visibleCount < names.length}}" class="menu" scroll-y enhanced="{{true}}" show-scrollbar="{{false}}">
-    <button wx:for="{{names}}" wx:key="*this" wx:if="{{index >= visibleCount}}" class="{{selected === item ? 'selected' : ''}}" data-name="{{item}}" bindtap="choose">{{item}}</button>
+    <button wx:for="{{names}}" wx:key="*this" wx:if="{{index >= visibleCount}}" class="{{selected === item ? 'selected' : ''}}" data-name="{{item}}" bindtap="choose" hover-class="tap-pressed">{{item}}</button>
   </scroll-view>
 </view>

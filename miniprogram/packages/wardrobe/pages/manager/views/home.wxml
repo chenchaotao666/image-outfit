@@ -1,42 +1,26 @@
-<view class="closet-home" wx:if="{{!screen && tab === 'home'}}">
-  <view class="home-texture"></view>
-  <button class="weather-shortcut" bindtap="open" data-screen="weather" data-title="天气" style="top:{{top + 76}}px">
-    <view class="cloud small-cloud"></view>
-    <view>
-      <text>天气</text>
-      <text class="weather-city">{{state.settings.city}}　›</text>
+<scroll-view enhanced show-scrollbar="{{false}}" wx:if="{{!screen && tab==='home'}}" scroll-y class="member-scroll">
+  <view class="member-content home-feed">
+    <view class="home-head">
+      <button class="home-identity" data-tab="mine" bindtap="openRoot" hover-class="tap-pressed"><image src="{{avatarImage}}" mode="aspectFill"/><view><view class="greet-name">Hi，{{state.profile.name}} <text>✦</text></view><view class="member-muted">{{daily.label}}</view></view></button>
+      <button class="home-weather" bindtap="cityDirectory" hover-class="tap-pressed"><view><text wx:if="{{weather}}">☼ </text>{{weather?weather.temp+'°C':'天气'}}</view><text>{{state.settings.city}} · {{weather?weather.condition:(weatherPending?'更新中':'选择城市')}}<text class="facet-chevron"></text></text></button>
     </view>
-  </button>
-  <view class="greeting">
-    <button class="home-avatar" bindtap="openSheet" data-sheet="switch-closet">
-      <image src="{{avatarImage}}" mode="aspectFill" />
-      <text class="avatar-switch">⇆</text>
-    </button>
-    <view class="greeting-title">HI,{{state.profile.name}}</view>
-    <view class="greeting-copy">颜选衣架除了功能要求外，最重要的是统一。颜色统一、样式统一、材质统一，才会让衣橱里的服饰更有秩序感</view>
+    <view class="member-card today-card">
+      <view class="member-line">
+        <view class="daily-title">
+          <text><text class="gold-star" aria-hidden="true">✦</text> 今天这样穿</text>
+          <text class="daily-badge" wx:if="{{weather}}">{{weather.min}}–{{weather.max}}°C</text>
+          <text class="daily-badge" wx:if="{{daily.planned}}">按今日行程<text class="facet-chevron"></text></text>
+        </view>
+        <view wx:if="{{daily.items.length}}" class="today-flags"><button class="wear-chip" bindtap="wearDaily" hover-class="tap-pressed"><image src="/assets/studio-icons/wear-check.svg" mode="aspectFit" aria-hidden="true"/><text>{{daily.worn?'今天穿它了':'标记已穿'}}</text></button></view>
+      </view>
+      <button wx:if="{{daily.items.length}}" class="daily-board" bindtap="dailySheet" aria-label="查看完整搭配" hover-class="tap-pressed"><image wx:for="{{daily.layers}}" wx:key="id" src="{{item.image}}" mode="aspectFit" style="transform:rotate({{item.angle || 0}}deg) scaleX({{item.flipped?-1:1}});left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height}}%"/></button>
+      <view wx:else class="daily-board empty-board"><image src="{{asset}}studio-top.svg"/><text>衣橱里还没有衣物</text></view>
+      <view class="daily-note">{{daily.items.length?(daily.planned?'按你安排的今日穿搭：':'从你的衣橱挑选：')+daily.name:'先添加常穿的衣物，就能开始搭配。'}}</view>
+      <view class="member-actions"><button class="member-primary" bindtap="dailySheet" hover-class="tap-pressed">{{daily.items.length?'查看完整搭配':'去我的衣橱'}}</button><button wx:if="{{daily.items.length}}" class="member-secondary" bindtap="dailySwap" hover-class="tap-pressed"><image src="/packages/wardrobe/assets/controls/retry.png"/>换一套</button></view>
+    </view>
+    <view class="member-card ask-card"><view class="card-heading"><text class="assistant-star">✦</text> 问小奇 <text class="inline-meta">懂你衣橱的穿搭助手</text></view>
+      <view class="ask-input"><input value="{{homeQuestion}}" data-field="homeQuestion" bindinput="input" bindconfirm="homeAsk" placeholder-class="home-placeholder" placeholder="问问小奇今天怎么穿…" maxlength="500"/><button bindtap="homeAsk" aria-label="向小奇提问" hover-class="tap-pressed"><image src="/assets/studio-icons/send-chevron.svg" mode="aspectFit" aria-hidden="true"/></button></view>
+      <view class="quick-questions"><button data-question="这套怎么搭配饰？" bindtap="homeAsk" hover-class="tap-pressed">这套怎么搭配饰</button><button bindtap="openYearCalendar" hover-class="tap-pressed">穿搭日历</button><button data-question="帮我断舍离，哪些衣物穿得少？" bindtap="homeAsk" hover-class="tap-pressed">帮我断舍离</button></view>
+    </view>
   </view>
-  <view class="home-quick-actions">
-    <button class="home-pill" bindtap="open" data-screen="tutorial" data-title="上传服饰">
-      <view>
-        <text class="pill-title">服饰上传</text>
-        <text class="pill-copy">在线管理衣橱，让衣橱不再杂乱</text>
-      </view>
-      <view class="camera-3d">
-        <view class="camera-flash"></view>
-        <view class="camera-ring"><view></view></view>
-      </view>
-    </button>
-    <button class="home-pill" bindtap="open" data-screen="invites" data-title="邀我帮搭">
-      <view>
-        <text class="pill-title">邀友帮搭</text>
-        <text class="pill-copy">微信发起邀请，让帮搭不再复杂</text>
-      </view>
-      <view class="inspiration-3d">
-        <view class="orb one"></view>
-        <view class="orb two"></view>
-        <view class="orb three"></view>
-        <view class="glass-cup"></view>
-      </view>
-    </button>
-  </view>
-</view>
+</scroll-view>

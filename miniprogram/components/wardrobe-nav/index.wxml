@@ -1,6 +1,6 @@
-<view class="nav {{inFlow ? 'nav-in-flow' : ''}} {{active === 'analysis' ? 'analysis-nav' : ''}}">
-  <button wx:for="{{tabs}}" wx:key="id" class="entry {{active === item.id ? 'active' : ''}}" aria-label="{{item.name}}{{active === item.id ? '，当前页面' : ''}}" bindtap="select" data-tab="{{item.id}}">
-    <image src="/assets/wardrobe-nav/{{item.id}}{{item.id === 'analysis' ? '.svg' : '.png'}}" mode="aspectFit" />
-    <text>{{item.name}}</text>
+<view class="nav {{inFlow?'nav-in-flow':''}} {{night?'nav-night':''}}">
+  <button wx:for="{{tabs}}" wx:key="id" class="entry {{active===item.id?'active':''}}" aria-label="{{item.name}}{{active===item.id?'，当前页面':''}}" bindtap="select" data-tab="{{item.id}}" hover-class="tap-pressed">
+    <view class="icon-seat"><image class="nav-icon" src="/assets/wardrobe-nav/{{item.id}}-{{active===item.id?'active':'idle'}}.svg" mode="aspectFit"/></view>
+    <text class="nav-label">{{item.name}}</text>
   </button>
 </view>

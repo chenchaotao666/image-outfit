@@ -10,48 +10,39 @@
     <image src="{{avatarImage}}" mode="aspectFill" />
   </view>
   <view class="list-card">
-    <button class="list-row" bindtap="open" data-screen="skins" data-title="衣橱换肤">
+    <button class="list-row" bindtap="open" data-screen="skins" data-title="衣橱换肤" hover-class="tap-pressed">
       <text>衣橱皮肤</text>
       <view class="ui-chevron"></view>
     </button>
-    <button class="list-row" bindtap="open" data-screen="weather" data-title="天气">
+    <button class="list-row" bindtap="open" data-screen="weather" data-title="天气" hover-class="tap-pressed">
       <text>天气设置</text>
       <view class="ui-chevron"></view>
     </button>
-    <button class="list-row" bindtap="renameWardrobe">
+    <button class="list-row" bindtap="renameWardrobe" hover-class="tap-pressed">
       <text>衣橱名称</text>
       <view class="ui-chevron"></view>
     </button>
-    <button class="list-row" bindtap="open" data-screen="seasons" data-title="季节衣橱">
+    <button class="list-row" bindtap="open" data-screen="seasons" data-title="季节衣橱" hover-class="tap-pressed">
       <text>季节衣橱</text>
       <view class="ui-chevron"></view>
     </button>
-    <button class="list-row" bindtap="unavailable" data-feature="邀友帮搭">
-      <text>添加成员</text>
-      <view class="ui-chevron"></view>
-    </button>
-    <button class="list-row" bindtap="clearWardrobe">
+    <button class="list-row" bindtap="clearWardrobe" hover-class="tap-pressed">
       <text>清空衣橱</text>
       <view class="ui-chevron"></view>
     </button>
   </view>
   <view class="list-card">
-    <button class="list-row" bindtap="open" data-screen="categories" data-title="管理衣橱分类">
+    <button class="list-row" bindtap="open" data-screen="categories" data-title="管理衣橱分类" hover-class="tap-pressed">
       <text>服饰分类</text>
       <view class="ui-chevron"></view>
     </button>
-    <button class="list-row" bindtap="open" data-screen="tag-groups" data-title="标签分类">
+    <button class="list-row" bindtap="open" data-screen="tag-groups" data-title="标签分类" hover-class="tap-pressed">
       <text>标签分类</text>
       <view class="ui-chevron"></view>
     </button>
   </view>
 </view>
-<view class="content-pad categories-view" wx:if="{{screen === 'tag-groups'}}"><view class="category-group" wx:for="{{tagGroups}}" wx:key="name"><view class="list-row"><text>{{item.name}}</text><button class="more-button" bindtap="deleteTagGroup" data-name="{{item.name}}" aria-label="删除标签分类"><image class="tag-delete-icon" src="{{asset}}trash-dark.png" mode="aspectFit" /></button></view><view class="tag-group-values"><text wx:for="{{item.values}}" wx:for-item="tag" wx:key="*this">{{tag}}</text></view></view><button class="floating-add" bindtap="addTagGroup" aria-label="新增标签分类">＋</button></view>
-<view class="invites-view" wx:if="{{screen === 'invites'}}">
-  <image src="{{asset}}empty-invites.jpg" mode="aspectFit" />
-  <view>暂时没人需要你帮忙搭配</view>
-  <text>告诉身边人你是个热心肠哦</text>
-</view>
+<view class="content-pad categories-view" wx:if="{{screen === 'tag-groups'}}"><view class="category-group" wx:for="{{tagGroups}}" wx:key="name"><view class="list-row"><text>{{item.name}}</text><button class="more-button" bindtap="deleteTagGroup" data-name="{{item.name}}" aria-label="删除标签分类" hover-class="tap-pressed"><image class="tag-delete-icon" src="{{asset}}trash-dark.png" mode="aspectFit" /></button></view><view class="tag-group-values"><text wx:for="{{item.values}}" wx:for-item="tag" wx:key="*this">{{tag}}</text></view></view><button class="floating-add" bindtap="addTagGroup" aria-label="新增标签分类" hover-class="tap-pressed">＋</button></view>
 <view class="skins-view content-pad" wx:if="{{screen === 'skins'}}">
   <image class="skin-decoration" src="{{asset}}skin-branch.png" mode="aspectFit" />
   <swiper class="skin-carousel" previous-margin="60rpx" next-margin="60rpx" bindchange="skinChange" current="{{skinIndex}}">
@@ -60,12 +51,12 @@
     </swiper-item>
   </swiper>
   <view class="skin-name">{{skins[skinIndex].name}}</view>
-  <view class="skin-indicators"><button wx:for="{{skins}}" wx:key="id" class="{{skinIndex === index ? 'current' : ''}}" bindtap="pickSkin" data-index="{{index}}" aria-label="{{item.name}}"><view></view></button></view>
-  <button class="black-button skin-apply" disabled="{{state.settings.skin === skins[skinIndex].id}}" bindtap="selectSkin" data-id="{{skins[skinIndex].id}}">{{state.settings.skin === skins[skinIndex].id ? '当前使用' : '使用这款皮肤'}}</button>
+  <view class="skin-indicators"><button wx:for="{{skins}}" wx:key="id" class="{{skinIndex === index ? 'current' : ''}}" bindtap="pickSkin" data-index="{{index}}" aria-label="{{item.name}}" hover-class="tap-pressed"><view></view></button></view>
+  <button class="black-button skin-apply" disabled="{{state.settings.skin === skins[skinIndex].id}}" bindtap="selectSkin" data-id="{{skins[skinIndex].id}}" hover-class="tap-pressed">{{state.settings.skin === skins[skinIndex].id ? '当前使用' : '使用这款皮肤'}}</button>
 </view>
 <view class="content-pad seasons-view" wx:if="{{screen === 'seasons'}}">
   <view class="list-card">
-    <button class="list-row" wx:for="{{seasons}}" wx:key="*this" bindtap="setSeason" data-value="{{item}}">
+    <button class="list-row" wx:for="{{seasons}}" wx:key="*this" bindtap="setSeason" data-value="{{item}}" hover-class="tap-pressed">
       <text>{{item}}衣橱</text>
       <text class="season-radio {{state.settings.season === item ? 'checked' : ''}}"></text>
     </button>
@@ -75,7 +66,7 @@
 <view class="weather-view content-pad" wx:if="{{screen === 'weather'}}">
   <view class="weather-heading">
     <text>此时天气</text>
-    <button bindtap="openCity">
+    <button bindtap="openCity" hover-class="tap-pressed">
       {{state.settings.city}}
       <image src="{{asset}}pin-dark.png"  mode="aspectFit" />
     </button>
@@ -109,8 +100,8 @@
   <view class="help-banner">
     <text>欢迎来到帮助中心</text>
     <text>整理衣橱，让穿搭更轻松</text>
-    <image src="{{asset}}help-hand.png" mode="aspectFit" />
-    <button class="mint-button" bindtap="open" data-screen="feedback" data-title="用户反馈">用户反馈</button>
+    <image src="{{asset}}help-hand.webp" mode="aspectFit" />
+    <button class="mint-button" bindtap="open" data-screen="feedback" data-title="用户反馈" hover-class="tap-pressed">用户反馈</button>
   </view>
   <view class="help-card"><view class="help-card-title">常见问题</view>
   <view wx:for="{{help}}" wx:key="title" class="help-section">
@@ -123,17 +114,17 @@
   <view class="field-label">问题和意见 <text class="required">*</text></view>
   <textarea class="feedback-input" placeholder="请填写你的问题和意见，以便我们更好地帮助你" value="{{feedbackText}}" maxlength="500" bindinput="input" data-field="feedbackText"></textarea>
   <view class="field-label">图片</view>
-  <view class="feedback-photos"><image wx:for="{{feedbackImages}}" wx:key="*this" src="{{item}}" mode="aspectFill" /><button wx:if="{{feedbackImages.length < 4}}" bindtap="chooseFeedbackPhoto">＋</button></view>
+  <view class="feedback-photos"><image wx:for="{{feedbackImages}}" wx:key="*this" src="{{item}}" mode="aspectFill" /><button wx:if="{{feedbackImages.length < 4}}" bindtap="chooseFeedbackPhoto" hover-class="tap-pressed">＋</button></view>
   <view class="field-label">联系方式</view>
   <input class="feedback-contact" placeholder="请留下你的联系方式，方便我们联系你" value="{{feedbackContact}}" bindinput="input" data-field="feedbackContact" />
   <view class="subtle feedback-note">反馈随账号保存，当前不会发送给客服。</view>
-  <view class="feedback-submit"><button class="black-button" bindtap="sendFeedback">保存反馈</button></view>
+  <view class="feedback-submit"><button class="black-button" bindtap="sendFeedback" hover-class="tap-pressed">保存反馈</button></view>
 </view>
 <view class="help-view content-pad" wx:if="{{screen === 'privacy'}}">
   <view class="help-section">
     <view>账号数据与照片</view>
     <text>
-      单品、搭配、灵感和日历随账号保存。自行添加的照片文件保存在当前设备，更换设备后请重新选择照片。
+      单品、搭配、灵感和日历随账号保存。新入柜的衣物图片随账号保存在服务器。
     </text>
   </view>
   <view class="help-section">

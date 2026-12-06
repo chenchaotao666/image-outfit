@@ -1,5 +1,6 @@
+@import "../../shared/tap-feedback.wxss";
 .fitting-photo{padding:24rpx 0;display:grid;gap:16rpx;color:#333;font-size:28rpx}
-.fitting-photo image{width:100%;border-radius:16rpx}
-.fitting-photo button{font-size:24rpx}
-.fitting-framed{height:100%;padding:0;display:flex;align-items:center;justify-content:center;background:#f6f5f3}
-.fitting-framed image{display:block;width:100%;height:100%;border-radius:0}
+.fitting-photo .result-img{width:100%;border-radius:16rpx}
+.fitting-photo .result-retry{font-size:24rpx}
+.fitting-framed{height:100%;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fitting-frame,#f6f5f3);color:var(--quiet,#555)}
+.fitting-framed .result-img{display:block;width:100%;height:100%;border-radius:0}

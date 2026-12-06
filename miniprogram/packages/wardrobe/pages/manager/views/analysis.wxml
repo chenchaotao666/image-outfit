@@ -1,13 +1,13 @@
 <view class="analysis-home">
   <view class="hero">
     <view class="portrait">
-      <image class="layer" src="/assets/home-hero.jpg" mode="aspectFill" />
+      <image class="layer" src="/assets/home-hero.webp" mode="aspectFill" />
       <image class="layer" src="/assets/home-face-mesh.svg" mode="aspectFill" aria-hidden="true" />
     </view>
     <view class="shade"></view>
     <view class="actions">
-      <button class="reports" bindtap="openReports">查看我的穿搭报告 ›</button>
-      <button class="shutter" bindtap="start" aria-label="拍照或从相册开始 AI 穿搭分析">
+      <button class="reports" bindtap="openReports" hover-class="tap-pressed">查看我的穿搭报告<text class="facet-chevron"></text></button>
+      <button class="shutter" bindtap="start" aria-label="拍照或从相册开始 AI 穿搭分析" hover-class="tap-pressed">
         <view class="camera"><view class="lens"></view></view>
       </button>
     </view>

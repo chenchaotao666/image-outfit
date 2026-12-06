@@ -47,6 +47,8 @@ test('custom try-on requires a separate portrait and sends it as the identity re
       assert.deepEqual(images,[portrait,board,garment]);
       assert.match(body.get('prompt'), /Image 1 is the wearer identity reference only/);
       assert.match(body.get('prompt'), /Image 2 is an outfit overview/);
+      assert.match(body.get('prompt'), /面试/);
+      assert.match(body.get('prompt'), /Mandatory selected bag from reference image\(s\) 3/);
       return Response.json({data:[{b64_json:garment.split(',')[1]}]});
     });
     return completed;
@@ -55,7 +57,7 @@ test('custom try-on requires a separate portrait and sends it as the identity re
   assert.throws(() => service.create(owner,{model:'custom',personPhoto:'invalid',images:[garment]}), /JPEG/);
   assert.throws(() => service.create(owner,{model:'custom',personPhoto:portrait,images:[]}), /至少一件/);
   assert.throws(() => service.create(owner,{model:'auto',personPhoto:portrait,images:[garment]}), /自定义模特/);
-  const {id} = service.create(owner,{model:'custom',personPhoto:portrait,images:[garment],board});
+  const {id} = service.create(owner,{model:'custom',personPhoto:portrait,images:[garment],board,scene:'面试',items:[{imageIndex:0,name:'棕色单肩包',category:'包',subcategory:'单肩包'}]});
   await completed;
   service.attach(owner,id);
   assert.equal(Buffer.from(db.tryOnImage(owner,id)).toString('base64'),garment.split(',')[1]);
@@ -80,4 +82,20 @@ test('OpenAI image edits includes the collage first, all detail images, and retu
   assert.equal(result,photo);
   await assert.rejects(generateTryOn(input,{},()=>assert.fail('unexpected network call')),/OPENAI_API_KEY/);
   await assert.rejects(generateTryOn(input,settings,async()=>Response.json({error:{code:'insufficient_quota'}},{status:429})),/额度/);
+});
+
+test('image edits recover from a failed TLS handshake and avoid replaying an interrupted upload',async()=>{
+  const {editImage}=require('../server/providers/openai-try-on');
+  const photo=fs.readFileSync(path.join(__dirname,'../config/mock/photos/male-full-body.jpg')).toString('base64');
+  const send=req=>editImage(['data:image/jpeg;base64,'+photo],'test','1024x1536',{apiKey:'test',model:'test',quality:'low'},req);
+  const reset=message=>new TypeError('fetch failed',{cause:Object.assign(Error(message),{code:'ECONNRESET'})});
+  let attempts=0;
+  await send(async()=>{
+    if (++attempts===1) throw reset('Client network socket disconnected before secure TLS connection was established');
+    return Response.json({data:[{b64_json:photo}]});
+  });
+  assert.equal(attempts,2);
+  attempts=0;
+  await assert.rejects(send(async()=>{attempts++;throw reset('read ECONNRESET');}),{code:'IMAGE_CONNECTION_RESET'});
+  assert.equal(attempts,1);
 });

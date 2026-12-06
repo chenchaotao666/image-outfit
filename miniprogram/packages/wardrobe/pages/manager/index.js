@@ -10,7 +10,20 @@ const settings = require("./settings-actions");
 Page({
   data: {
     ...content,
-    tab: "closet",
+    commonSizes:require('../../utils/garment-catalog').commonSizes,
+    tab: "home",
+    landingSheet:"", libraryFilter:"全部", libraryFilters:["全部","AI 生成","我创建的","收藏"],
+    studioSheet:"", garmentFilters:{sort:"最近添加"}, family:"", child:"",
+    memberTools:[{key:'alerts',label:'消息通知'},{key:'night',label:'切换夜间外观'},{key:'settings',label:'设置'}],
+    memberMenu:[
+      {key:'tasks',icon:'task',label:'任务中心',copy:'签到与新手任务'},
+      {key:'invite',icon:'heart',label:'邀请好友',copy:'双方各得素豆'},
+      {key:'preferences',icon:'dress',label:'风格偏好',copy:'选择你的穿搭风格'},
+      {key:'gallery',icon:'camera',label:'人物照管理',copy:'AI 穿搭的人物参考图'},
+      {key:'reports',icon:'analysis',label:'我的分析报告',copy:'查看历次 AI 穿搭分析'},
+      {key:'security',icon:'shield',label:'安全中心',copy:'账号与隐私管理'},
+      {key:'help',icon:'help',label:'帮助中心',copy:'使用指南与常见问题'}
+    ],
     communityEntry: null,
     communityMenuVisible: true,
     screen: "",
@@ -48,15 +61,29 @@ Page({
     ],
     busy: false,
     photoProcessing: false,
+    fillingAttributes: {},
     skinIndex: 0,
     feedbackImages: [],
   },
   onLoad(options) {
     this.options = options;
     this.showWardrobe(options);
-    if (options.tab === 'square' || options.tab === 'shop' || options.action || options.look) {
-      this.openCommunity(options, false);
+    if(options.picker==='portrait'){
+      this.setData({screen:'gallery',title:'人物照管理',choosingPortrait:true});
+      this.refreshPortraits();
     }
+    if(options.picker==='canvas'){
+      this.canvasChannel=this.getOpenerEventChannel();
+      this.setData({screen:'picker',title:'选择搭配单品',pickerMode:'canvas',pickedIds:[],pickerFamily:'',pickerFilters:{},pickerQuery:''});
+      this.canvasChannel.on('canvasStart',({ids,reserved})=>{
+        this.canvasReserved=reserved;
+        this.setData({pickedIds:ids});
+        this.refreshPicker();
+      });
+    }
+    const supportedAction = ['editor', 'remake', 'archive', 'collection'].includes(options.action);
+    if (supportedAction || options.look) this.openCommunity(options, false);
+    else if (options.tab === 'shop') this.openCommunity({ tab:'shop' }, false);
     if (this.data.tab !== 'analysis' && !this.data.communityEntry) this.loadAccount();
   },
   async loadAccount() {
@@ -64,13 +91,25 @@ Page({
     this.loadingAccount = true;
     this.setData({ accountError: '' });
     try {
-      const needsCommunity = ['mine', 'inspiration'].includes(this.data.tab);
+      const needsCommunity = this.data.tab === 'mine';
       if (needsCommunity) await documents.openWorkspace('wardrobe', 'bangda');
       else await documents.openWorkspace('wardrobe');
       if (this.unloaded) return;
       this.communityReady = needsCommunity;
       if (!this.data.communityEntry && this.data.tab !== 'analysis') this.refresh(true);
-      this.setData({ accountReady: true }, () => require('../../utils/photo-storage').removeUnusedPhotos());
+      else this.setData({ darkMode: documents.wardrobeNight() });
+      this.setData({ accountReady: true }, () => {
+        if(this.data.choosingPortrait)this.refreshPortraits();
+        require('../../utils/photo-storage').removeUnusedPhotos();
+        if (this.options?.calendarMonth && !this.openedSharedCalendar) {
+          this.openedSharedCalendar = true;
+          this.openYearCalendar(this.options.calendarMonth);
+        }
+      });
+      if(this.options?.invite && !this.openedInvite && /^[a-f0-9]{12}$/.test(this.options.invite)){
+        this.openedInvite=true;this.setData({landingSheet:'invite',rewardInput:this.options.invite});
+      }
+      this.refreshLandingServices();
       await this.ensureCommunityData();
     } catch (error) {
       if (!this.unloaded) this.setData({ accountError: error.message || '读取衣橱失败' });
@@ -79,37 +118,60 @@ Page({
     }
   },
   showWardrobe(options) {
-    const { statusBarHeight } = wx.getWindowInfo();
+    const { statusBarHeight, windowWidth } = wx.getWindowInfo();
     const capsule = wx.getMenuButtonBoundingClientRect?.();
     const gap = capsule ? capsule.top - statusBarHeight : 0;
     this.setData({
       top: statusBarHeight,
+      darkMode: documents.wardrobeNight(),
+        capsuleInset: capsule?.left && windowWidth ? windowWidth-capsule.left+4 : 100,
       navHeight: capsule && capsule.height > 0 && gap >= 0 ? capsule.height + gap * 2 : 44,
-      ...(['analysis', 'closet', 'mine', 'inspiration'].includes(options.tab) ? { tab: options.tab } : {}),
+      ...(navigation.tabs.some(item => item.id === options.tab) ? { tab: options.tab } : {}),
     });
     this.updateStatusBar(this.data.tab);
   },
   onShow() {
-    if (this.data.accountReady && !this.data.communityEntry && this.data.tab !== 'analysis') this.refresh();
+    const darkMode = documents.wardrobeNight();
+    if (!!this.data.darkMode !== darkMode) this.setData({ darkMode });
+    this.updateStatusBar(this.data.communityEntry ? 'shop' : this.data.tab);
+    if (this.data.accountReady && !this.data.communityEntry && this.data.tab !== 'analysis') {this.refresh();this.refreshLandingServices();}
   },
   updateStatusBar(tab) {
-    const analysis = tab === 'analysis';
-    if (this.darkLanding === analysis) return;
-    this.darkLanding = analysis;
-    wx.setNavigationBarColor?.({ frontColor: analysis ? '#ffffff' : '#000000',
-      backgroundColor: analysis ? '#04060b' : '#ffffff', animation: { duration: 0 } });
+    const dark = tab === 'analysis' || !!this.data.darkMode;
+    if(this.darkLanding===dark)return;
+    this.darkLanding=dark;
+    wx.setNavigationBarColor?.({frontColor:dark?'#ffffff':'#000000', backgroundColor:dark?'#141311':'#efe6d6',animation:{duration:0}});
+  },
+  refreshLandingServices(){
+    if(this.data.tab==='home')this.loadForecast();
+    if(this.data.tab==='mine')this.loadRewards();
+    this.updateStatusBar(this.data.communityEntry ? 'shop' : this.data.tab);
+  },
+  openAnalysis() {
+    return this.switchTab({detail:{tab:'analysis'}});
   },
   start() { wx.navigateTo({ url: '/packages/analysis/pages/detect/index' }); },
   openReports() { wx.navigateTo({ url: '/pages/reports/index' }); },
   onUnload() {
     this.unloaded = true;
+    clearTimeout(this.citySearchTimer);
+    this.extraction = null;
     this.editorSession = null;
     this.analysisSession = null;
   },
-  onShareAppMessage() {
-    const tab = this.data.communityEntry?.tab || this.data.tab;
-    if (tab === 'analysis') return { title: 'AI 穿搭分析', path: navigation.wardrobePage + '?tab=analysis' };
-    return { title: this.data.communityEntry ? '帮搭 · 发现适合你的穿搭' : '我的衣橱', path: navigation.wardrobePage + '?tab=' + tab };
+  onShareAppMessage(e) {
+    const month = Number(e?.target?.dataset?.calendarMonth);
+    const summary = this.data.studioSheet === 'yearCalendar' && this.data.calendarMonths?.find(m => m.month === month);
+    if (summary) {
+      const year = this.data.year;
+      return {title:year+' 年 '+month+' 月 · 穿搭打卡 '+summary.marked+' 天',path:navigation.wardrobePage+'?tab=inspiration&calendarMonth='+year+'-'+String(month).padStart(2,'0')};
+    }
+    if(e?.target?.dataset?.invite && this.data.rewards?.code){
+      const code=this.data.rewards.code;
+      return {title:'邀请你加入我的衣橱 · '+code,path:navigation.wardrobePage+'?tab=mine&invite='+code};
+    }
+    const tab=this.data.tab || 'home';
+    return {title:tab==='home'?'今日穿搭 · 我的衣橱':'我的衣橱',path:navigation.wardrobePage+'?tab='+tab};
   },
   refresh(useSavedSeason = false) {
     const raw = documents.read('wardrobe') || null;
@@ -119,16 +181,13 @@ Page({
     this.communityVersion = this.communityReady ? documents.version('bangda') : undefined;
     state.profile = {...state.profile, ...store.memberProfile(community.profile, raw?.profile || {})};
     const season = useSavedSeason ? state.settings.season : this.data.season;
-    const imported = new Set(state.looks.map(look => look.sourceOutfitId));
-    const looksByAlbum = new Map(state.outfitAlbums.map(name => [name, []]));
-    for (const look of state.looks) {
-      const group = looksByAlbum.get(look.album) || looksByAlbum.get('默认分类');
-      group.push(look);
-    }
+    const studio=this.studioView(state);
     this.setData({
       state,
+      ...studio,
+      ...this.landingView(state,studio),
+      ...(this.data.screen==='stylist' ? {chatMessages:this.chatCards(this.data.chatMessages || [],studio.studioItems,state)} : {}),
       season,
-      communityOutfits: (community.outfits || []).filter(outfit => !imported.has(outfit.id)),
       ...(this.data.screen === 'statistics' ? statisticsModel.summarize(state) : {}),
       categories: state.categories.map(c => ({ ...c, childRows: c.children.map(name => ({
         name, hidden: Boolean(c.hiddenChildren?.includes(name))
@@ -140,13 +199,16 @@ Page({
       visibleItems: store
         .filterItems(state.items, {...this.data, season})
         .map((i) => ({ ...i, selected: this.data.selected.includes(i.id) })),
-      outfitGroups: Array.from(looksByAlbum, ([name, looks]) => ({ name, looks })),
       inspirationItems: state.inspirations,
-      categoryCover: store.categoryCover(this.data.category),
-      avatarImage: state.profile.avatar || content.asset + "avatar-cat.jpg",
+      avatarImage: state.profile.avatar || "/assets/member/default-avatar.jpg",
       outfitSelection: state.items.filter((item) => this.data.selected.includes(item.id)),
       skinImage: content.asset + "skin-" + state.settings.skin + ".jpg",
     });
+    if(this.data.screen==='look'){
+      const look=state.looks.find(row=>row.id===this.data.look?.id);
+      if(look)this.setData(this.lookDetailData(look,state,studio.studioItems));
+    }
+    if(this.data.screen==='picker')this.refreshPicker();
     if (this.data.screen === "calendar") this.renderCalendar();
     if (this.data.screen === "outfit-collection") this.refreshCollection();
   },
@@ -165,12 +227,12 @@ Page({
   },
   openCommunity(entry, fromWardrobe = true) {
     this.returnToWardrobe = fromWardrobe && Boolean(entry.action || entry.look);
-    const tab = entry.tab === 'square' ? 'square' : 'shop';
+    const tab = 'shop';
     this.updateStatusBar(tab);
     this.setData({
       communityMounted: true,
       communityEntry: { ...entry, tab },
-      communityMenuVisible: (!entry.action && !entry.look) || entry.action === 'myRequests'
+      communityMenuVisible: !entry.action && !entry.look
     });
   },
   communityMenuChanged(e) {
@@ -185,21 +247,17 @@ Page({
     } else navigation.leaveWorkspace();
   },
   async switchTab(e) {
-    const tab = e.detail.tab;
+    const tab=e.detail.tab;
+    if(tab==='shop')return this.openCommunity({tab});
+    if(!navigation.tabs.some(item=>item.id===tab))return;
+    if(tab==='analysis' && this.data.tab!=='analysis')this.analysisReturnTab=this.data.tab;
     this.updateStatusBar(tab);
-    if (tab === 'analysis') {
-      this.stack = [];
-      const previousWardrobeTab = this.data.tab === 'analysis' ? this.data.previousWardrobeTab : this.data.tab;
-      this.setData({ tab, previousWardrobeTab: previousWardrobeTab || '', communityEntry: null, screen: '', sheet: '' });
-      return;
-    }
-    if (tab === 'shop' || tab === 'square') return this.openCommunity({ tab });
     const updateLists = this.data.query || this.data.selected.length ||
       this.wardrobeVersion !== documents.version('wardrobe') ||
       (this.communityReady && this.communityVersion !== documents.version('bangda'));
     this.stack = [];
     this.setData({
-      tab,
+      tab, studioSheet:'', landingSheet:'', family:'', child:'',
       communityEntry: null,
       ...(e.detail.myOutfits ? { inspirationTab: '收藏' } : {}),
       screen: "",
@@ -208,13 +266,15 @@ Page({
       selected: [],
       query: "",
     });
+    if(tab==='analysis')return;
     if (!this.data.accountReady) return this.loadAccount();
     if (updateLists) this.refresh(this.wardrobeVersion === undefined);
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+    this.refreshLandingServices();
     return this.ensureCommunityData();
   },
   async ensureCommunityData() {
-    const needsData = () => !this.unloaded && !this.data.communityEntry && ['mine', 'inspiration'].includes(this.data.tab);
+    const needsData = () => !this.unloaded && !this.data.communityEntry && this.data.tab === 'mine';
     if (this.communityReady || !needsData() || this.loadingCommunity) return;
     this.loadingCommunity = true;
     try {
@@ -222,7 +282,7 @@ Page({
       this.communityReady = true;
       if (needsData()) this.refresh();
     } catch (error) {
-      if (needsData()) this.toast(error.message || '读取帮搭记录失败');
+      if (needsData()) this.toast(error.message || '读取个人资料失败');
     } finally {
       this.loadingCommunity = false;
     }
@@ -241,6 +301,12 @@ Page({
     if (screen === "skins") this.setData({ skinIndex: Math.max(0, content.skins.findIndex((skin) => skin.id === this.data.state.settings.skin)) });
   },
   back() {
+    if(this.data.tab==='analysis' && !this.data.communityEntry)return this.switchTab({detail:{tab:this.analysisReturnTab || 'home'}});
+    if(this.data.landingSheet){this.closeLanding();return;}
+    if(this.data.studioSheet){this.dismissStudio();return;}
+    if(this.data.choosingPortrait && this.data.screen==='gallery')return wx.navigateBack();
+    if(this.canvasChannel && this.data.screen==='picker')return wx.navigateBack();
+    if(this.data.screen==='extract' && !this.data.extractDetached){this.extraction=null;this.setData({extractBusy:false});}
     if (this.data.sheet) {
       this.closeSheet();
       return;
@@ -265,6 +331,12 @@ Page({
   input(e) {
     this.setData({ [e.currentTarget.dataset.field]: e.detail.value });
   },
+  ...require('./landing-actions'),
+  ...require('./profile-actions'),
+  ...require('./studio-actions'),
+  ...require('./reference-actions'),
+  ...require('./catalog-actions'),
+  ...require('./studio-media'),
   ...wardrobe,
   ...uploadActions,
   ...outfits,

@@ -30,7 +30,7 @@ page .upload-field {display:flex;align-items:center;justify-content:space-betwee
 .upload-property-title {display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:29rpx; margin-bottom:85rpx;}
 .upload-property-title button {font-size:38rpx;}
 .upload-property-confirm {margin-top:80rpx;min-height:95rpx;font-weight:600!important;font-size:30rpx;}
-.upload-property-input,.upload-option-input input {height:80rpx;background:#f5f5f5!important;padding:20rpx 25rpx;font-size:27rpx;box-sizing:border-box;}
+.upload-property-input,.upload-option-input input {height:80rpx;background:#f5f5f5!important;padding:0 25rpx;font-size:27rpx;box-sizing:border-box;}
 .upload-property-input {width:100%;}
 .upload-color-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:58rpx 20rpx;padding:0 25rpx 40rpx;}
 .upload-color-grid button {display:flex;flex-direction:column;align-items:center;gap:25rpx;color:#aaa;font-size:26rpx;}

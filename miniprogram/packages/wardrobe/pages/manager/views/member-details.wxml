@@ -1,0 +1,43 @@
+<view wx:if="{{screen==='homeCity'}}" class="member-page city-page"><view class="city-input"><image src="{{asset}}search-light.png"/><input placeholder="搜城市、区县" value="{{cityQuery}}" bindinput="searchCity" maxlength="48"/></view>
+ <block wx:if="{{!cityQuery && !province}}"><button class="city-auto" bindtap="locateCity" hover-class="tap-pressed"><view>使用自动定位 <text wx:if="{{state.settings.autoCity}}">✓</text></view><text>根据所在大致位置选择附近城市</text></button>
+ <view wx:if="{{state.settings.recentPlaces.length}}" class="city-caption">最近</view><button wx:for="{{state.settings.recentPlaces}}" wx:key="id" class="city-row" data-id="{{item.id}}" bindtap="pickPlace" hover-class="tap-pressed">{{item.province}} · {{item.name}}</button>
+ <view class="city-caption">按省份选择</view><button wx:for="{{provinces}}" wx:key="*this" class="city-row" data-name="{{item}}" bindtap="browseProvince" hover-class="tap-pressed">{{item}} <text><text class="facet-chevron"></text></text></button></block>
+ <block wx:else><button wx:if="{{province}}" class="city-row" bindtap="browseProvince" hover-class="tap-pressed">‹ 全部省份　/　{{province}}</button><button wx:for="{{cityResults}}" wx:key="id" class="city-row" data-id="{{item.id}}" bindtap="pickPlace" hover-class="tap-pressed">{{item.province}} · {{item.name}}<text wx:if="{{item.city!==item.name && item.city!==item.province}}">{{item.city}}</text></button><view wx:if="{{!cityStatus && !cityResults.length}}" class="member-empty">没有找到匹配城市</view></block>
+ <button wx:if="{{cityStatus}}" class="city-row" bindtap="requestCities" hover-class="tap-pressed">{{cityStatus}}</button>
+</view>
+<view wx:if="{{screen==='gallery'}}" class="member-page"><view class="section-note">{{choosingPortrait?'点选一张照片，设为默认人物照并返回试穿。':'人物照用于 AI 穿搭生成；选择「人物照」试穿时会优先使用默认照片。'}}</view><view class="portrait-grid">
+ <button class="add-portrait" bindtap="addPortrait" hover-class="tap-pressed"><text>＋</text>添加人物照</button>
+ <view wx:for="{{portraits}}" wx:key="path" class="portrait-entry">
+   <button class="portrait-tile" data-path="{{item.path}}" bindtap="portraitMenu" hover-class="tap-pressed"><image src="{{item.path}}" mode="aspectFit"/><text wx:if="{{item.active}}" class="default-chip">默认</text><text wx:if="{{!choosingPortrait}}" class="photo-more">···</text></button>
+   <button wx:if="{{choosingPortrait}}" class="portrait-delete" data-path="{{item.path}}" bindtap="deletePortrait" aria-label="删除这张人物照" hover-class="tap-pressed">删除</button>
+ </view>
+</view></view>
+<view wx:if="{{screen==='memberLibrary'}}" class="member-page library-page">
+  <view class="library-filters">
+    <button wx:for="{{libraryFilters}}" wx:key="*this" data-filter="{{item}}" bindtap="libraryTab" class="{{libraryFilter===item?'picked':''}}" aria-pressed="{{libraryFilter===item}}" hover-class="tap-pressed">{{item}}</button>
+  </view>
+  <view class="library-grid">
+    <view wx:for="{{displayedLibrary}}" wx:key="key" class="library-card">
+      <button class="library-open" data-key="{{item.key}}" bindtap="openLibraryItem" hover-class="tap-pressed">
+        <view class="library-cover">
+          <try-on-image wx:if="{{item.tryOnId}}" fitting-id="{{item.tryOnId}}" framed="{{true}}" cover="{{true}}"/>
+          <block wx:else><include src="look-thumbnail.wxml"/></block>
+        </view>
+        <view class="library-caption">
+          <view class="library-name">{{item.name}}</view>
+          <view class="library-meta">{{item.layers.length}}件单品 · 穿过{{item.wears}}次</view>
+        </view>
+      </button>
+      <button class="library-heart" data-key="{{item.key}}" bindtap="starLibraryItem" aria-label="{{item.favorite?'取消收藏':'收藏搭配'}}" aria-pressed="{{item.favorite}}" hover-class="tap-pressed"><image mode="aspectFit" src="/packages/wardrobe/assets/controls/library-heart{{item.favorite?'-filled':''}}.svg"/></button>
+      <button wx:if="{{libraryEditing}}" class="library-remove" data-key="{{item.key}}" bindtap="removeLibraryItem" aria-label="删除搭配" hover-class="tap-pressed"><text class="sheet-cross"></text></button>
+    </view>
+  </view>
+  <view wx:if="{{!displayedLibrary.length}}" class="member-empty">{{libraryFilter==='收藏'?'还没有收藏的搭配':'暂时没有搭配'}}</view>
+  <button class="library-add" bindtap="openPicker" data-mode="editor" aria-label="创建搭配" hover-class="tap-pressed"><image class="library-add-icon" src="/packages/wardrobe/assets/controls/library-plus.svg" mode="aspectFit"/></button>
+</view>
+<view wx:if="{{screen==='memberHelp' || screen==='memberSecurity' || screen==='memberSettings' || screen==='memberAlerts'}}" class="member-page">
+ <view wx:if="{{screen==='memberHelp'}}" class="member-card"><view class="card-heading">使用指南</view><view class="help-pair"><view>怎样添加衣物？</view><text>在衣橱点击加号，可以拍照、从相册导入，或从穿搭照提取单品。</text></view><view class="help-pair"><view>如何使用自己的照片试穿？</view><text>在人物照管理中添加正面全身照，进入搭配后选择「AI试穿 → 人物照」。</text></view><button class="member-secondary" bindtap="openStylist" hover-class="tap-pressed">问小奇</button></view>
+ <view wx:elif="{{screen==='memberSecurity'}}" class="member-card"><view class="card-heading">账号与隐私</view><view class="help-pair">衣橱和搭配按当前账号保存。人物照保存在这台设备，选择人物照试穿时会提交给生成服务。</view><button class="city-row" data-section="gallery" bindtap="openPersonal" hover-class="tap-pressed">管理我的人物照<text class="facet-chevron"></text></button><button class="city-row" data-screen="privacy" data-title="数据与隐私" bindtap="open" hover-class="tap-pressed">使用协议与数据说明<text class="facet-chevron"></text></button></view>
+ <view wx:elif="{{screen==='memberSettings'}}" class="member-card"><button class="city-row" bindtap="cityDirectory" hover-class="tap-pressed">常驻城市 <text>{{state.settings.city}}<text class="facet-chevron"></text></text></button><button class="city-row" data-section="night" bindtap="openPersonal" hover-class="tap-pressed">夜间外观 <text>{{darkMode?'已开启':'已关闭'}}</text></button><button class="city-row" data-section="security" bindtap="openPersonal" hover-class="tap-pressed">安全中心 <text><text class="facet-chevron"></text></text></button></view>
+ <view wx:else class="member-card"><view wx:if="{{rewards.campaignPending}}" class="help-pair">你的活动申请已提交，等待审核。</view><view wx:else class="member-empty">暂无新消息</view></view>
+</view>

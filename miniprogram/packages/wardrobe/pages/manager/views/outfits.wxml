@@ -1,116 +1,45 @@
-<view class="editor content-pad" wx:if="{{screen === 'editor'}}">
-  <view class="editor-top">
-    <button bindtap="openSheet" data-sheet="background">
-      <text class="palette-dot" style="background:{{background}}"></text>
-      背景颜色
-    </button>
-    <button class="black-button compact" bindtap="outfitNext">下一步</button>
-  </view>
-  <view class="look-canvas" style="background:{{background}}">
-    <view class="canvas-placeholder" wx:if="{{!layers.length}}">请选择下列单品开始搭配</view>
-    <view
-      wx:for="{{layers}}"
-      wx:key="id"
-      class="canvas-layer {{index === activeLayer ? 'active-layer' : ''}}"
-      style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height || 50}}%"
-      bindtap="selectLayer"
-      data-index="{{index}}"
-    >
-      <image src="{{item.image}}" mode="aspectFit" />
-      <view
-        class="drag-surface"
-        wx:if="{{index === activeLayer}}"
-        catchtouchstart="dragStart"
-        catchtouchmove="dragMove"
-        catchtouchend="dragEnd"
-      ></view>
-      <view class="layer-controls" wx:if="{{index === activeLayer}}">
-        <button class="layer-delete" catchtap="layerAction" data-action="delete">×</button>
-        <button class="layer-shrink" catchtap="layerAction" data-action="smaller">−</button>
-        <button class="layer-grow" catchtap="layerAction" data-action="larger">＋</button>
-      </view>
-    </view>
-    <text class="canvas-caption">{{caption}}</text>
-  </view>
-  <view class="editor-tools">
-    <button bindtap="layerAction" data-action="back">
-      <image src="{{asset}}editor-back.png" mode="aspectFit" />
-      置底
-    </button>
-    <button bindtap="layerAction" data-action="front">
-      <image src="{{asset}}editor-front.png" mode="aspectFit" />
-      置顶
-    </button>
-    <button bindtap="layerAction" data-action="down">
-      <image src="{{asset}}editor-down.png" mode="aspectFit" />
-      下移
-    </button>
-    <button bindtap="layerAction" data-action="up">
-      <image src="{{asset}}editor-up.png" mode="aspectFit" />
-      上移
-    </button>
-    <button bindtap="openSheet" data-sheet="caption">
-      <image src="{{asset}}editor-caption.png" mode="aspectFit" />
-      文字
-    </button>
-
-  </view>
-  <scroll-view class="editor-tray" scroll-x="{{true}}">
-    <button wx:for="{{outfitSelection}}" wx:key="id" bindtap="addLayer" data-id="{{item.id}}">
-      <image src="{{item.image}}" mode="aspectFit" />
-    </button>
-  </scroll-view>
-  <view class="editor-note">轻点单品添加 · 选中后拖动调整位置</view>
-</view>
 <view class="look-detail content-pad" wx:if="{{screen === 'look'}}">
-  <view class="look-paper">
-    <view class="look-author">
-      <view><image src="{{avatarImage}}" mode="aspectFill" /><text>{{state.profile.name}}</text></view>
-      <text>{{lookDate}}</text>
+  <view class="look-paper portrait-board-width" style="--bd-status-top:{{top}}px;--bd-nav-height:{{navHeight}}px">
+    <view class="look-preview-tools">
+      <block wx:if="{{look.tryOnId}}"><include src="../../../../../shared/look-view-switch.wxml" /></block>
+      <text wx:else class="look-preview-label">搭配拼图</text>
+      <button class="look-preview-favorite {{look.favorite?'is-saved':''}}" bindtap="favoriteLook" aria-label="{{look.favorite?'取消收藏搭配':'收藏搭配'}}" aria-pressed="{{!!look.favorite}}" hover-class="tap-pressed"><view class="look-heart"/></button>
     </view>
-    <block wx:if="{{look.tryOnId}}"><include src="../../../../../shared/look-view-switch.wxml" /></block>
-    <view class="look-media">
-      <view hidden="{{showLookFitting}}" class="saved-look-canvas" style="background:{{look.background}}">
-        <image
-          wx:for="{{look.layers}}"
-          wx:key="id"
-          src="{{item.image}}"
-          mode="aspectFit"
-          style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height || 50}}%"
-        />
-        <text class="canvas-caption">{{look.caption}}</text>
+    <view class="look-preview-frame">
+      <view class="look-media portrait-look">
+        <view hidden="{{showLookFitting}}" class="saved-look-canvas" style="background:{{lookPreviewBackground}}">
+          <image
+            wx:for="{{lookPreviewLayers}}"
+            wx:key="id"
+            src="{{item.image}}"
+            mode="aspectFit"
+            style="transform:rotate({{item.angle || 0}}deg) scaleX({{item.flipped?-1:1}});left:{{item.x}}%;top:{{item.y}}%;width:{{item.width}}%;height:{{item.height || item.width}}%"
+          />
+        </view>
+        <view wx:if="{{look.tryOnId}}" hidden="{{!showLookFitting}}" class="look-fitting-pane">
+          <try-on-image fitting-id="{{look.tryOnId}}" framed="{{true}}" style="display:block;height:100%" />
       </view>
-      <view wx:if="{{look.tryOnId}}" hidden="{{!showLookFitting}}" class="look-fitting-pane">
-        <try-on-image fitting-id="{{look.tryOnId}}" framed="{{true}}" style="display:block;height:100%" />
       </view>
-    </view>
-    <view class="look-footer">
-      <text>{{look.name}}</text>
-      <text>推荐场合：{{look.occasion}}</text>
     </view>
   </view>
+  <view class="look-summary">
+    <view class="look-summary-heading"><text>{{look.name}}</text><button aria-label="修改搭配信息" bindtap="editLookInfo" hover-class="tap-pressed"><image class="action-glyph" src="/packages/wardrobe/assets/controls/edit.png"/></button></view>
+    <view class="studio-sub">{{look.layers.length}}件单品 · 穿过{{lookWears}}次<text wx:if="{{look.occasion}}"> · {{look.occasion}}</text><text wx:if="{{lookDate}}"> · 创建于 {{lookCreatedLabel}}</text></view>
+    <view wx:if="{{look.caption}}" class="look-description">{{look.caption}}</view>
+  </view>
+  <view class="studio-card look-pieces"><view class="studio-line"><view class="studio-card-title">本套单品</view><text class="studio-sub">{{look.layers.length}} 件</text></view><scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip"><button class="look-piece-card" wx:for="{{lookPieces}}" wx:key="id" data-id="{{item.itemId}}" data-src="{{item.image}}" bindtap="inspectLookPiece" hover-class="tap-pressed"><image src="{{item.image}}" mode="aspectFit"/><view>{{item.title || item.name || '单品'}}</view><text>{{item.family || item.category}}</text><text wx:if="{{item.seasonLabel}}" class="look-season">● {{item.seasonLabel}}</text></button></scroll-view></view>
   <view class="look-actions">
-    <button bindtap="remakeLook">
-      <image src="{{asset}}swap-dark.png" mode="aspectFit" />
-      重搭
-    </button>
-    <button bindtap="deleteLook" aria-label="删除搭配">
-      <image src="{{asset}}trash-dark.png" mode="aspectFit" />
-      删除
-    </button>
-    <button bindtap="scheduleLook">
-      <image src="{{asset}}calendar-dark.png"  mode="aspectFit" />
-      行程
-    </button>
+    <button class="gold-button wide" bindtap="wearLook" hover-class="tap-pressed"><image class="action-glyph" src="/assets/member/hanger.svg"/>{{lookWornToday?'今天已穿这套':'今天穿这套'}}</button>
+    <view class="studio-buttons"><button bindtap="studioRemake" hover-class="tap-pressed"><image class="action-glyph" src="/packages/wardrobe/assets/controls/edit.png"/>编辑搭配</button><button bindtap="shareStudio" hover-class="tap-pressed"><image class="action-glyph" src="/packages/wardrobe/assets/controls/share.png"/>分享海报</button></view>
   </view>
 </view>
 <view class="calendar-view content-pad {{calendarList ? 'calendar-list' : ''}}" wx:if="{{screen === 'calendar'}}">
   <view class="calendar-controls" wx:if="{{!calendarList}}">
-    <button class="calendar-today" bindtap="initCalendar">今日</button>
-    <button bindtap="monthChange" data-delta="-1" aria-label="上个月"><view class="ui-chevron left"></view></button>
+    <button class="calendar-today" bindtap="initCalendar" hover-class="tap-pressed">今日</button>
+    <button bindtap="monthChange" data-delta="-1" aria-label="上个月" hover-class="tap-pressed"><view class="ui-chevron left"></view></button>
     <picker mode="date" fields="month" value="{{year}}-{{month}}" bindchange="pickMonth"><view><text>{{year}}-{{month}}</text><view class="dropdown-triangle"></view></view></picker>
-    <button bindtap="monthChange" data-delta="1" aria-label="下个月"><view class="ui-chevron"></view></button>
-    <button bindtap="toggleCalendar" class="calendar-layout">
+    <button bindtap="monthChange" data-delta="1" aria-label="下个月" hover-class="tap-pressed"><view class="ui-chevron"></view></button>
+    <button bindtap="toggleCalendar" class="calendar-layout" hover-class="tap-pressed">
       <image src="{{asset}}grid-dark.png"  mode="aspectFit" />
     </button>
   </view>
@@ -131,40 +60,41 @@
         class="calendar-day {{item.date === selectedDate ? 'selected' : ''}}"
         bindtap="selectDate"
         data-date="{{item.date}}"
-      >
+       hover-class="tap-pressed">
         <text>{{item.day}}</text>
-        <view class="calendar-day-look" wx:if="{{item.look}}" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
+        <view class="calendar-day-look" wx:if="{{item.look}}" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="transform:rotate({{layer.angle || 0}}deg) scaleX({{layer.flipped?-1:1}});left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
       </button>
     </view>
   </view>
   <view class="album-heading" wx:if="{{!calendarList}}">
     <text>{{selectedDate}}</text>
-    <view class="calendar-actions"><button wx:if="{{!calendarEditing}}" class="calendar-add" bindtap="calendarAdd" aria-label="添加穿搭">＋</button><button bindtap="editCalendar" aria-label="{{calendarEditing ? '完成编辑' : '编辑穿搭记录'}}">{{calendarEditing ? '✓' : '···'}}</button></view>
+    <view class="calendar-actions"><button wx:if="{{!calendarEditing}}" class="calendar-add" bindtap="calendarAdd" aria-label="添加穿搭" hover-class="tap-pressed">＋</button><button bindtap="editCalendar" aria-label="{{calendarEditing ? '完成编辑' : '编辑穿搭记录'}}" hover-class="tap-pressed">{{calendarEditing ? '✓' : '···'}}</button></view>
   </view>
+  <view wx:if="{{!calendarList && calendarGarments.length}}" class="studio-card"><view class="studio-card-title">当天穿过的单品</view><scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="studio-strip mini"><image wx:for="{{calendarGarments}}" wx:key="id" src="{{item.image}}" data-id="{{item.id}}" bindtap="studioItem" mode="aspectFit"/></scroll-view></view>
   <view wx:for="{{calendarEntries}}" wx:key="id" class="calendar-record">
   <view wx:if="{{calendarList}}" class="calendar-record-date">{{item.date}}</view>
   <view class="calendar-entry">
     <view bindtap="openLook" data-id="{{item.lookId}}">
-      <view class="calendar-look" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
+      <view class="calendar-look" style="background:{{item.look.background}}"><image wx:for="{{item.look.layers}}" wx:for-item="layer" wx:key="id" src="{{layer.image}}" mode="aspectFit" style="transform:rotate({{layer.angle || 0}}deg) scaleX({{layer.flipped?-1:1}});left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%" /></view>
       <view class="calendar-entry-details">
         <text>{{item.look.name}}</text>
         <text class="subtle">{{item.date}} · {{item.look.occasion}}</text>
       </view>
     </view>
-    <button wx:if="{{calendarEditing}}" bindtap="removeCalendarEntry" data-id="{{item.id}}" aria-label="移除穿搭记录"><image src="{{asset}}trash-dark.png" mode="aspectFit" /></button>
+    <button wx:if="{{calendarEditing}}" bindtap="removeCalendarEntry" data-id="{{item.id}}" aria-label="移除穿搭记录" hover-class="tap-pressed"><image src="{{asset}}trash-dark.png" mode="aspectFit" /></button>
   </view>
   </view>
-  <view wx:if="{{calendarList}}" class="calendar-list-tools"><button bindtap="toggleCalendar" aria-label="返回月历"><image src="{{asset}}calendar-dark.png" mode="aspectFit" /></button><button bindtap="openSheet" data-sheet="calendar-range" aria-label="筛选日期"><view class="filter-funnel"></view></button></view>
-  <view class="closet-empty short-empty" wx:if="{{!calendarEntries.length}}">
+  <view wx:if="{{calendarList}}" class="calendar-list-tools"><button bindtap="toggleCalendar" aria-label="返回月历" hover-class="tap-pressed"><image src="{{asset}}calendar-dark.png" mode="aspectFit" /></button><button bindtap="openSheet" data-sheet="calendar-range" aria-label="筛选日期" hover-class="tap-pressed"><view class="filter-funnel"></view></button></view>
+  <view class="closet-empty short-empty" wx:if="{{!calendarEntries.length && (calendarList || !calendarGarments.length)}}">
     <image class="empty-icon" src="{{asset}}calendar-light.png"  mode="aspectFit" />
     <view>为这一天，安排一套喜欢的穿搭</view>
-    <button class="outline-button" bindtap="calendarAdd">＋ 添加穿搭</button>
+    <button class="outline-button" bindtap="calendarAdd" hover-class="tap-pressed">＋ 添加穿搭</button>
   </view>
 </view>
 <view class="statistics content-pad" wx:if="{{screen === 'statistics'}}">
   <view class="inline-tabs centered">
-    <button class="{{statsTab === '单品' ? 'active' : ''}}" bindtap="chooseFilter" data-field="statsTab" data-value="单品">单品</button>
-    <button class="{{statsTab === '搭配' ? 'active' : ''}}" bindtap="chooseFilter" data-field="statsTab" data-value="搭配">搭配</button>
+    <button class="{{statsTab === '单品' ? 'active' : ''}}" bindtap="chooseFilter" data-field="statsTab" data-value="单品" hover-class="tap-pressed">单品</button>
+    <button class="{{statsTab === '搭配' ? 'active' : ''}}" bindtap="chooseFilter" data-field="statsTab" data-value="搭配" hover-class="tap-pressed">搭配</button>
   </view>
   <view class="statistics-card">
     <view class="statistics-title">{{statsTab === '单品' ? '分类' : '场合'}}</view>

@@ -1,3 +1,5 @@
+<include src="../../../../shared/night-navigation.wxml"/>
+<view class="{{darkMode?'night-page':''}}">
   <view wx:if="{{guide}}" class="color-guide">
    <view class="color-guide-banner"><text>{{guide.pageCopy.englishTitle}}</text><view>{{guide.pageCopy.title}}</view><text>{{guide.pageCopy.subtitle}}</text></view>
    <view class="story-subheading">{{guide.pageCopy.paletteHeading}}</view><view class="caption">{{guide.pageCopy.paletteCaption}}</view>
@@ -8,3 +10,5 @@
   </view>
 
 <view wx:if="{{missing}}" class="missing-guide">未找到这份报告，请返回重新打开。</view><view wx:if="{{photo}}" class="guide-photo-overlay" bindtap="closePhoto"><image src="{{photo}}" mode="aspectFit"/></view>
+
+</view>

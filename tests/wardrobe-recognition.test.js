@@ -18,10 +18,11 @@ test('album uploads open the form, isolate drafts across swipes and save the bat
   let picker;
   global.wx = {
     chooseMedia(options) { picker = options; },
-    saveWardrobePhoto: async path => path,
+
     pageScrollTo() {},
     showModal(options) { options.success({confirm:true}); }
   };
+  t.mock.method(photo,'save',async path => path);
   const pending = new Map();
   t.mock.method(photo,'dataUrl',async path => path);
   t.mock.method(account,'call',(_url,_method,body) => new Promise(resolve => pending.set(body.image,resolve)));
@@ -110,12 +111,12 @@ test('picker previews temporary files and retries a partial batch save with only
   const copies = [];
   global.wx = {
     env:{USER_DATA_PATH:'wxfile://usr'}, chooseMedia:opts => {picker = opts;}, pageScrollTo() {},
-    getFileSystemManager:() => ({copyFile({srcPath,destPath,success,fail}) {
-      copies.push(srcPath);
-      if (srcPath === 'cut.png' && full) return fail({errMsg:'copyFile:fail storage limit exceeded'});
-      success({destPath});
-    }})
   };
+  t.mock.method(photo,'save',async path => {
+    copies.push(path);
+    if (path === 'cut.png' && full) throw Error('上传失败');
+    return 'https://images.test/'+path;
+  });
   const page = {...wardrobeActions, ...actions, data:{uploadType:'item', colors:[]},
     setData(values) {Object.assign(this.data,values);}, go(screen) {this.data.screen = screen;},
     refresh() {}, closeSheet() {}, toast(message) {this.message = message;}
@@ -129,100 +130,36 @@ test('picker previews temporary files and retries a partial batch save with only
   page.data.uploadDrafts.forEach(draft => Object.assign(draft,{category:'内搭',color:'蓝色',season:'夏季'}));
   Object.assign(page.data.uploadDrafts[1],{image:page.stageUploadPhoto('cut.png'),originalImage:'second.jpg'});
   await page.saveItem();
-  assert.match(page.message,/空间不足/);
+  assert.match(page.message,/上传失败/);
   assert.equal(save.mock.callCount(),0);
   assert.equal(page.data.screen,'upload');
   full = false;
   await page.saveItem();
   assert.deepEqual(copies,['first.jpg','cut.png','cut.png']);
   const [first,second] = save.mock.calls[0].arguments[0];
-  assert.match(first.image,/^wxfile:\/\/usr\/closet-/);
+  assert.equal(first.image,'https://images.test/first.jpg');
   assert.equal(second.originalImage,undefined);
-  assert.match(second.image,/^wxfile:\/\/usr\/closet-/);
+  assert.equal(second.image,'https://images.test/cut.png');
 });
 
-test('full storage reuses an identical legacy wardrobe file and rejects same-sized different photos', async t => {
+test('saving a wardrobe photo reads the temporary file and retains only the server URL', async t => {
   const previous = global.wx;
   t.after(() => {global.wx = previous;});
-  const hash = 'a'.repeat(40);
-  const dir = 'wxfile://usr';
-  const files = new Map([['tmp.jpg',hash],[dir+'/closet-old1.jpg','b'.repeat(40)],[dir+'/closet-old2.jpg',hash]]);
-  global.wx = {
-    env:{USER_DATA_PATH:dir},
-    getFileInfo:({filePath,success,fail}) => files.has(filePath) ? success({size:10,digest:files.get(filePath)}) : fail({}),
-    getFileSystemManager:() => ({
-      copyFile:({fail}) => fail({errMsg:'copyFile:fail storage limit exceeded'}),
-      readdir:({success}) => success({files:['closet-old1.jpg','closet-old2.jpg']}),
-      getFileInfo:({success}) => success({size:10})
-    })
-  };
-  assert.equal(await photo.save('tmp.jpg'),dir+'/closet-old2.jpg');
-  files.set('tmp.jpg','c'.repeat(40));
-  await assert.rejects(photo.save('tmp.jpg'),/空间不足/);
-});
-
-test('quota recovery removes abandoned files and protects other accounts, live drafts and recent writes', async t => {
-  const previous = {wx:global.wx,pages:global.getCurrentPages};
-  t.after(() => {global.wx = previous.wx; global.getCurrentPages = previous.pages;});
-  const files = new Set(['closet-used.jpg','cutout-draft.png','closet-unused.jpg','cutout-adopted.png','cutout-new.png','notes.txt']);
-  const stored = {image:'http://usr/closet-used.jpg',recent:'wxfile://usr/cutout-adopted.png'};
-  const page = {...wardrobeActions,...actions,data:{screen:'upload',uploadDrafts:[],
-    draft:{image:'tmp.jpg',category:'内搭',color:'蓝色',season:'夏季'}},uploadPhotoFiles:new Map([['tmp.jpg',null],['tmp2.jpg','wxfile://usr/cutout-draft.png']]),
-    setData(values) {Object.assign(this.data,values);}, refresh() {}, toast(message) {this.message = message;}};
-  let attempts = 0;
-  const old = Math.floor(Date.now()/1000) - 7200;
-  global.getCurrentPages = () => [page];
-  global.wx = {
-    env:{USER_DATA_PATH:'wxfile://usr'},pageScrollTo() {},
-    getStorageInfoSync:()=>({keys:['another-account']}),getStorageSync:()=>stored,
-    getFileSystemManager:()=>({
-      readdirSync:()=>[...files],
-      statSync:path=>({isFile:()=>true,size:123,lastModifiedTime:path.endsWith('new.png')?Date.now():old}),
-      unlinkSync(path) {files.delete(path.split('/').pop());},
-      copyFile({success,fail}) {attempts++; if (files.has('closet-unused.jpg')) fail({errMsg:'storage limit exceeded'}); else success({});}
-    })
-  };
-  const save = t.mock.method(store,'addItems',() => {});
-  await page.saveItem();
-  assert.equal(attempts,2);
-  assert.deepEqual([...files],['closet-used.jpg','cutout-draft.png','cutout-adopted.png','cutout-new.png','notes.txt']);
-  assert.equal(save.mock.callCount(),1);
-});
-
-test('saving retries a stale simulator quota even with no abandoned pictures', async t => {
-  const previous = global.wx;
-  t.after(() => { global.wx = previous; });
-  let stale = true, writes = 0, emptyDir;
-  global.wx = {
-    env:{USER_DATA_PATH:'http://usr'}, getDeviceInfo:() => ({platform:'devtools'}), pageScrollTo() {},
-    getFileSystemManager:() => ({
-      copyFile(options) {
-        writes++;
-        if (stale) options.fail({errMsg:'copyFile:fail the maximum size of the file storage limit is exceeded'});
-        else options.success({});
-      },
-      mkdir(options) {
-        emptyDir = options.dirPath;
-        assert.match(emptyDir,/^http:\/\/usr\/wardrobe-quota-[a-z0-9]+$/);
-        options.success({});
-      },
-      rmdir(options) {
-        assert.equal(options.dirPath,emptyDir);
-        assert.equal(options.recursive,false);
-        stale = false;
-        options.success({});
-      }
-    })
-  };
-  const page = {...actions,...wardrobeActions, data:{screen:'upload',uploadDrafts:[],
-    draft:{image:'http://tmp/shirt.png',category:'内搭',color:'蓝色',season:'夏季'}},
-    setData(values){Object.assign(this.data,values);},refresh(){},toast(message){this.message=message;}};
-  page.stageUploadPhoto(page.data.draft.image);
-  const save = t.mock.method(store,'addItems',() => {});
-  await page.saveItem();
-  assert.equal(writes,2);
-  assert.equal(save.mock.callCount(),1);
-  assert.equal(page.message,'服饰已保存');
+  global.wx = {getFileSystemManager:() => ({readFile(opts) {
+    assert.equal(opts.filePath,'tmp.png');
+    opts.success({data:image.split(',')[1]});
+  }})};
+  const id = 'a'.repeat(64);
+  const upload = t.mock.method(account,'call',async (route,method,body) => {
+    assert.equal(route,'/wardrobe/photos');
+    assert.equal(method,'POST');
+    assert.equal(body.image,image);
+    return {id};
+  });
+  const url = await photo.save('tmp.png');
+  assert.equal(url,account.BASE+'/wardrobe/photos/'+id);
+  assert.equal(await photo.save(url),url);
+  assert.equal(upload.mock.callCount(),1);
 });
 
 test('recognition sends the photo and current catalog and returns only supported attribute values', async () => {
@@ -253,13 +190,59 @@ function editor(t, items) {
   return page;
 }
 
+test('manual entry saves each photo with all five basic fields empty', async t => {
+  const previous = global.wx;
+  t.after(() => { global.wx = previous; });
+  global.wx = {pageScrollTo() {}};
+  t.mock.method(photo,'save',async () => 'https://images.test/item');
+  const save = t.mock.method(store, 'addItems', () => {});
+  const drafts = [{image, name:''}, {image, name:'我的衣物'}];
+  const page = {
+    ...wardrobeActions, ...actions,
+    data:{screen:'upload', manualEntry:true, uploadIndex:0, uploadDrafts:drafts, draft:drafts[0], colors:[]},
+    setData(changes) { Object.assign(this.data, changes); },
+    refresh() {}, toast() {}
+  };
+  await page.confirmRecognitionDraft();
+  assert.equal(page.data.uploadIndex, 1);
+  await page.confirmRecognitionDraft();
+  assert.deepEqual(save.mock.calls.map(call => call.arguments[0]), [
+    [{image:'https://images.test/item', name:'未命名衣物'}], [{image:'https://images.test/item', name:'我的衣物'}]
+  ]);
+});
+
+test('recognition review saves individually and skips an incomplete draft', async t => {
+  const previous = global.wx;
+  t.after(() => { global.wx = previous; });
+  global.wx = {pageScrollTo() {}};
+  t.mock.method(photo,'save',async () => 'https://images.test/item');
+  const save = t.mock.method(store, 'addItems', () => {});
+  const draft = {image, category:'上装', season:'夏季', color:'蓝色'};
+  const drafts = [{...draft, name:'第一件'}, {image}, {...draft, name:'第三件'}];
+  const page = {
+    ...wardrobeActions, ...actions,
+    data:{screen:'upload', recognitionPreview:true, uploadIndex:0, uploadDrafts:drafts, draft:drafts[0], colors:[]},
+    setData(changes) { Object.assign(this.data, changes); },
+    refresh() {}, toast() {}
+  };
+  await page.confirmRecognitionDraft();
+  assert.equal(page.data.uploadIndex, 1);
+  assert.deepEqual(save.mock.calls[0].arguments[0].map(item => item.name), ['第一件']);
+  await page.nextRecognitionDraft();
+  assert.equal(page.data.uploadIndex, 2);
+  assert.equal(save.mock.callCount(), 1);
+  await page.confirmRecognitionDraft();
+  assert.deepEqual(save.mock.calls[1].arguments[0].map(item => item.name), ['第三件']);
+  assert.equal(page.data.tab, 'closet');
+});
+
 test('one garment prefills the editable draft without changing unrelated fields', async t => {
   const page = editor(t, [top]);
   await page.confirmPhoto();
   assert.equal(account.call.mock.callCount(),0);
   await page.analyzeUploadPhoto();
-  assert.deepEqual(page.data.draft, { image, originalImage:'', rating: 4, notes: '已有备注', category: '内搭',
-    subcategory: 'T恤', color: '蓝色', seasons: ['夏季'], season: '夏季' });
+  assert.deepEqual(page.data.draft, { image, recognized:true, originalImage:'', rating: 4, notes: '已有备注', category: '内搭',
+    name: top.label, subcategory: 'T恤', color: '蓝色', seasons: ['夏季'], season: '夏季' });
   assert.equal(page.data.screen, 'upload');
   assert.equal(page.data.busy, false);
 });
@@ -316,26 +299,28 @@ test('a small cutout can preview inline when the canvas is unavailable and retry
   let writable = false;
   global.wx = {
     env:{USER_DATA_PATH:'wxfile://usr'},
-    base64ToArrayBuffer: data => Uint8Array.from(Buffer.from(data,'base64')).buffer,
-    getFileSystemManager:() => ({writeFile({data,success,fail}) {
-      assert.equal(Buffer.from(data).readUInt32BE(), 0x89504e47);
-      if (writable) success(); else fail({errMsg:'writeFile:fail storage limit exceeded'});
-    }}),
     showActionSheet:({success}) => success({tapIndex:0}), pageScrollTo() {}
   };
   t.mock.method(photo,'dataUrl',async () => image);
   const save = t.mock.method(store,'addItems',() => {});
-  account.call.mock.mockImplementation(async route => route.endsWith('/recognize') ? {items:[{...top,outlines},pants]} : {image});
+  account.call.mock.mockImplementation(async (route,method,body) => {
+    if (route.endsWith('/photos')) {
+      assert.equal(body.image,image);
+      if (!writable) throw Error('上传失败');
+      return {id:'b'.repeat(64)};
+    }
+    return route.endsWith('/recognize') ? {items:[{...top,outlines},pants]} : {image};
+  });
   await page.analyzeUploadPhoto();
   assert.equal(page.data.draft.image,image);
   assert.equal(page.data.draft.originalImage,'original.jpg');
   await page.saveItem();
-  assert.match(page.message,/空间/);
+  assert.match(page.message,/上传失败/);
   assert.equal(save.mock.callCount(),0);
   writable = true;
   await page.saveItem();
-  assert.match(save.mock.calls[0].arguments[0][0].image,/^wxfile:\/\/usr\/cutout-.*\.png$/);
-  assert.equal(account.call.mock.callCount(),2);
+  assert.equal(save.mock.calls[0].arguments[0][0].image,account.BASE+'/wardrobe/photos/'+'b'.repeat(64));
+  assert.equal(account.call.mock.callCount(),4);
 });
 
 test('a large automatic cutout uses a temporary PNG even when persistent storage is full', async t => {
@@ -360,13 +345,14 @@ test('a large automatic cutout uses a temporary PNG even when persistent storage
       assert.deepEqual([canvas.width,canvas.height,options.destWidth,options.destHeight,options.fileType],[1024,1536,1024,1536,'png']);
       options.success({tempFilePath:temp});
     },
-    getFileSystemManager:()=>({copyFile(options) {
-      copies++;
-      assert.equal(options.srcPath,temp);
-      if (full) options.fail({errMsg:'copyFile:fail file storage limit exceeded'}); else options.success({});
-    }}),
     pageScrollTo() {}
   };
+  t.mock.method(photo,'save',async path => {
+    copies++;
+    assert.equal(path,temp);
+    if (full) throw Error('上传失败');
+    return 'https://images.test/preview';
+  });
   t.mock.method(photo,'dataUrl',async () => image);
   account.call.mock.mockImplementation(async () => ({image:large}));
   const save = t.mock.method(store,'addItems',() => {});
@@ -375,12 +361,12 @@ test('a large automatic cutout uses a temporary PNG even when persistent storage
   assert.equal(page.data.draft.originalImage,'original.jpg');
   assert.equal(copies,0);
   await page.saveItem();
-  assert.match(page.message,/小程序图片存储空间不足/);
+  assert.match(page.message,/上传失败/);
   assert.equal(save.mock.callCount(),0);
   assert.equal(page.data.draft.image,temp);
   full = false;
   await page.saveItem();
-  assert.match(save.mock.calls[0].arguments[0][0].image,/^wxfile:\/\/usr\/closet-/);
+  assert.equal(save.mock.calls[0].arguments[0][0].image,'https://images.test/preview');
   assert.equal(account.call.mock.callCount(),1);
   assert.equal(photo.isStorageFull('writeFile:fail maximum payload length exceeded'),false);
 });
@@ -459,4 +445,168 @@ test('a missing endpoint can be retried from the draft without replacing a manua
   assert.equal(page.data.draft.subcategory, 'T恤');
   assert.deepEqual(page.data.draft.seasons, ['夏季']);
   assert.equal(page.data.busy, false);
+});
+
+test('studio recognition validates visual attributes and accepts label evidence for composition, brand and size', async () => {
+  const {recognitionCategories,choices} = require('../miniprogram/packages/wardrobe/utils/garment-catalog');
+  const studio = recognitionCategories([{name:'定制',children:['衬衫']}]);
+  assert.ok(studio.find(c=>c.name==='外套').children.includes('皮衣'));
+  assert.deepEqual(studio.find(c=>c.name==='定制').children,['衬衫']);
+  const item = {label:'针织开衫',category:'外套',subcategory:'开衫',color:'米色',seasons:['秋季'],
+    fabric:['平纹针织面料','羊毛','针织面料'],pattern:'纯色',fit:'合身',length:'常规',sleeve:'长袖',thickness:'适中',
+    style:['简约','虚构','休闲'],occasion:'通勤、日常',temperature:[12,22],brand:'Example',size:'M',price:'298'};
+  const withTag = {...item,labelText:'Example M 100% Wool',temperature:[30,12]};
+  const fetchModel = async (_,opts) => {
+    const input = JSON.parse(JSON.parse(opts.body).messages[1].content[0].text);
+    for (const key of ['fabric','pattern','fit','length','sleeve','thickness','style','occasion']) {
+      assert.deepEqual(input[key],choices[key]);
+    }
+    assert.deepEqual(input.categories,studio);
+    assert.deepEqual(input.colors,choices.color);
+    assert.deepEqual(input.seasons,choices.season);
+    assert.deepEqual(input.sizes,require('../miniprogram/packages/wardrobe/utils/garment-catalog').commonSizes);
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[item,withTag]})}}]})};
+  };
+  const {items:[plain,tagged]} = await recognize({image,catalogVersion:2,categories:studio},
+    {apiKey:'test',baseUrl:'https://model.test',model:'vision',timeout:1000},fetchModel);
+  assert.deepEqual(plain,{label:'针织开衫',category:'外套',subcategory:'开衫',color:'米白',seasons:['秋季'],fabric:'针织 · 羊毛',
+    pattern:'纯色',fit:'合身',length:'常规',sleeve:'长袖',thickness:'适中',style:'简约 · 休闲',occasion:'通勤 · 日常',temperature:'12°C ~ 22°C'});
+  assert.equal(tagged.fabric,'针织 · 羊毛');assert.equal(tagged.brand,'Example');assert.equal(tagged.size,'M');assert.equal(tagged.temperature,undefined);
+});
+
+test('a new studio photo fills the editable draft and review rows without replacing manual choices', async t => {
+  const page=editor(t,[{...top,fabric:'针织',pattern:'纯色',fit:'合身',length:'常规',sleeve:'长袖',style:'简约 · 休闲',occasion:'通勤',temperature:'12°C ~ 22°C'}]);
+  page.studioUpload=true;page.data.draft.fit='宽松';await page.confirmPhoto();await page.analyzeUploadPhoto();
+  assert.equal(account.call.mock.calls[0].arguments[2].catalogVersion,2);
+  assert.equal(page.data.draft.fit,'宽松');assert.equal(page.data.draft.sleeve,'长袖');assert.equal(page.data.draft.fabric,'针织');
+  assert.equal(page.data.uploadDetailSections.flatMap(s=>s.rows).find(f=>f.key==='style').value,'简约 · 休闲');
+  page.data.draft.occasion='旅行';page.clearRecognizedValues(page.data.draft,image);
+  assert.equal(page.data.draft.sleeve,'');assert.equal(page.data.draft.fit,'宽松');assert.equal(page.data.draft.occasion,'旅行');
+});
+
+test('detail completion matches the chosen garment in a group photo, preserving legacy seasonal and manual fields', async t => {
+  const media=require('../miniprogram/packages/wardrobe/pages/manager/studio-media');
+  const previous=global.wx;t.after(()=>{global.wx=previous;});
+  global.wx={showActionSheet:({success})=>success({tapIndex:1})};
+  const current={id:'t',image,category:'下装',color:'黑色',season:'冬季',name:'我的长裤'};
+  const p={...media,data:{detail:current,screen:'item',categories,fillingAttributes:{}},setData(patch){Object.assign(this.data,patch);},toast(){},updateGarment:patch=>{Object.assign(current,patch);return true;}};
+  t.mock.method(photo,'dataUrl',async()=>image);
+  t.mock.method(account,'call',async()=>({items:[{...top,sleeve:'短袖'}, {...pants,fabric:'牛仔',length:'长款',fit:'宽松',style:'通勤'}]}));
+  await p.completeAttributes();
+  assert.equal(current.name,'我的长裤');assert.equal(current.subcategory,'休闲裤');assert.equal(current.color,'黑色');
+  assert.equal(current.season,'冬季');assert.equal(current.seasons,undefined);assert.equal(current.sleeve,undefined);
+  assert.equal(current.fabric,'牛仔');assert.deepEqual(p.data.fillingAttributes,{});assert.equal(current.fit,'宽松');assert.equal(current.style,'通勤');
+});
+
+test('detail completion offers a knit suggestion for an unrecognized T-shirt fabric only with confirmation', async t => {
+  const media = require('../miniprogram/packages/wardrobe/pages/manager/studio-media');
+  const previous = global.wx;
+  t.after(() => { global.wx = previous; });
+  const detail = {id:'tee', image, category:'上装', subcategory:'T恤'};
+  const page = {...media, data:{detail,screen:'item',categories,fillingAttributes:{}},
+    setData(patch){Object.assign(this.data,patch);}, toast(){},
+    updateGarment(patch){Object.assign(detail,patch);return true;}};
+  t.mock.method(photo,'dataUrl',async()=>image);
+  t.mock.method(account,'call',async()=>({items:[{subcategory:'T恤'}]}));
+  for (const confirm of [false,true]) {
+    global.wx = {showModal(options){
+      assert.equal(options.confirmText,'填为针织');
+      options.success({confirm});
+    }};
+    await page.completeAttributes();
+    assert.equal(detail.fabric,confirm ? '针织' : undefined);
+    assert.deepEqual(page.data.fillingAttributes,{});
+  }
+});
+
+test('default studio photo catalog matches the detail families and keeps visible custom entries', () => {
+  const {groups,recognitionCategories} = require('../miniprogram/packages/wardrobe/utils/garment-catalog');
+  const defaults = store.read(null).categories;
+  const expected = Object.entries(groups).map(([name,children])=>({name,children}));
+  assert.deepEqual(recognitionCategories(defaults),expected);
+  const coat = {...defaults[0],children:[...defaults[0].children,'棒球夹克','旧选项'],hiddenChildren:['旧选项']};
+  assert.deepEqual(recognitionCategories([coat]).find(c=>c.name==='外套').children,[...groups.外套,'棒球夹克']);
+});
+
+test('fine color, visible tags and stylist advice reach the same rows as wardrobe details without overriding owner data', async () => {
+  const {recognitionPatch} = require('../miniprogram/packages/wardrobe/utils/recognition-items');
+  const {describe} = require('../miniprogram/packages/wardrobe/pages/manager/studio-model');
+  const modelItem = {...top,name:'紫红色针织开衫',label:undefined,seasons:undefined,season:['春','秋季'],color:'红色',shade:'紫红色',tags:['圆领','纽扣','圆领','待补充'],styleNote:'配米白色直筒裤，可呼应开衫柔和的色调。',
+    purchaseDate:'2020-01-01',location:'书房',notes:'旧衣',wearCount:5};
+  const fetchModel = async (_,options) => {
+    const input=JSON.parse(JSON.parse(options.body).messages[1].content[0].text);
+    assert.equal(input.detailFields.tags,'标签');assert.equal(input.detailFields.styleNote,'小奇建议');
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[modelItem]})}}]})};
+  };
+  const {items:[item]}=await recognize({image,categories,catalogVersion:2},{model:'test',apiKey:'test',baseUrl:'https://model.test',timeout:1000},fetchModel);
+  const draft=recognitionPatch({},item);
+  const rows=describe(draft).flatMap(s=>s.rows);
+  assert.equal(draft.name,'紫红色针织开衫');assert.deepEqual(draft.seasons,['春季','秋季']);
+  assert.equal(draft.color,'红色');assert.equal(rows.find(r=>r.key==='color').value,'紫红色');
+  assert.equal(rows.find(r=>r.key==='tags').value,'圆领 · 纽扣');assert.equal(draft.styleNote,modelItem.styleNote);
+  assert.ok(['purchaseDate','location','notes','wearCount'].every(k=>!(k in draft)));
+  const manual={color:'灰色',tags:['我的标签'],styleNote:'已经写过'};
+  const patch=recognitionPatch(manual,item);
+  assert.ok(['color','colorShade','tags','styleNote'].every(k=>!(k in patch)));
+});
+
+test('material survives an empty fabric field, compound texture names and label-only composition', async () => {
+  const variants = [
+    {...top, fabric:[], material:'棉质针织面料'},
+    {...top, labelText:'成分：95% Cotton / 5% Spandex'},
+    {...top, fabric:'棉'},
+  ];
+  const fetchModel = async () => ({ok:true,json:async () => ({choices:[{
+    finish_reason:'stop',message:{content:JSON.stringify({items:variants})},
+  }]})});
+  const result = await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000}, fetchModel);
+  assert.deepEqual(result.items.map(item => item.fabric), ['针织','棉 · 氨纶','棉']);
+});
+
+test('trouser fabric follows model or user input and is never hardcoded by cut', () => {
+  const {recognitionPatch} = require('../miniprogram/packages/wardrobe/utils/recognition-items');
+  const item = {...pants, label:'卡其色直筒休闲裤', thickness:'适中'};
+  assert.equal(recognitionPatch({}, item).fabric, undefined);
+  assert.equal(recognitionPatch({}, {...item, thickness:'薄'}).fabric, undefined);
+  assert.equal(recognitionPatch({}, {...item, fabric:'棉'}).fabric, '棉');
+  assert.equal(recognitionPatch({fabric:'麻'}, item).fabric, undefined);
+});
+
+test('casual trousers retain visible twill, infer missing seasons and omit sleeve length from review', async () => {
+  const item = {...pants, label:'卡其色直筒休闲裤', seasons:[], fabric:'斜纹面料', sleeve:'长袖'};
+  const fetchModel = async () => ({ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[item]})}}]})});
+  const result = await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000}, fetchModel);
+  const [draft] = result.items;
+  assert.deepEqual(draft.seasons, ['春季','秋季']);
+  assert.equal(draft.fabric, '斜纹布');
+  assert.equal(draft.sleeve, undefined);
+  const page = {data:{draft,recognitionPreview:true,colors:[]},setData(values){Object.assign(this.data,values);}};
+  actions.refreshUpload.call(page);
+  assert.deepEqual(page.data.recognitionSummarySections[0].rows.map(row => row.key), ['category','season','color','length','fabric']);
+  assert.ok(!page.data.uploadDetailSections[0].rows.some(row => row.key === 'sleeve'));
+});
+
+test('recognition keeps compact seasons and supplies a summer suggestion for a short-sleeved tee', async () => {
+  const tee = {...top, sleeve:'短袖', seasons:[]};
+  const variants = [tee, {...tee, season:'春夏秋'}, {...tee, seasons:'春季/夏季'}, {...tee, seasons:['冬季']},
+    {...tee, label:'加绒T恤'}, {...tee, sleeve:'长袖'}];
+  const fetchModel = async () => {
+    const items = variants;
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items})}}]})};
+  };
+  const result = await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000}, fetchModel);
+  assert.deepEqual(result.items.map(i=>i.seasons), [['夏季'],['春季','夏季','秋季'],['春季','夏季'],['冬季'],[],[]]);
+  const {recognitionPatch} = require('../miniprogram/packages/wardrobe/utils/recognition-items');
+  assert.equal(recognitionPatch({}, result.items[0]).season,'夏季');
+  assert.equal(recognitionPatch({season:'春季'}, result.items[0]).season,undefined);
+});
+
+test('upload review displays and stores summer when an older endpoint omits seasons for a short-sleeved tee', async t => {
+  const page = editor(t,[{...top,label:'藏青色纯棉短袖T恤',sleeve:'短袖',seasons:[]}]);
+  await page.confirmPhoto();
+  await page.analyzeUploadPhoto();
+  assert.deepEqual(page.data.draft.seasons,['夏季']);
+  assert.equal(page.data.draft.season,'夏季');
+  assert.equal(page.data.uploadSeasonText,'夏');
+  assert.equal(page.data.uploadDetailSections[0].rows.find(row=>row.key==='season').value,'夏季');
 });

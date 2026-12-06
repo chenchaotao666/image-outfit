@@ -5,6 +5,6 @@
     wx:key="id"
     src="{{layer.image}}"
     mode="aspectFit"
-    style="left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%"
+    style="transform:rotate({{layer.angle || 0}}deg) scaleX({{layer.flipped?-1:1}});left:{{layer.x}}%;top:{{layer.y}}%;width:{{layer.width}}%;height:{{layer.height || 50}}%"
   />
 </view>

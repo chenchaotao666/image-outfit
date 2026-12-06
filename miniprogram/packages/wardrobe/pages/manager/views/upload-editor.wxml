@@ -1,10 +1,29 @@
-<view class="upload-form" wx:if="{{screen === 'upload'}}">
+<view class="studio-page recognition-page" wx:if="{{screen==='upload' && (manualEntry || recognitionPreview)}}">
+ <view class="recognition-count">共 {{uploadDrafts.length || 1}} 件 · 待入库<text wx:if="{{uploadDrafts.length > 1}}"> · 当前第 {{uploadIndex+1}} 件</text></view><view class="studio-card recognition-card">
+ <view class="recognition-photo"><image class="garment-sticker" src="{{draft.image}}" mode="aspectFit"/>
+   <block wx:if="{{recognitionPreview}}"><view class="recognition-status"><text wx:if="{{draft.recognized && !analysisStatus}}" class="recognition-check">✓</text>{{analysisStatus || (draft.recognized?'识别完成':'待识别')}}</view><button wx:if="{{!analysisStatus}}" class="recognition-retry" aria-label="重新识别衣物" bindtap="analyzeUploadPhoto" hover-class="tap-pressed">↻</button></block>
+   <button wx:else class="manual-replace-photo" bindtap="replaceUploadPhoto" disabled="{{busy}}" hover-class="tap-pressed">更换图片</button>
+ </view>
+ </view>
+ <block wx:if="{{!analysisStatus}}">
+   <button class="recognition-name" bindtap="editAttribute" data-key="name" hover-class="tap-pressed">{{draft.name || '添加名称'}} <image src="/packages/wardrobe/assets/controls/edit.png"/></button>
+   <block wx:for="{{showRecognitionDetails ? uploadDetailSections : recognitionSummarySections}}" wx:for-item="section" wx:key="title">
+     <include src="garment-fields.wxml"/>
+   </block>
+   <button class="recognition-details-toggle" bindtap="toggleRecognitionDetails" aria-expanded="{{showRecognitionDetails}}" hover-class="tap-pressed">{{showRecognitionDetails?'收起衣物详情':'查看完整衣物详情'}}</button>
+   <view wx:if="{{uploadIndex+1<uploadDrafts.length}}" class="studio-buttons recognition-batch-actions">
+     <button bindtap="nextRecognitionDraft" disabled="{{busy}}" hover-class="tap-pressed">跳过 · 下一条</button>
+     <button class="gold-button" bindtap="confirmRecognitionDraft" disabled="{{busy}}" hover-class="tap-pressed">保存 · 下一条</button>
+   </view>
+   <button wx:else class="gold-button wide recognition-confirm" bindtap="confirmRecognitionDraft" disabled="{{busy}}" hover-class="tap-pressed">保存</button>
+ </block><canvas id="cutout-preview" type="2d" class="upload-export-canvas" style="width:1px;height:1px"></canvas></view>
+<view class="upload-form" wx:if="{{screen === 'upload' && !manualEntry && !recognitionPreview}}">
   <view class="upload-photo-tools">
-    <button wx:if="{{draft.originalImage}}" class="restore-upload-photo" bindtap="restoreUploadPhoto" disabled="{{busy}}">恢复原图</button>
+    <button wx:if="{{draft.originalImage}}" class="restore-upload-photo" bindtap="restoreUploadPhoto" disabled="{{busy}}" hover-class="tap-pressed">恢复原图</button>
     <text wx:elif="{{uploadDrafts.length > 1}}" class="upload-position">{{uploadIndex + 1}} / {{uploadDrafts.length}}</text>
-    <button class="analyze-photo" bindtap="analyzeUploadPhoto" disabled="{{busy || analysisStatus}}">{{analysisStatus || 'AI分析'}}</button>
-    <button bindtap="photoAI" disabled="{{busy || analysisStatus}}">{{photoProcessing ? '抠图中…' : '自动抠图'}}</button>
-    <button bindtap="replaceUploadPhoto" disabled="{{busy}}"><image src="{{asset}}swap-dark.png" mode="aspectFit" />更换图片</button>
+    <button class="analyze-photo" bindtap="analyzeUploadPhoto" disabled="{{busy || analysisStatus}}" hover-class="tap-pressed">{{analysisStatus || 'AI分析'}}</button>
+    <button bindtap="photoAI" disabled="{{busy || analysisStatus}}" hover-class="tap-pressed">{{photoProcessing ? '抠图中…' : '自动抠图'}}</button>
+    <button bindtap="replaceUploadPhoto" disabled="{{busy}}" hover-class="tap-pressed"><image src="{{asset}}swap-dark.png" mode="aspectFit" />更换图片</button>
   </view>
   <view class="garment-photo checkerboard">
     <view class="photo-editor-board" catchtouchstart="imageDragStart" catchtouchmove="imageDragMove" bindtouchend="imageDragEnd" bindtouchcancel="imageDragCancel">
@@ -12,64 +31,72 @@
     </view>
   </view>
   <view wx:if="{{uploadDrafts.length > 1}}" class="photo-drag-hint"><text wx:if="{{draft.originalImage}}">{{uploadIndex + 1}} / {{uploadDrafts.length}}　</text>左右滑动切换衣服，长按拖动调整位置</view>
-  <view class="photo-transform-tools">
-      <button bindtap="transformPhoto" data-action="larger"><image src="{{asset}}editor-larger.png" mode="aspectFit" /><text>放大</text></button>
-      <button bindtap="transformPhoto" data-action="smaller"><image src="{{asset}}editor-smaller.png" mode="aspectFit" /><text>缩小</text></button>
-      <button bindtap="transformPhoto" data-action="horizontal"><image src="{{asset}}editor-horizontal.png" mode="aspectFit" /><text>水平翻转</text></button>
-      <button bindtap="transformPhoto" data-action="vertical"><image src="{{asset}}editor-vertical.png" mode="aspectFit" /><text>垂直翻转</text></button>
-      <button bindtap="transformPhoto" data-action="left"><image src="{{asset}}editor-left.png" mode="aspectFit" /><text>向左旋转</text></button>
-      <button bindtap="transformPhoto" data-action="right"><image src="{{asset}}editor-right.png" mode="aspectFit" /><text>向右旋转</text></button>
+  <view wx:if="{{showPhotoTools}}" class="photo-transform-tools">
+      <button bindtap="transformPhoto" data-action="larger" hover-class="tap-pressed"><image src="{{asset}}editor-larger.png" mode="aspectFit" /><text>放大</text></button>
+      <button bindtap="transformPhoto" data-action="smaller" hover-class="tap-pressed"><image src="{{asset}}editor-smaller.png" mode="aspectFit" /><text>缩小</text></button>
+      <button bindtap="transformPhoto" data-action="horizontal" hover-class="tap-pressed"><image src="{{asset}}editor-horizontal.png" mode="aspectFit" /><text>水平翻转</text></button>
+      <button bindtap="transformPhoto" data-action="vertical" hover-class="tap-pressed"><image src="{{asset}}editor-vertical.png" mode="aspectFit" /><text>垂直翻转</text></button>
+      <button bindtap="transformPhoto" data-action="left" hover-class="tap-pressed"><image src="{{asset}}editor-left.png" mode="aspectFit" /><text>向左旋转</text></button>
+      <button bindtap="transformPhoto" data-action="right" hover-class="tap-pressed"><image src="{{asset}}editor-right.png" mode="aspectFit" /><text>向右旋转</text></button>
     </view>
   <canvas canvas-id="upload-export" class="upload-export-canvas" style="width:1000px;height:1000px"></canvas>
   <canvas id="cutout-preview" type="2d" class="upload-export-canvas" style="width:1px;height:1px"></canvas>
-  <view class="upload-section-heading"><text>编辑分类</text><text>EDIT CATEGORY</text></view>
-  <view class="upload-fields">
-    <button class="upload-field" bindtap="editUploadField" data-field="category"><text>分类*</text><text>{{draft.category || '请选择'}}{{draft.subcategory ? '/' + draft.subcategory : ''}}</text></button>
-    <button class="upload-field" bindtap="editUploadField" data-field="color"><text>颜色*</text><view wx:if="{{draft.color}}"><text class="upload-color-dot" style="background:{{uploadColorValue}}"></text><text>{{draft.color === '米色' ? '裸色' : draft.color === '粉色' ? '玫红' : draft.color}}系</text></view><text wx:else>请选择</text></button>
-    <button class="upload-field" bindtap="editUploadField" data-field="rating"><text>喜好*</text><view><text wx:for="{{ratingHearts}}" wx:key="index" wx:if="{{item}}" class="gem-heart">♥</text></view></button>
-    <button class="upload-field" bindtap="editUploadField" data-field="seasons"><text>季节*</text><text>{{uploadSeasonText || '请选择'}}</text></button>
-    <block wx:if="{{uploadMore}}">
-      <button class="upload-field" bindtap="editUploadField" data-field="price"><text>价格</text><text>{{draft.price || '请输入'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="purchaseDate"><text>购入时间</text><text>{{draft.purchaseDate || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="brand"><text>品牌</text><text>{{draft.brand || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="fabric"><text>面料</text><text>{{draft.fabric || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="size"><text>尺码</text><text>{{draft.size || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="tags"><text>标签</text><text>{{draft.tags || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="location"><text>收纳</text><text>{{draft.location || '请选择'}}</text></button>
-      <button class="upload-field" bindtap="editUploadField" data-field="notes"><text>备注</text><text>{{draft.notes || '请输入'}}</text></button>
+  <view class="studio-line"><view class="studio-card-title">衣物信息</view><button bindtap="togglePhotoTools" hover-class="tap-pressed">{{showPhotoTools?'收起图片工具':'整理图片'}}</button></view>
+  <view class="upload-fields"><view class="upload-field"><text>名称</text><input bindinput="draftName" value="{{draft.name}}" placeholder="{{draft.subcategory || '填写衣物名称'}}" maxlength="60"/></view>
+    <block wx:if="{{studioForm}}">
+      <view wx:for="{{uploadDetailSections}}" wx:for-item="section" wx:key="title"><view class="studio-card-title upload-section-title">{{section.title}}</view>
+        <button wx:for="{{section.rows}}" wx:key="key" class="upload-field" bindtap="editAttribute" data-key="{{item.key}}" hover-class="tap-pressed"><text>{{item.label}}</text><text>{{item.value || '待补充'}}</text></button>
+      </view>
+      <button class="upload-field" bindtap="editAttribute" data-key="styleNote" hover-class="tap-pressed"><text>小奇建议</text><text>{{draft.styleNote || '待补充'}}</text></button>
     </block>
-    <button class="upload-more" bindtap="toggleUploadMore" aria-expanded="{{uploadMore}}">
+    <block wx:else>
+    <button class="upload-field" bindtap="editUploadField" data-field="category" hover-class="tap-pressed"><text>分类*</text><text>{{draft.category || '请选择'}}{{draft.subcategory ? '/' + draft.subcategory : ''}}</text></button>
+    <button class="upload-field" bindtap="editUploadField" data-field="color" hover-class="tap-pressed"><text>颜色*</text><view wx:if="{{draft.color}}"><text class="upload-color-dot" style="background:{{uploadColorValue}}"></text><text>{{draft.color === '米色' ? '裸色' : draft.color === '粉色' ? '玫红' : draft.color}}系</text></view><text wx:else>请选择</text></button>
+
+    <button class="upload-field" bindtap="editUploadField" data-field="seasons" hover-class="tap-pressed"><text>季节*</text><text>{{uploadSeasonText || '请选择'}}</text></button>
+    <block wx:if="{{uploadMore}}">
+      <button class="upload-field" bindtap="editUploadField" data-field="price" hover-class="tap-pressed"><text>价格</text><text>{{draft.price || '请输入'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="purchaseDate" hover-class="tap-pressed"><text>购入时间</text><text>{{draft.purchaseDate || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="brand" hover-class="tap-pressed"><text>品牌</text><text>{{draft.brand || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="fabric" hover-class="tap-pressed"><text>面料</text><text>{{draft.fabric || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="size" hover-class="tap-pressed"><text>尺码</text><text>{{draft.size || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="tags" hover-class="tap-pressed"><text>标签</text><text>{{draft.tags || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="location" hover-class="tap-pressed"><text>收纳</text><text>{{draft.location || '请选择'}}</text></button>
+      <button class="upload-field" bindtap="editUploadField" data-field="notes" hover-class="tap-pressed"><text>备注</text><text>{{draft.notes || '请输入'}}</text></button>
+    </block>
+    <button class="upload-more" bindtap="toggleUploadMore" aria-expanded="{{uploadMore}}" hover-class="tap-pressed">
       <text>{{uploadMore ? '收起' : '填写更多'}}</text><view class="ui-chevron {{uploadMore ? 'up' : 'down'}}"></view>
     </button>
+    </block>
   </view>
-  <view class="upload-save-actions"><button bindtap="discardUpload" disabled="{{busy}}" aria-label="删除当前图片"><image src="{{asset}}trash-white.png" mode="aspectFit" /></button><button bindtap="saveItem" disabled="{{busy}}">完成</button></view>
+  <view class="upload-save-actions"><button bindtap="discardUpload" disabled="{{busy}}" aria-label="删除当前图片" hover-class="tap-pressed"><image src="{{asset}}trash-white.png" mode="aspectFit" /></button><button bindtap="saveItem" disabled="{{busy || analysisStatus}}" hover-class="tap-pressed">确认保存</button></view>
 </view>
 <view class="upload-field-overlay" wx:if="{{sheet === 'upload-field'}}" bindtap="closeSheet">
   <view class="upload-property-sheet property-{{uploadField}}" catchtap="noop">
-    <view class="upload-property-title"><text>{{uploadSheetTitle}}</text><button wx:if="{{uploadField === 'category'}}" bindtap="open" data-screen="categories" data-title="管理衣橱分类" aria-label="管理衣橱分类"><image src="{{asset}}settings-dark.png" mode="aspectFit" /></button></view>
-    <scroll-view scroll-y="{{true}}" class="upload-category-list" wx:if="{{uploadField === 'category'}}">
-      <view wx:for="{{categories}}" wx:key="id"><view class="upload-category-parent"><button bindtap="expandUploadCategory" data-name="{{item.name}}"><text>{{item.name}}</text><view class="ui-chevron {{uploadExpandedCategory === item.name ? 'down' : ''}}"></view></button><button class="category-radio-hit" bindtap="chooseUploadCategory" data-category="{{item.name}}"><text class="property-radio {{uploadCategory === item.name && !uploadSubcategory ? 'selected' : ''}}"></text></button></view><view wx:if="{{uploadExpandedCategory === item.name}}"><button wx:for="{{item.children}}" wx:for-item="child" wx:key="*this" class="upload-category-child" bindtap="chooseUploadCategory" data-category="{{item.name}}" data-value="{{child}}"><text>{{child}}</text><text class="property-radio {{uploadCategory === item.name && uploadSubcategory === child ? 'selected' : ''}}"></text></button></view></view>
+    <view class="upload-property-title"><text>{{uploadSheetTitle}}</text><button wx:if="{{uploadField === 'category'}}" bindtap="open" data-screen="categories" data-title="管理衣橱分类" aria-label="管理衣橱分类" hover-class="tap-pressed"><image src="{{asset}}settings-dark.png" mode="aspectFit" /></button></view>
+    <scroll-view enhanced show-scrollbar="{{false}}" scroll-y="{{true}}" class="upload-category-list" wx:if="{{uploadField === 'category'}}">
+      <view wx:for="{{categories}}" wx:key="id"><view class="upload-category-parent"><button bindtap="expandUploadCategory" data-name="{{item.name}}" hover-class="tap-pressed"><text>{{item.name}}</text><view class="ui-chevron {{uploadExpandedCategory === item.name ? 'down' : ''}}"></view></button><button class="category-radio-hit" bindtap="chooseUploadCategory" data-category="{{item.name}}" hover-class="tap-pressed"><text class="property-radio {{uploadCategory === item.name && !uploadSubcategory ? 'selected' : ''}}"></text></button></view><view wx:if="{{uploadExpandedCategory === item.name}}"><button wx:for="{{item.children}}" wx:for-item="child" wx:key="*this" class="upload-category-child" bindtap="chooseUploadCategory" data-category="{{item.name}}" data-value="{{child}}" hover-class="tap-pressed"><text>{{child}}</text><text class="property-radio {{uploadCategory === item.name && uploadSubcategory === child ? 'selected' : ''}}"></text></button></view></view>
     </scroll-view>
-    <view class="upload-color-grid" wx:if="{{uploadField === 'color'}}"><button wx:for="{{colors}}" wx:key="name" bindtap="chooseUploadOption" data-value="{{item.name}}"><view style="background:{{item.value}}"><text wx:if="{{uploadValue === item.name}}">✓</text></view><text>{{item.name === '米色' ? '裸色' : item.name === '粉色' ? '玫红' : item.name}}系</text></button></view>
-    <view class="upload-rating" wx:if="{{uploadField === 'rating'}}"><view><button wx:for="{{[1,2,3,4,5]}}" wx:key="*this" class="gem-heart {{uploadValue >= item ? '' : 'heart-muted'}}" bindtap="chooseUploadOption" data-value="{{item}}">♥</button></view><text>{{uploadValue >= 5 ? '非常喜欢' : uploadValue >= 4 ? '喜欢' : uploadValue >= 3 ? '还行' : '一般'}}</text></view>
-    <view class="upload-season-options" wx:if="{{uploadField === 'seasons'}}"><button wx:for="{{uploadSeasons}}" wx:key="name" bindtap="toggleUploadSeason" data-value="{{item.name}}" class="{{item.selected ? 'selected' : ''}}">{{item.label}}</button></view>
+    <view class="upload-color-grid" wx:if="{{uploadField === 'color'}}"><button wx:for="{{colors}}" wx:key="name" bindtap="chooseUploadOption" data-value="{{item.name}}" hover-class="tap-pressed"><view style="background:{{item.value}}"><text wx:if="{{uploadValue === item.name}}">✓</text></view><text>{{item.name === '米色' ? '裸色' : item.name === '粉色' ? '玫红' : item.name}}系</text></button></view>
+    <view class="upload-rating" wx:if="{{uploadField === 'rating'}}"><view><button wx:for="{{[1,2,3,4,5]}}" wx:key="*this" class="gem-heart {{uploadValue >= item ? '' : 'heart-muted'}}" bindtap="chooseUploadOption" data-value="{{item}}" hover-class="tap-pressed">♥</button></view><text>{{uploadValue >= 5 ? '非常喜欢' : uploadValue >= 4 ? '喜欢' : uploadValue >= 3 ? '还行' : '一般'}}</text></view>
+    <view class="upload-season-options" wx:if="{{uploadField === 'seasons'}}"><button wx:for="{{uploadSeasons}}" wx:key="name" bindtap="toggleUploadSeason" data-value="{{item.name}}" class="{{item.selected ? 'selected' : ''}}" hover-class="tap-pressed">{{item.label}}</button></view>
     <input wx:if="{{uploadField === 'price' || uploadField === 'notes'}}" class="upload-property-input" placeholder="{{uploadField === 'price' ? '请输入价格' : '请输入备注'}}" value="{{uploadValue}}" bindinput="input" data-field="uploadValue" type="{{uploadField === 'price' ? 'digit' : 'text'}}" />
     <view wx:if="{{uploadField === 'purchaseDate'}}">
-      <button class="purchase-date-value" bindtap="openPurchaseCalendar"><image src="{{asset}}calendar-dark.png" mode="aspectFit" /><text>{{uploadValue || '请选择日期'}}</text></button>
+      <button class="purchase-date-value" bindtap="openPurchaseCalendar" hover-class="tap-pressed"><image src="{{asset}}calendar-dark.png" mode="aspectFit" /><text>{{uploadValue || '请选择日期'}}</text></button>
       <view class="purchase-calendar" wx:if="{{purchaseCalendarOpen}}">
-        <view class="purchase-calendar-nav"><button bindtap="changePurchaseMonth" data-delta="-12" aria-label="上一年"><view class="ui-chevron left"></view><view class="ui-chevron left"></view></button><button bindtap="changePurchaseMonth" data-delta="-1" aria-label="上个月"><view class="ui-chevron left"></view></button><text>{{purchaseYear}} 年 {{purchaseMonth}} 月</text><button bindtap="changePurchaseMonth" data-delta="1" aria-label="下个月"><view class="ui-chevron"></view></button><button bindtap="changePurchaseMonth" data-delta="12" aria-label="下一年"><view class="ui-chevron"></view><view class="ui-chevron"></view></button></view>
-        <view class="purchase-calendar-grid"><text wx:for="{{['日','一','二','三','四','五','六']}}" wx:key="*this">{{item}}</text><button wx:for="{{purchaseDays}}" wx:key="key" bindtap="selectPurchaseDay" data-date="{{item.date}}" class="{{item.date === uploadValue ? 'selected' : ''}}" disabled="{{!item.date}}">{{item.day}}</button></view>
+        <view class="purchase-calendar-nav"><button bindtap="changePurchaseMonth" data-delta="-12" aria-label="上一年" hover-class="tap-pressed"><view class="ui-chevron left"></view><view class="ui-chevron left"></view></button><button bindtap="changePurchaseMonth" data-delta="-1" aria-label="上个月" hover-class="tap-pressed"><view class="ui-chevron left"></view></button><text>{{purchaseYear}} 年 {{purchaseMonth}} 月</text><button bindtap="changePurchaseMonth" data-delta="1" aria-label="下个月" hover-class="tap-pressed"><view class="ui-chevron"></view></button><button bindtap="changePurchaseMonth" data-delta="12" aria-label="下一年" hover-class="tap-pressed"><view class="ui-chevron"></view><view class="ui-chevron"></view></button></view>
+        <view class="purchase-calendar-grid"><text wx:for="{{['日','一','二','三','四','五','六']}}" wx:key="*this">{{item}}</text><button wx:for="{{purchaseDays}}" wx:key="key" bindtap="selectPurchaseDay" data-date="{{item.date}}" class="{{item.date === uploadValue ? 'selected' : ''}}" disabled="{{!item.date}}" hover-class="tap-pressed">{{item.day}}</button></view>
       </view>
     </view>
     <view wx:if="{{uploadField === 'brand' || uploadField === 'fabric' || uploadField === 'size' || uploadField === 'tags' || uploadField === 'location'}}">
-      <view class="upload-option-input"><input data-field="uploadSearch" value="{{uploadSearch}}" bindinput="searchUploadOptions" placeholder="{{uploadField === 'brand' ? '搜索品牌名称' : uploadField === 'fabric' ? '请输入面料' : uploadField === 'size' ? '请输入尺码' : uploadField === 'tags' ? '请新建标签分组' : '请新建收纳位置'}}" /><button wx:if="{{uploadField !== 'brand'}}" bindtap="addUploadOption">＋</button></view>
+      <view class="upload-option-input"><input data-field="uploadSearch" value="{{uploadSearch}}" bindinput="searchUploadOptions" placeholder="{{uploadField === 'brand' ? '搜索品牌名称' : uploadField === 'fabric' ? '请输入面料' : uploadField === 'size' ? '请输入尺码' : uploadField === 'tags' ? '请新建标签分组' : '请新建收纳位置'}}" /><button wx:if="{{uploadField !== 'brand'}}" bindtap="addUploadOption" hover-class="tap-pressed">＋</button></view>
       <view wx:if="{{uploadField !== 'tags' && uploadField !== 'location'}}" class="upload-options-label">{{uploadField === 'tags' ? '我建的标签' : uploadField === 'location' ? '收纳位置' : '近期添加'}}</view>
-      <view wx:if="{{uploadField !== 'tags' && uploadField !== 'location'}}" class="upload-option-chips"><button wx:for="{{uploadRecent}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}">{{item}}</button><button wx:if="{{uploadField === 'tags' || uploadField === 'location'}}" bindtap="openTagInput">＋</button></view>
-      <view wx:if="{{uploadField === 'tags' || uploadField === 'location'}}"><view wx:for="{{uploadGroups}}" wx:key="name" wx:for-item="group"><view class="upload-options-label">{{group.name}}</view><view class="upload-option-chips"><button wx:for="{{group.values}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}">{{item}}</button><button bindtap="openTagInput" data-index="{{index}}">+</button></view></view></view>
+      <view wx:if="{{uploadField !== 'tags' && uploadField !== 'location'}}" class="upload-option-chips"><button wx:for="{{uploadRecent}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}" hover-class="tap-pressed">{{item}}</button><button wx:if="{{uploadField === 'tags' || uploadField === 'location'}}" bindtap="openTagInput" hover-class="tap-pressed">＋</button></view>
+      <view wx:if="{{uploadField === 'tags' || uploadField === 'location'}}"><view wx:for="{{uploadGroups}}" wx:key="name" wx:for-item="group"><view class="upload-options-label">{{group.name}}</view><view class="upload-option-chips"><button wx:for="{{group.values}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}" hover-class="tap-pressed">{{item}}</button><button bindtap="openTagInput" data-index="{{index}}" hover-class="tap-pressed">+</button></view></view></view>
       <view wx:if="{{uploadField !== 'tags' && uploadField !== 'location'}}" class="upload-options-label">{{uploadField === 'brand' ? '热门' : '常用'}}</view>
-      <view class="upload-option-chips"><button wx:for="{{uploadChoices}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}">{{item}}</button></view>
+      <view class="upload-option-chips"><button wx:for="{{uploadChoices}}" wx:key="*this" data-value="{{item}}" bindtap="chooseUploadOption" class="{{uploadValue === item ? 'selected' : ''}}" hover-class="tap-pressed">{{item}}</button></view>
     </view>
-    <button wx:if="{{uploadField !== 'category'}}" class="black-button upload-property-confirm" bindtap="confirmUploadField">确定</button>
+    <button wx:if="{{uploadField !== 'category'}}" class="black-button upload-property-confirm" bindtap="confirmUploadField" hover-class="tap-pressed">确定</button>
   </view>
 </view>
-<view class="upload-tag-overlay" wx:if="{{tagInputOpen}}"><view><text>输入标签内容</text><textarea placeholder="请输入名称" value="{{tagInput}}" bindinput="input" data-field="tagInput" maxlength="40"></textarea><view><button bindtap="closeTagInput">取消</button><button bindtap="saveTagInput">确认</button></view></view></view>
+<view class="upload-tag-overlay" wx:if="{{tagInputOpen}}"><view><text>输入标签内容</text><textarea placeholder="请输入名称" value="{{tagInput}}" bindinput="input" data-field="tagInput" maxlength="40"></textarea><view><button bindtap="closeTagInput" hover-class="tap-pressed">取消</button><button bindtap="saveTagInput" hover-class="tap-pressed">确认</button></view></view></view>

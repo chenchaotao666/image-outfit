@@ -33,3 +33,23 @@ test('HTTP requires session and rejects retired detection route without calling 
  assert.equal((await post('/api/analyze',input,token)).status,410);assert.equal(calls,0);
  assert.equal((await fetch(base+'/api/session',{method:'POST',headers:{Origin:'https://evil.example'},body:'{}'})).status,403);
 });
+
+test('wardrobe uploads require login, deduplicate per owner and serve the original image bytes', async t => {
+  const server = http.createServer(createApi({production:false}));
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:'+server.address().port+'/api';
+  const post = (path,data,token) => fetch(base+path,{method:'POST',headers:token ? {Authorization:'Bearer '+token} : {},body:JSON.stringify(data)});
+  const upload = token => post('/wardrobe/photos',{image:input.images.face},token);
+  assert.equal((await upload()).status,401);
+  const {token} = await (await post('/session',{})).json();
+  const {id} = await (await upload(token)).json();
+  assert.match(id,/^[a-f0-9]{64}$/);
+  assert.deepEqual(await (await upload(token)).json(),{id});
+  const other = await (await post('/session',{})).json();
+  assert.notEqual((await (await upload(other.token)).json()).id,id);
+  const photo = await fetch(base+'/wardrobe/photos/'+id);
+  assert.equal(photo.headers.get('content-type'),'image/jpeg');
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()),fs.readFileSync('miniprogram/assets/face.jpg'));
+  assert.equal((await post('/wardrobe/photos',{image:'data:image/png;base64,aGVsbG8='},token)).status,400);
+});

@@ -94,20 +94,135 @@ def garment_mask(source, outlines):
     return mask.resize(source.size, Image.Resampling.LANCZOS)
 
 
+def guided_garment_mask(source, outlines, box, color):
+    """Use the complete garment box independently from the possibly partial outline."""
+    import cv2
+    cv2.setNumThreads(2)
+    preview = source.copy()
+    preview.thumbnail((850, 850), Image.Resampling.LANCZOS)
+    pixels = np.asarray(preview)
+    rgb = np.ascontiguousarray(pixels[:, :, :3])
+    h, w = rgb.shape[:2]
+    left, top, right, bottom = np.rint(np.array(box) * [w, h, w, h] / 1000).astype(int)
+    bw, bh = right-left, bottom-top
+    if min(bw, bh) < 3:
+        raise ValueError('Garment box too small')
+    yy, xx = np.ogrid[:h, :w]
+    dx = (xx-(left+right)/2) / bw
+    dy = (yy-(top+bottom)/2) / bh
+    inside = (abs(dx) <= .5) & (abs(dy) <= .5)
+    search = (abs(dx) < .67) & (abs(dy) < .65) & (pixels[:, :, 3] > 0)
+    hint = np.zeros((h, w), np.uint8)
+    for path in outlines or []:
+        points = np.rint(np.array(path) * [(w-1)/1000, (h-1)/1000]).astype(np.int32)
+        cv2.fillPoly(hint, [points], 1)
+
+    # Keep the body silhouette as a soft prior. The inner T-shirt, trousers and
+    # shoes are separated below using appearance and their own individual boxes.
+    body = np.asarray(foreground_mask(preview))
+    material = inside & (body >= 90)
+    if material.sum() < .06 * bw * bh:
+        material = inside & (pixels[:, :, 3] > 0)
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    sample = material & (abs(dy)<.40)
+    if not sample.any():
+        raise ValueError('Missing garment evidence')
+    if color:
+        target = cv2.cvtColor(np.uint8([[color]]), cv2.COLOR_RGB2LAB)[0, 0]
+        delta = lab-target
+        delta[:, :, 0] *= .38  # catalogue colours describe a family, not an exposure
+        score = np.linalg.norm(delta, axis=2)
+        sample &= score <= np.percentile(score[sample], 48)
+    elif (sample & (hint > 0)).sum() > .15*sample.sum():
+        sample &= hint > 0
+    median = np.median(lab[sample], axis=0)
+    distance = np.linalg.norm(lab-median, axis=2)
+    spread = np.clip(np.percentile(distance[sample], 88)+8, 15, 46)
+    similar = distance < spread
+    region = search & (similar | ((hint > 0) & (body > 95)))
+    core = material & similar & (abs(dy)<.42)
+    if not core.any():
+        raise ValueError('No garment core')
+    labels = np.zeros((h, w), np.uint8)
+    labels[search] = cv2.GC_PR_BGD
+    labels[region] = cv2.GC_PR_FGD
+    labels[core & (distance <= np.percentile(distance[core], 26))] = cv2.GC_FGD
+    # When the fabric is cool or neutral, exposed skin connected to surrounding
+    # pixels can otherwise be absorbed into a short sleeve (especially in shadow).
+    chroma = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb)
+    fabric_cr = np.median(chroma[:, :, 1][sample])
+    if fabric_cr < 133 and color:
+        skin = (chroma[:, :, 1] >= max(139, fabric_cr+13)) & (chroma[:, :, 2] < 126)
+        skin &= np.linalg.norm(lab[:, :, 1:]-median[1:], axis=2) > 15
+        labels[skin & (distance > spread)] = cv2.GC_BGD
+    labels[pixels[:, :, 3] == 0] = cv2.GC_BGD
+    if not np.any(labels == cv2.GC_BGD):
+        labels[[0, -1], :] = cv2.GC_BGD
+        labels[:, [0, -1]] = cv2.GC_BGD
+    cv2.grabCut(rgb, labels, None, np.zeros((1, 65), np.float64),
+                np.zeros((1, 65), np.float64), 4, cv2.GC_INIT_WITH_MASK)
+    mask = (labels & 1).astype(np.uint8)
+    count, components, stats, _ = cv2.connectedComponentsWithStats(mask)
+    keep = [i for i in range(1,count) if stats[i,cv2.CC_STAT_AREA] >= max(4, bw*bh*.004)
+            and np.any(core & (components == i))]
+    mask = np.isin(components, keep).astype(np.uint8)
+    _, _, mw, mh = cv2.boundingRect(mask)
+    if mw < bw*.39 or mh < bh*.49 or np.count_nonzero(mask & inside) < bw*bh*.12:
+        raise ValueError('Incomplete garment')
+    if color and np.median(score[mask > 0]) > 56:
+        raise ValueError('Garment color mismatch')
+    return Image.fromarray(mask * 255).resize(source.size, Image.Resampling.LANCZOS)
+
+
+def bring_shoes_together(image):
+    """Remove the standing gap between shoes without altering either shoe."""
+    import cv2
+    mask = np.asarray(image.getchannel('A')) > 127
+    _, components, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    if len(stats) < 3:
+        return image
+    ids = sorted(range(1,len(stats)), key=lambda i: stats[i,4], reverse=True)
+    a,b = sorted(ids[:2], key=lambda i: stats[i,0])
+    if stats[b,4] < stats[a,4]*.33 or stats[a,4] < stats[b,4]*.33:
+        return image
+    if sum(stats[i,4] for i in ids[2:]) > mask.sum()*.02:
+        return image
+    gap = int(stats[b,0]-stats[a,0]-stats[a,2])
+    gutter = max(4, round(image.height*.08))
+    if gap <= gutter+4:
+        return image
+    split = int(stats[b,0]-gap//2)
+    shift = gap-gutter
+    result = Image.new('RGBA',(image.width-shift,image.height))
+    result.paste(image.crop((0,0,split,image.height)),(0,0))
+    result.alpha_composite(image.crop((split,0,image.width,image.height)),(split-shift,0))
+    return result
+
+
 def cutout(data):
     source = Image.open(io.BytesIO(base64.b64decode(data['image'].split(',', 1)[1], validate=True)))
     source = ImageOps.exif_transpose(source).convert('RGBA')
     source.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
     outlines = data.get('outlines')
-    alpha = garment_mask(source, outlines) if outlines else foreground_mask(source)
+    box = data.get('garmentBox')
+    if not box and outlines and data.get('colorRGB'):
+        # Older recognitions can omit a box. Colours still help reject bare skin.
+        points = np.concatenate([np.asarray(path) for path in outlines])
+        box = [*points.min(axis=0), *points.max(axis=0)]
+    if box:
+        alpha = guided_garment_mask(source, outlines, box, data.get('colorRGB'))
+    else:
+        alpha = garment_mask(source, outlines) if outlines else foreground_mask(source)
     # Preserve transparent pixels already present in the original image.
     alpha = Image.fromarray(np.uint8(np.asarray(alpha, dtype=np.float32) * np.asarray(source.getchannel('A'), dtype=np.float32) / 255))
     source.putalpha(alpha)
-    if outlines:
-        bounds = alpha.getbbox()
+    if outlines or box:
+        bounds = alpha.point(lambda x: 255 if x > 16 else 0).getbbox()
         if not bounds:
             raise ValueError('Empty garment')
         source = source.crop(bounds)
+        if data.get('shoes'):
+            source = bring_shoes_together(source)
     if data.get('white'):
         background = Image.new('RGBA', source.size, 'white')
         source = Image.alpha_composite(background, source)

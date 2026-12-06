@@ -1,11 +1,16 @@
+const {gridGuides} = require('../../utils/outfit-templates');
 const workspace = require('./workspace');
 const documents = require('../../../../shared/account-document');
 const { data, onShow, onUnload, ...actions } = workspace;
 
 Component({
-  properties: { destination: Object },
+  properties: { destination: Object, night: Boolean },
   data,
   observers: {
+    'layout, canvasItems, showTemplate'(layout, pieces, visible) {
+      if(!visible || (layout !== 0 && layout !== 1))return;
+      this.setData({guideCells:gridGuides(layout,pieces || [])});
+    },
     destination(entry) {
       if (this.mounted && entry) this.activate(entry);
     },

@@ -147,3 +147,25 @@ test('mini-program saves old local records, queues successive edits and recovers
   await reporters.remove(row);
   assert.deepEqual(await reporters.list(), []);
 });
+
+test('old shop snapshots omit requests and proposal references and keep personal collections', () => {
+  const db = openDatabase(':memory:');
+  try {
+    const { userId } = db.login('legacy-shop');
+    const value = {
+      requests: [{ id:'request-1' }],
+      outfits: [{ id:'personal', requestId:'' }, { id:'proposal', requestId:'request-1' }],
+      favorites: ['personal','proposal'], likes: ['proposal'],
+      topics: [{ id:'saved', items:['personal','proposal'] }],
+      comments: { personal:['keep'], proposal:['old'] },
+      profile: { name:'用户' }
+    };
+    db.putDocument(userId, 'bangda', { revision:0, mutation:'offline-write', value });
+    assert.deepEqual(db.document(userId, 'bangda').value, {
+      outfits:[{ id:'personal' }], favorites:['personal'], likes:[],
+      topics:[{ id:'saved', items:['personal'] }], comments:{ personal:['keep'] }, profile:value.profile
+    });
+    db.putDocument(userId, 'wardrobe', { revision:0, mutation:'wardrobe-write', value:{ looks:[{ sourceOutfitId:'proposal' }] } });
+    assert.deepEqual(db.document(userId, 'wardrobe').value.looks, [{ sourceOutfitId:'proposal' }]);
+  } finally { db.close(); }
+});

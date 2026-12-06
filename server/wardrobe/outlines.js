@@ -12,4 +12,8 @@ function validOutlines(outlines) {
     return Math.abs(area) >= 2;
   });
 }
-module.exports = { validOutlines };
+function validBox(box) {
+  return Array.isArray(box) && box.length === 4 && box.every(n=>Number.isFinite(n) && n>=0 && n<=1000) &&
+    box[2]-box[0]>=3 && box[3]-box[1]>=3;
+}
+module.exports = { validOutlines, validBox };

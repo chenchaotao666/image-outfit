@@ -1,0 +1,5 @@
+<view wx:if="{{screen==='referenceLook'}}" class="studio-page ref-detail">
+  <view class="studio-card"><view class="studio-card-title">{{referenceDetail.title}}</view><view class="ref-gallery"><view wx:for="{{referenceDetail.items}}" wx:key="id"><image src="{{item.image}}" mode="aspectFit"/><text>{{item.name}}</text></view></view></view>
+  <view wx:if="{{referencePhotos.length}}" class="studio-card"><view class="studio-card-title">相似穿搭 · {{referencePhotos.length}} 张</view><view class="ref-gallery"><image wx:for="{{referencePhotos}}" wx:key="id" src="{{item.thumb}}" data-url="{{item.photo}}" bindtap="previewReference" mode="aspectFill" lazy-load/></view></view>
+  <view class="ref-nav"><button hover-class="tap-pressed" disabled="{{referenceIndex===0}}" data-step="-1" bindtap="moveReference">上一套</button><button hover-class="tap-pressed" class="gold-button" bindtap="saveReference">{{referenceSaved?'已保存':'保存到我的搭配'}}</button><button hover-class="tap-pressed" disabled="{{referenceIndex+1>=referenceTotal}}" data-step="1" bindtap="moveReference">下一套</button></view>
+</view>

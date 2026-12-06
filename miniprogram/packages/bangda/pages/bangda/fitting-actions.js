@@ -1,9 +1,13 @@
+const {fittingScenes,outfitOccasions} = require('../../../../shared/outfit-scenes');
+const drawLookPiece = require('../../../../shared/draw-look-piece');
 const api = require('../../../../shared/account-api');
-const customModel = require('../../utils/custom-model');
+const wardrobe = require('../../../../shared/closet-store');
+const navigation = require('../../../../shared/wardrobe-navigation');
+const customModel = require('../../../../shared/person-photo');
 
 const {addTemplatePiece} = require('../../utils/outfit-templates');
 
-const modelOptions = ['auto', 'female', 'male', 'custom'];
+const modelOptions = ['auto', 'custom'];
 
 function modelPreferenceKey(owner) {
   return 'try-on.selected-model.' + api.BASE + '.' + (owner || 'guest');
@@ -26,11 +30,12 @@ async function sourceImage(src) {
   return 'data:image/' + type + ';base64,' + data;
 }
 
-async function renderBoard(pieces, images) {
+async function renderBoard(pieces, images, portrait, background) {
   if (pieces.length === 1 || !wx.createOffscreenCanvas) return;
   // Individual files remain full-detail references, even on devices without a canvas exporter.
   const size = 1024;
-  const canvas = wx.createOffscreenCanvas({type:'2d',width:size,height:size});
+  const boardHeight = portrait ? Math.round(size*4/3) : size;
+  const canvas = wx.createOffscreenCanvas({type:'2d',width:size,height:boardHeight});
   if (!canvas.toDataURL) return;
   const ctx = canvas.getContext('2d');
   const sources = await Promise.all(images.map(src=>new Promise((resolve,reject)=>{
@@ -39,33 +44,38 @@ async function renderBoard(pieces, images) {
     img.onerror = reject;
     img.src = src;
   })));
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = background && background!=='transparent' ? background : '#ffffff';
+  ctx.fillRect(0,0,size,boardHeight);
   for (const [i,piece] of pieces.entries()) {
     const img = sources[i], box = size * piece.size / 100;
-    const height = box * (piece.heightRatio || 1);
+    const height = boardHeight * piece.size / 100 * (piece.heightRatio || 1);
     const ratio = Math.min(box/img.width,height/img.height);
     const w = img.width*ratio, h = img.height*ratio;
-    ctx.drawImage(img,size*piece.x/100+(box-w)/2,size*piece.y/100+(height-h)/2,w,h);
+    drawLookPiece(ctx,img,piece,size*piece.x/100+(box-w)/2,boardHeight*piece.y/100+(height-h)/2,w,h);
   }
   const board = canvas.toDataURL('image/jpeg',0.9);
   return /^data:image\/(jpeg|png);base64,/.test(board) ? board : undefined;
 }
 
 module.exports = {
-  openFitting() {
+  openFittingSettings() { this.openFitting('settings'); },
+  openFitting(panel) {
     const pieces = this.data.canvasItems.slice().sort((a,b)=>a.z-b.z);
     const owner = api.cachedUser();
     const savedModel = wx.getStorageSync(modelPreferenceKey(owner));
-    const model = modelOptions.includes(savedModel) ? savedModel : 'auto';
+    const model = modelOptions.includes(savedModel) ? savedModel : 'custom';
     const photo = customModel.savedPhoto(owner);
-    const signature = JSON.stringify(pieces.map(p=>[p.id,p.editorImage||p.image,p.x,p.y,p.size,p.heightRatio || 1,p.z]));
+    const signature = JSON.stringify([this.data.portraitBoard,this.data.boardColor,this.data.outfitOccasion,pieces.map(p=>[p.id,p.editorImage||p.image,p.x,p.y,p.size,p.heightRatio || 1,p.z,p.angle || 0,!!p.flipped])]);
     if (signature !== this.fittingSignature || owner !== this.fittingPhotoOwner || photo !== this.data.fittingPersonPhoto || model !== this.data.fittingModel) {
       this.fittingPhotoOwner = owner;
       this.fittingSignature = signature;
       this.fittingRun = null;
       this.pendingFitting = null;
       this.setData({fittingModel:model,fittingPersonPhoto:photo,fittingResult:null,fittingBusy:false,fittingError:''});
+    }
+    if (panel === 'settings') {
+      this.setData({sheet:'fitting', fittingResult:null});
+      return;
     }
     const {tryOnId, fittingResult, fittingBusy} = this.data;
     this.setData({
@@ -85,6 +95,17 @@ module.exports = {
       wx.showToast({title:'本次已选中，未能记住此选项',icon:'none'});
     }
   },
+  openFittingPortraits() {
+    if (this.data.fittingBusy || this.awaitingPortrait) return;
+    this.awaitingPortrait = true;
+    wx.navigateTo({
+      url: navigation.wardrobePage + '?picker=portrait',
+      fail: () => {
+        this.awaitingPortrait = false;
+        wx.showToast({title:'无法打开人物照管理',icon:'none'});
+      }
+    });
+  },
   async chooseFittingPhoto() {
     if (this.data.fittingBusy || this.fittingPhotoPicker) return;
     const picker = {};
@@ -97,7 +118,8 @@ module.exports = {
         count:1, mediaType:['image'], sourceType:['album'], success:resolve, fail:reject
       }));
       if (this.fittingPhotoPicker !== picker || this.data.sheet !== 'fitting') return;
-      copy = await customModel.copyPhoto(file.tempFiles[0].tempFilePath);
+      const photo=file.tempFiles?.[0];
+      copy = await customModel.copyPhoto(photo?.tempFilePath,photo?.size);
       if (this.fittingPhotoPicker !== picker || this.data.sheet !== 'fitting' || owner !== api.cachedUser()) return;
       customModel.replacePhoto(owner, copy);
       this.fittingPhotoOwner = owner;
@@ -106,7 +128,7 @@ module.exports = {
       copy = null;
     } catch (error) {
       if (this.fittingPhotoPicker === picker && !/cancel/i.test(error.errMsg || '')) {
-        this.setData({fittingError:'模特照片保存失败，请检查本机存储空间后重试'});
+        this.setData({fittingError:customModel.photoError(error)});
       }
     } finally {
       if (copy) customModel.discard(copy);
@@ -155,8 +177,14 @@ module.exports = {
       if (fittingModel === 'custom' && owner !== this.fittingPhotoOwner) throw Error('登录账号已更改，请重新打开试穿面板');
       if (!this.pendingFitting || this.pendingFitting.owner !== owner) {
         const images = await Promise.all(pieces.map(piece=>sourceImage(piece.editorImage || piece.image)));
-        const board = await renderBoard(pieces,images).catch(()=>undefined);
+        const board = await renderBoard(pieces,images,this.data.portraitBoard,this.data.boardColor).catch(()=>undefined);
+        const items = pieces.map((piece,index)=>({
+          imageIndex:index, name:String(piece.title || piece.name || '').slice(0,100),
+          category:String(piece.category || '').slice(0,60), subcategory:String(piece.subcategory || '').slice(0,60)
+        })).filter(item=>item.name || item.category || item.subcategory);
         const input = {model:fittingModel,images};
+        if (items.length) input.items=items;
+        if(this.data.studioEditor && [...fittingScenes,...outfitOccasions].includes(this.data.outfitOccasion))input.scene=this.data.outfitOccasion;
         if (fittingModel === 'custom') input.personPhoto = await sourceImage(fittingPersonPhoto);
         const detailLength = images.reduce((length,src)=>length+src.length, input.personPhoto?.length || 0);
         const limit = 31*1024*1024;
@@ -164,6 +192,7 @@ module.exports = {
         else if (detailLength > limit) {
           if (!board) throw Error('参考图总大小过大，请减少搭配图后重试');
           input.images = [board];
+          if (items.length) input.items = items.map(item=>({...item,imageIndex:0}));
         }
         if (this.fittingRun !== run) return;
         const {id} = await api.call('/wardrobe/try-on','POST',input,owner);
@@ -181,8 +210,27 @@ module.exports = {
           throw Error(status.error);
         }
         if (status.status==='completed') {
+          if(this.data.studioEditor){
+            await api.call('/wardrobe/try-on/'+id+'/attach','POST',{},owner);
+            if(this.fittingRun!==run || api.cachedUser()!==owner)return;
+            const savedPieces=await require('../../utils/personal-outfit').retainImportedBoards(pieces);
+            if(this.fittingRun!==run || api.cachedUser()!==owner)return;
+            const layers=savedPieces.map(p=>({id:p.id,itemId:p.garmentId || '',productId:p.garmentId?'':p.id,title:p.title,image:p.editorImage || p.image,angle:Number(p.angle) || 0, flipped:Boolean(p.flipped),x:p.x,y:p.y,width:p.size,height:p.size*(p.heightRatio || 1)}));
+            wardrobe.update(s=>{
+              s.fittings=[{id,portraitBoard:!!this.data.portraitBoard,background:this.data.boardColor,occasion:this.data.outfitOccasion || '',title:this.data.outfitTitle || 'AI 试穿',createdAt:Date.now(),layers},...(s.fittings || []).filter(row=>row.id!==id)];
+              const look=s.looks.find(l=>l.id===this.data.remakeLookId);
+              if(look){look.tryOnId=id;look.tryOnPieceIds=pieces.map(p=>p.id);}
+            });
+            this.setData({
+              tryOnId:id,
+              tryOnPieceIds:pieces.map(p=>p.id),
+              ...(this.data.view === 'editor' ? {showLookFitting:true} : {}),
+              ...(this.data.sheet === 'fitting' ? {sheet:''} : {}),
+            });
+          }
           this.pendingFitting=null;
           this.setData({fittingResult:{id,image:status.image,owner,pieceIds:pieces.map(p=>p.id)}});
+          if(this.data.studioEditor && this.entry?.fitting)this.triggerEvent('resultready',{id});
           break;
         }
       }

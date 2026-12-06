@@ -1,3 +1,4 @@
+const {refreshSimulatorStorage} = require('../../../shared/image-storage');
 const ownedName = /^(?:closet|cutout)-[a-z0-9]+\.(?:png|jpe?g|webp)$/i;
 const fileInText = /(?:closet|cutout)-[a-z0-9]+\.(?:png|jpe?g|webp)/gi;
 
@@ -47,17 +48,5 @@ function removeUnusedPhotos() {
     // If any reference source cannot be inspected, leave all files in place.
     return 0;
   }
-}
-async function refreshSimulatorStorage() {
-  if (wx.getDeviceInfo?.().platform !== 'devtools') return false;
-  const fs = wx.getFileSystemManager();
-  const dirPath = wx.env.USER_DATA_PATH + '/wardrobe-quota-' + require('./closet-store').uid();
-  // DevTools caches directory sizes across recompiles and misses host-side deletions.
-  // Removing our own empty directory through its async API invalidates that tally.
-  try {
-    await new Promise((resolve,reject) => fs.mkdir({dirPath, success:resolve, fail:reject}));
-    await new Promise((resolve,reject) => fs.rmdir({dirPath, recursive:false, success:resolve, fail:reject}));
-    return true;
-  } catch { return false; }
 }
 module.exports = {removeUnusedPhotos, refreshSimulatorStorage};
