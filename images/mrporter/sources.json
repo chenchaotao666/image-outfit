@@ -1,0 +1,9 @@
+{
+  "source": "mrporter",
+  "images": [],
+  "rights": "未取得公开展示或商业使用授权。",
+  "requested": 200,
+  "count": 0,
+  "status": "blocked",
+  "note": "公开页面的直接请求两次返回 HTTP 403。"
+}

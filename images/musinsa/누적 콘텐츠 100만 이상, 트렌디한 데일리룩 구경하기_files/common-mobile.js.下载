@@ -1,0 +1,59 @@
+(function () {
+  'use strict';
+
+  const makeDraggable = (sliderElement) => {
+      let pos = { left: 0, x: 0 };
+      if (!sliderElement.classList.contains('set-draggable')) {
+          sliderElement.classList.add('set-draggable');
+      }
+      const onDragStart = (e) => {
+          if (e.cancelable) {
+              e.preventDefault();
+              pos = {
+                  left: sliderElement.scrollLeft || 0,
+                  x: e.clientX,
+              };
+              sliderElement.style.setProperty('cursor', 'grabbing');
+              sliderElement.style.setProperty('pointer-events', 'none');
+              sliderElement.style.setProperty('scroll-snap-type', 'none');
+              sliderElement.style.setProperty('scroll-behavior', 'auto');
+              document.addEventListener('mouseup', onMouseUp);
+              document.addEventListener('mousemove', onMouseMove);
+          }
+      };
+      const onMouseUp = (e) => {
+          var _a;
+          if (e.cancelable) {
+              e.preventDefault();
+              document.removeEventListener('mousemove', onMouseMove);
+              document.removeEventListener('mouseup', onMouseUp);
+              sliderElement.style.removeProperty('pointer-events');
+              sliderElement.style.removeProperty('scroll-snap-type');
+              sliderElement.style.removeProperty('scroll-behavior');
+              (_a = sliderElement.parentElement) === null || _a === void 0 ? void 0 : _a.style.removeProperty('cursor');
+          }
+      };
+      const onMouseMove = (e) => {
+          const dx = e.clientX - pos.x;
+          sliderElement.scrollLeft = pos.left - dx;
+      };
+      sliderElement.draggable = true;
+      sliderElement.addEventListener('dragstart', onDragStart);
+      return () => {
+          sliderElement.draggable = false;
+          sliderElement.removeEventListener('dragstart', onDragStart);
+      };
+  };
+
+  if (!window.mss) {
+      window.mss = {};
+  }
+  window.mss.makeDraggable = makeDraggable;
+  window.addEventListener('DOMContentLoaded', () => {
+      const draggableElemenmts = document.querySelectorAll('.set-draggable');
+      draggableElemenmts.forEach((el) => {
+          makeDraggable(el);
+      });
+  });
+
+})();

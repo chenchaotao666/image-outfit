@@ -1,0 +1,9 @@
+{
+  "source": "zalando",
+  "images": [],
+  "rights": "未取得公开展示或商业使用授权。",
+  "requested": 200,
+  "count": 0,
+  "status": "blocked",
+  "note": "首次连接超时，重试返回 HTTP 403。"
+}

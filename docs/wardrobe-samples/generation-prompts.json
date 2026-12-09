@@ -1,0 +1,37 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "file": "mens-white-oxford-shirt.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Men's white cotton Oxford button-down long sleeve shirt, buttoned, subtle cotton weave, sleeves extended naturally. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "womens-navy-striped-tshirt.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Women's ivory and navy horizontal Breton stripe short sleeve cotton T-shirt, round neck. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "womens-cream-knit-sweater.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Women's cream oatmeal chunky cable-knit crewneck long sleeve sweater. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "mens-sage-hoodie.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Men's muted sage green pullover cotton hoodie, kangaroo pocket and matching drawstrings. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "womens-blue-straight-jeans.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Women's medium blue denim high-waisted straight-leg jeans, subtle natural wash, full length. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "mens-black-tailored-trousers.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Men's black tailored wool blend straight-leg suit trousers, pressed front creases, full length. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "womens-khaki-wide-leg-pants.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Women's warm khaki high-waisted wide-leg cotton chino pants, full length. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    },
+    {
+      "file": "mens-gray-joggers.png",
+      "prompt": "Use case: product-mockup. Generate one square photorealistic wardrobe catalog photograph, ONE garment only. Subject: Men's heather gray cotton fleece jogger sweatpants with elastic waistband, drawstrings and cuffed ankles, full length. Top-down front-view flat lay, neatly arranged and centered on a uniform very light warm gray/off-white studio background. Complete garment visible with 6 percent clear padding on all sides; realistic construction, seams and fabric texture, subtle natural folds, soft diffused light and faint soft contact shadow. Match a refined consistent e-commerce clothing catalog style. No person, mannequin, hanger, accessories, labels, branding, text, watermarks, collage or border. Square composition."
+    }
+  ]
+}

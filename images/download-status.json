@@ -1,0 +1,45 @@
+{
+  "updatedAt": "2026-12-09T09:53:24.233Z",
+  "sources": [
+    {
+      "source": "wear",
+      "requested": 200,
+      "count": 200,
+      "bytes": 57611715,
+      "status": "complete",
+      "note": "先前下载的 200 张，已按来源迁移。"
+    },
+    {
+      "source": "musinsa",
+      "requested": 200,
+      "count": 21,
+      "bytes": 1815557,
+      "status": "partial",
+      "note": "已从保存网页提取 21 张穿搭图片；目标 200 张，尚差 179 张。"
+    },
+    {
+      "source": "codibook",
+      "requested": 200,
+      "count": 0,
+      "bytes": 0,
+      "status": "blocked",
+      "note": "直接连接多次超时或失败，浏览器显示 403 Forbidden。"
+    },
+    {
+      "source": "mrporter",
+      "requested": 200,
+      "count": 0,
+      "bytes": 0,
+      "status": "blocked",
+      "note": "公开页面的直接请求两次返回 HTTP 403。"
+    },
+    {
+      "source": "zalando",
+      "requested": 200,
+      "count": 0,
+      "bytes": 0,
+      "status": "blocked",
+      "note": "首次连接超时，重试返回 HTTP 403。"
+    }
+  ]
+}
