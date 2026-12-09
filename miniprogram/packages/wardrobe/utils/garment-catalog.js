@@ -10,7 +10,7 @@ const groups = {
 };
 const colors = {米白:'#e9e2ce',白色:'#fff',黑色:'#222',灰色:'#96938e',驼色:'#ae946c',棕色:'#86634c',红色:'#c4524a',粉色:'#db9d98',橙色:'#d39b67',黄色:'#d1b34f',绿色:'#789071',蓝色:'#6389aa',藏青:'#354563',紫色:'#958199'};
 const fabrics = require('../../../shared/fabric-swatches');
-const choices = {season:['春季','夏季','秋季','冬季','四季'],color:Object.keys(colors),fabric:[...Object.keys(fabrics),'梭织','斜纹布','涤纶','其他'],pattern:['纯色','条纹','格纹','印花','波点','字母','图案'],fit:['宽松','合身','修身'],length:['短款','常规','长款'],sleeve:['无袖','短袖','五分袖','七分袖','长袖'],thickness:['薄','适中','厚'],style:['简约','通勤','甜美','复古','街头','运动','法式','学院','休闲','优雅'],occasion:['通勤','约会','运动','旅行','居家','聚会','度假','面试','日常','宴会'],sort:['最近添加','最早添加','价格高→低','价格低→高','最常穿','最少穿','最多搭配','最少搭配']};
+const choices = {season:['春季','夏季','秋季','冬季','四季'],color:Object.keys(colors),fabric:require('../../../shared/garment-fabrics').choices,pattern:['纯色','条纹','格纹','印花','波点','字母','图案'],fit:['宽松','合身','修身'],length:['短款','常规','长款'],sleeve:['无袖','短袖','五分袖','七分袖','长袖'],thickness:['薄','适中','厚'],style:['简约','通勤','甜美','复古','街头','运动','法式','学院','休闲','优雅'],occasion:['通勤','约会','运动','旅行','居家','聚会','度假','面试','日常','宴会'],sort:['最近添加','最早添加','价格高→低','价格低→高','最常穿','最少穿','最多搭配','最少搭配']};
 
 const sections = [
   {title:'基本信息',fields:{category:'分类',season:'季节',color:'主色',fabric:'材质',pattern:'图案',fit:'版型',length:'长度',sleeve:'袖长',thickness:'厚薄',temperature:'适穿温度'}},

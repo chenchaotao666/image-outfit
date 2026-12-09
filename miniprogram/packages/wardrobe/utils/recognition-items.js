@@ -40,6 +40,7 @@ function pairShoes(items) {
   return result;
 }
 
+const {normalizeFabrics} = require('../../../shared/garment-fabrics');
 const {recognitionLabels} = require('./garment-catalog');
 const garmentFields = Object.keys(recognitionLabels).filter(key => !['name','category','season'].includes(key));
 const seasonNames = require('./closet-data').seasons.filter(s => s !== '四季');
@@ -72,6 +73,10 @@ function recognitionPatch(current, item) {
   if (!current.subcategory && item.subcategory && (!current.category || family(item.category) === family(current.category))) patch.subcategory = item.subcategory;
   for (const key of garmentFields) {
     if (!current[key]?.length && item[key]?.length) patch[key] = item[key];
+  }
+  if (patch.fabric) {
+    patch.fabric=normalizeFabrics(patch.fabric).slice(0,5).join(' · ');
+    if (!patch.fabric) delete patch.fabric;
   }
   if (item.colorShade?.family === item.color && item.colorShade?.name && !current.colorShade &&
       (!current.color || current.color === item.color)) patch.colorShade = item.colorShade;

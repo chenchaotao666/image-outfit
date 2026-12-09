@@ -74,7 +74,7 @@ module.exports={
       const action = await new Promise(resolve => wx.showModal({
         title: '材质待确认',
         content: (hasPatch ? '其他可识别的信息已补全。' : '') + (likelyKnit
-          ? '照片里的织纹不够清晰。这类上衣常用针织面料，请对照实物确认。'
+          ? '照片里的织纹不够清晰。这类上衣常用针织面料，对应“毛线/针织”选项，请对照实物确认。'
           : '从这张照片无法确定材质，可以对照实物或洗标选择。'),
         confirmText: likelyKnit ? '填为针织' : '选择材质',
         cancelText: '暂不填写',
@@ -83,7 +83,7 @@ module.exports={
       }));
       if (!action || !current() || this.data.detail.fabric?.length) return;
       if (likelyKnit) {
-        if (this.updateGarment({fabric:'针织'})) this.toast('已填写材质');
+        if (this.updateGarment({fabric:'毛线/针织'})) this.toast('已填写材质');
       } else {
         this.editAttribute({currentTarget:{dataset:{key:'fabric'}}});
       }

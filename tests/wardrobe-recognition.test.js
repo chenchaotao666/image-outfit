@@ -469,16 +469,16 @@ test('studio recognition validates visual attributes and accepts label evidence 
   };
   const {items:[plain,tagged]} = await recognize({image,catalogVersion:2,categories:studio},
     {apiKey:'test',baseUrl:'https://model.test',model:'vision',timeout:1000},fetchModel);
-  assert.deepEqual(plain,{label:'针织开衫',category:'外套',subcategory:'开衫',color:'米白',seasons:['秋季'],fabric:'针织 · 羊毛',
+  assert.deepEqual(plain,{label:'针织开衫',category:'外套',subcategory:'开衫',color:'米白',seasons:['秋季'],fabric:'毛线/针织 · 其它',
     pattern:'纯色',fit:'合身',length:'常规',sleeve:'长袖',thickness:'适中',style:'简约 · 休闲',occasion:'通勤 · 日常',temperature:'12°C ~ 22°C'});
-  assert.equal(tagged.fabric,'针织 · 羊毛');assert.equal(tagged.brand,'Example');assert.equal(tagged.size,'M');assert.equal(tagged.temperature,undefined);
+  assert.equal(tagged.fabric,'毛线/针织 · 其它');assert.equal(tagged.brand,'Example');assert.equal(tagged.size,'M');assert.equal(tagged.temperature,undefined);
 });
 
 test('a new studio photo fills the editable draft and review rows without replacing manual choices', async t => {
   const page=editor(t,[{...top,fabric:'针织',pattern:'纯色',fit:'合身',length:'常规',sleeve:'长袖',style:'简约 · 休闲',occasion:'通勤',temperature:'12°C ~ 22°C'}]);
   page.studioUpload=true;page.data.draft.fit='宽松';await page.confirmPhoto();await page.analyzeUploadPhoto();
   assert.equal(account.call.mock.calls[0].arguments[2].catalogVersion,2);
-  assert.equal(page.data.draft.fit,'宽松');assert.equal(page.data.draft.sleeve,'长袖');assert.equal(page.data.draft.fabric,'针织');
+  assert.equal(page.data.draft.fit,'宽松');assert.equal(page.data.draft.sleeve,'长袖');assert.equal(page.data.draft.fabric,'毛线/针织');
   assert.equal(page.data.uploadDetailSections.flatMap(s=>s.rows).find(f=>f.key==='style').value,'简约 · 休闲');
   page.data.draft.occasion='旅行';page.clearRecognizedValues(page.data.draft,image);
   assert.equal(page.data.draft.sleeve,'');assert.equal(page.data.draft.fit,'宽松');assert.equal(page.data.draft.occasion,'旅行');
@@ -514,7 +514,7 @@ test('detail completion offers a knit suggestion for an unrecognized T-shirt fab
       options.success({confirm});
     }};
     await page.completeAttributes();
-    assert.equal(detail.fabric,confirm ? '针织' : undefined);
+    assert.equal(detail.fabric,confirm ? '毛线/针织' : undefined);
     assert.deepEqual(page.data.fillingAttributes,{});
   }
 });
@@ -560,7 +560,29 @@ test('material survives an empty fabric field, compound texture names and label-
     finish_reason:'stop',message:{content:JSON.stringify({items:variants})},
   }]})});
   const result = await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000}, fetchModel);
-  assert.deepEqual(result.items.map(item => item.fabric), ['针织','棉 · 氨纶','棉']);
+  assert.deepEqual(result.items.map(item => item.fabric), ['毛线/针织','棉 · 其它','棉']);
+});
+
+test('AI keeps compound material options whole and maps retired materials without inventing unknown ones', async () => {
+  const variants = [
+    {...top, fabric:['毛线/针织','马海毛/长绒毛','丝绸/丝光棉']},
+    {...top, fabric:['粗毛线/针线','毛绒/针织','细毛线/针线']},
+    {...top, fabric:['牛皮','麂皮','聚酯纤维','欧根纱','呢料']},
+    {...top, fabric:['金属','尼龙','其他']},
+    {...top, fabric:'未知', labelText:'Example M'},
+  ];
+  const fetchModel = async (_, options) => {
+    const body=JSON.parse(options.body);
+    assert.match(body.messages[0].content,/带 \/ 的名称是一个完整选项/);
+    assert.equal(JSON.parse(body.messages[1].content[0].text).fabric.length,21);
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:variants})}}]})};
+  };
+  const result=await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000},fetchModel);
+  assert.deepEqual(result.items.map(i=>i.fabric),[
+    '毛线/针织 · 马海毛/长绒毛 · 丝绸/丝光棉',
+    '粗毛线/针线 · 毛绒/针织 · 细毛线/针线',
+    '皮质 · 翻毛皮 · 涤纶 · 纱质 · 毛呢','其它',undefined
+  ]);
 });
 
 test('trouser fabric follows model or user input and is never hardcoded by cut', () => {
@@ -572,13 +594,13 @@ test('trouser fabric follows model or user input and is never hardcoded by cut',
   assert.equal(recognitionPatch({fabric:'麻'}, item).fabric, undefined);
 });
 
-test('casual trousers retain visible twill, infer missing seasons and omit sleeve length from review', async () => {
+test('casual trousers map retired twill to other, infer missing seasons and omit sleeve length from review', async () => {
   const item = {...pants, label:'卡其色直筒休闲裤', seasons:[], fabric:'斜纹面料', sleeve:'长袖'};
   const fetchModel = async () => ({ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[item]})}}]})});
   const result = await recognize({image,categories}, {apiKey:'test',baseUrl:'https://model.test',timeout:1000}, fetchModel);
   const [draft] = result.items;
   assert.deepEqual(draft.seasons, ['春季','秋季']);
-  assert.equal(draft.fabric, '斜纹布');
+  assert.equal(draft.fabric, '其它');
   assert.equal(draft.sleeve, undefined);
   const page = {data:{draft,recognitionPreview:true,colors:[]},setData(values){Object.assign(this.data,values);}};
   actions.refreshUpload.call(page);

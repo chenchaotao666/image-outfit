@@ -1,3 +1,4 @@
+const {normalizeFabrics} = require('../../../../shared/garment-fabrics');
 const {fittingScenes} = require('../../../../shared/outfit-scenes');
 const model = require('./studio-model');
 const store = require('../../utils/closet-store');
@@ -81,6 +82,7 @@ function detailChildren(page, family, selected) {
   return [...new Set([...children,...existing,selected].filter(Boolean))].map(name=>({name,glyph:glyphs[family+'/'+name] || null}));
 }
 function optionsFor(page,key) {
+  if (key==='fabric') return model.choices.fabric;
   const items=page.data.studioItems || [];
   if (key==='category') return [...new Set([...detailCategories(page).map(row=>row.name),...items.map(i=>i.family).filter(Boolean)])];
   return [...new Set([...(model.choices[key] || []),...items.flatMap(i=>multipleAttributes.includes(key)?attributeValues(i[key]):[].concat(i[key] || []))])].filter(Boolean);
@@ -212,6 +214,7 @@ module.exports = {
     this.setData({garmentFilters:{...defaults},studioSheet:''});this.refresh();
   },
   updateGarment(patch){
+    if ('fabric' in patch) patch={...patch,fabric:normalizeFabrics(patch.fabric).join(' · ')};
     const id=this.data.detail.id;
     return this.persist(s=>{const item=s.items.find(i=>i.id===id);if(!item)throw Error('衣物已删除');Object.assign(item,patch);});
   },
@@ -220,9 +223,10 @@ module.exports = {
     const range=String(detail.temperature || '').match(/-?\d+/g);
     const family=detail.family && detail.family!=='未分类' ? detail.family : detailCategories(this)[0]?.name || '上装';
     let values=attributeValues(key==='category'?detail.family:key==='season' && detail.seasons?.length?detail.seasons:detail[key]);
+    if(key==='fabric')values=normalizeFabrics(detail.fabric);
     if(key==='season' && values.includes('四季'))values=Object.keys(seasonMarks);
     const options=optionsFor(this,key).filter(n=>key!=='season'||n!=='四季');
-    const attributeOptions=picked(key==='fabric'?[...new Set([...options,...values])]:options,values);
+    const attributeOptions=picked(options,values);
     const selectedIndex=key==='fabric'?attributeOptions.findIndex(option=>option.on):-1;
     this.setData({studioSheet:'attribute',attributeKey:key,attributeTitle:model.labels[key],attributeValue:multipleAttributes.includes(key)||key==='category'?values.join(' · '):String(detail[key] ?? ''),
       ...(key==='purchaseDate'?dateWheel(detail.purchaseDate):{}),attributeSearch:'',attributeTags:values,seasonPreview:key==='season'?values.map(s=>s[0]).join(''):'',seasonClass:values.length===1?model.seasonClass(values[0][0]):'',attributeCount:values.length,attributeMultiple:multipleAttributes.includes(key),attributeImmediate:Boolean(model.choices[key] && !multipleAttributes.includes(key)),
@@ -231,6 +235,7 @@ module.exports = {
   },
   attributeChoice(e){
     const value=eventData(e).name, key=this.data.attributeKey;
+    if(key==='fabric' && !model.choices.fabric.includes(value))return;
     const previous=attributeValues(this.data.attributeValue);
     const values=multipleAttributes.includes(key)
       ? (previous.includes(value)?previous.filter(v=>v!==value):previous.concat(value)) : [value];
@@ -264,7 +269,7 @@ module.exports = {
     const key=this.data.attributeKey, value=(this.data.attributeValue || '').trim();
     if(['category','name'].includes(key)&&!value)return this.toast('请填写'+model.labels[key]);
     if(key==='price'&&value&&(!Number.isFinite(Number(value))||Number(value)<0))return this.toast('请填写有效价格');
-    let patch={[key]:value};
+    let patch={[key]:key==='fabric'?normalizeFabrics(value).join(' · '):value};
     if(key==='color')patch.colorShade=null;
     if(key==='category')patch.subcategory=this.data.attributeChild;
     if(key==='season'){

@@ -1,3 +1,4 @@
+const {normalizeFabrics} = require('../../../../shared/garment-fabrics');
 const {groups, choices, colors, fabrics, sections, labels} = require('../../utils/garment-catalog');
 function seasonClass(label) {
   return ({春:'spring',夏:'summer',秋:'autumn',冬:'winter',春秋:'spring-autumn',秋冬:'autumn-winter'})[label] || '';
@@ -39,7 +40,7 @@ function catalog(state, today = dateKey()) {
     const seasonLabel = seasons.includes('四季') || seasons.length === 4 ? '四季' : seasons.map(s=>s.replace('季','')).join('');
     const cardTone = tones[item.color] || (night ? '#2c2825' : '#ded5c4');
     const priceKnown = item.price != null && String(item.price).trim() !== '' && Number.isFinite(Number(item.price)) && Number(item.price)>=0;
-    return {...item, family:categoryOf(item), cardTone, seasonLabel, seasonClass:seasonClass(seasonLabel), priceKnown, costPerWear:priceKnown && dates.length ? '¥'+(item.price/dates.length).toFixed(2) : '—',
+    return {...item, fabric:normalizeFabrics(item.fabric).join(' · '), family:categoryOf(item), cardTone, seasonLabel, seasonClass:seasonClass(seasonLabel), priceKnown, costPerWear:priceKnown && dates.length ? '¥'+(item.price/dates.length).toFixed(2) : '—',
       incomplete:!item.subcategory || !item.color || !seasons.length, wearCount:dates.length, wornToday:dates.includes(today), inTodayLook:!!use?.dates.has(today), lastWorn:dates.pop() || '', lookCount:use?.count || 0};
   });
 }
@@ -84,7 +85,7 @@ function describe(item) {
   return sections.map(section => ({
     title:section.title,
     rows:Object.entries(section.fields).filter(([key]) => key !== 'sleeve' || !['下装','鞋','包','配饰'].includes(categoryOf(item))).map(([key,label]) => {
-      let value = item[key];
+      let value = key==='fabric' ? normalizeFabrics(item.fabric).join(' · ') : item[key];
       if (key === 'category') value = item.category || item.subcategory ? [categoryOf(item),item.subcategory].filter(Boolean) : [];
       if (key === 'season' && item.seasons?.length) value = item.seasons;
       if (key === 'color' && item.colorShade?.family === item.color && item.colorShade?.name) value = item.colorShade.name;

@@ -1,3 +1,4 @@
+const {normalizeFabrics} = require('../../../../shared/garment-fabrics');
 const photo = require('../../utils/closet-photo');
 const cutouts = require('../../utils/closet-cutout');
 const account = require('../../../../shared/account-api');
@@ -7,7 +8,7 @@ const {recognitionCategories, colors:studioColors} = require('../../utils/garmen
 const shortSeason = {春季:'春',夏季:'夏',秋季:'秋',冬季:'冬',四季:'四季'};
 const options = {
   brand:['361°','阿迪达斯(Adidas)','阿玛尼(Armani)','爱马仕(Hermes)','艾高(AIGLE)','安踏(Anta)'],
-  fabric:['麻布','蚕丝','纯棉','涤纶','尼龙','长毛绒','牛津布','棉绒','灯芯绒','绒布'],
+  fabric:require('../../../../shared/garment-fabrics').choices,
   size:['XXXS','XXS','XS','S','M','L','XL','XXL','XXXL','35','36','37'],
 };
 module.exports = {
@@ -265,7 +266,7 @@ module.exports = {
     const now = new Date();
     const current=this.data.draft[field] || (field === 'purchaseDate' ? `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}` : '');
     const selected=this.data.draft.seasons || (this.data.draft.season==='四季'?['春季','夏季','秋季','冬季']:[this.data.draft.season]);
-    this.setData({uploadField:field,uploadSheetTitle:titles[field],uploadValue:current == null ? '' : current,uploadSearch:'',uploadChoices:options[field]||[],uploadRecent:this.data.state.uploadRecent?.[field]||[],uploadExpandedCategory:this.data.draft.category,uploadSeasons:['春季','夏季','秋季','冬季'].map(name=>({name,label:shortSeason[name],selected:selected.includes(name)})),sheet:'upload-field',uploadCategory:this.data.draft.category,uploadSubcategory:this.data.draft.subcategory});
+    this.setData({uploadField:field,uploadSheetTitle:titles[field],uploadValue:current == null ? '' : current,uploadSearch:'',uploadChoices:options[field]||[],uploadRecent:field==='fabric'?normalizeFabrics(this.data.state.uploadRecent?.fabric):this.data.state.uploadRecent?.[field]||[],uploadExpandedCategory:this.data.draft.category,uploadSeasons:['春季','夏季','秋季','冬季'].map(name=>({name,label:shortSeason[name],selected:selected.includes(name)})),sheet:'upload-field',uploadCategory:this.data.draft.category,uploadSubcategory:this.data.draft.subcategory});
     this.setData({uploadGroups:JSON.parse(JSON.stringify(this.data.state.uploadGroups?.[field] || [{name:field === 'location' ? '收纳位置' : '我建的标签',values:[]}]))});
   },
   chooseUploadOption(e){this.setData({uploadValue:e.currentTarget.dataset.value});},
@@ -274,7 +275,7 @@ module.exports = {
   expandUploadCategory(e){this.setData({uploadExpandedCategory:this.data.uploadExpandedCategory===e.currentTarget.dataset.name?'':e.currentTarget.dataset.name});},
   chooseUploadCategory(e){this.setData({uploadCategory:e.currentTarget.dataset.category,uploadSubcategory:e.currentTarget.dataset.value||''});this.confirmUploadField();},
   confirmUploadField() {
-    const field=this.data.uploadField,value=String(this.data.uploadValue||'').trim();
+    const field=this.data.uploadField,raw=String(this.data.uploadValue||'').trim(),value=field==='fabric'?normalizeFabrics(raw).join(' · '):raw;
     if(field==='price' && value && (!Number.isFinite(Number(value))||Number(value)<0))return this.toast('请输入有效价格');
     if(field==='category')this.setData({'draft.category':this.data.uploadCategory,'draft.subcategory':this.data.uploadSubcategory});
     else if(field==='seasons'){

@@ -3,6 +3,20 @@ const assert = require('node:assert/strict');
 const model = require('../miniprogram/packages/wardrobe/pages/manager/studio-model');
 const { suggest } = require('../server/wardrobe/stylist');
 
+test('retired fabrics use the new choices in details, filters and the editor without mutating saved data', () => {
+  const actions=require('../miniprogram/packages/wardrobe/pages/manager/studio-actions');
+  const saved={id:'old',fabric:'牛皮 · 针织 · 金属'};
+  const items=model.catalog({items:[saved],looks:[],calendar:[]});
+  assert.equal(items[0].fabric,'皮质 · 毛线/针织 · 其它');
+  assert.equal(saved.fabric,'牛皮 · 针织 · 金属');
+  assert.equal(model.filter(items,{fabric:['皮质']}).length,1);
+  assert.equal(model.describe(saved).flatMap(s=>s.rows).find(r=>r.key==='fabric').value,items[0].fabric);
+  const page={data:{detail:saved,studioItems:[saved],categories:[]},setData(v){Object.assign(this.data,v);}};
+  actions.editAttribute.call(page,{currentTarget:{dataset:{key:'fabric'}}});
+  assert.deepEqual(page.data.attributeOptions.map(o=>o.name),['棉','麻','牛仔','皮质','涤纶','蕾丝','翻毛皮','漆皮','皮草','雪纺','毛线/针织','马海毛/长绒毛','圈圈毛','纱质','毛呢','羊绒','丝绸/丝光棉','粗毛线/针线','毛绒/针织','细毛线/针线','其它']);
+  assert.deepEqual(page.data.attributeOptions.filter(o=>o.on).map(o=>o.name),['皮质','毛线/针织','其它']);
+});
+
 test('wardrobe groups legacy garments and counts distinct wearing days', () => {
   const [coat, dress] = model.catalog({
     items: [
@@ -124,8 +138,9 @@ test('category children with the same name remain independent when toggling a wh
 });
 
 test('material selections cap at five and a reversed temperature interval is rejected', () => {
-  const p=pageWith(studio,{attributeKey:'fabric',attributeValue:'棉 · 麻 · 真丝 · 牛仔 · 针织',attributeSearch:'',studioItems:[],tempLow:15,tempHigh:15});
-  p.attributeChoice(event({name:'羊毛'}));assert.equal(p.notice,'最多选择 5 项');
+  const p=pageWith(studio,{attributeKey:'fabric',attributeValue:'棉 · 麻 · 丝绸/丝光棉 · 牛仔 · 毛线/针织',attributeSearch:'',studioItems:[],tempLow:15,tempHigh:15});
+  p.attributeChoice(event({name:'羊绒'}));assert.equal(p.notice,'最多选择 5 项');
+  p.attributeChoice(event({name:'自定义材质'}));assert.ok(!p.data.attributeValue.includes('自定义材质'));
   p.temperatureStep(event({field:'tempLow',delta:1}));assert.equal(p.data.tempLow,15);
 });
 

@@ -9,47 +9,25 @@ const visualFields = Object.keys(recognitionLabels).filter(key => choices[key] &
 const multiFields = new Set(['fabric', 'style', 'occasion']);
 const attributeOptions = Object.fromEntries(visualFields.map(key => [key, choices[key]]));
 
-// Extract recognizable textures from compound descriptions.
-const visibleTextures = new Set('梭织 斜纹布 牛仔 灯芯绒 呢料 粗花呢 针织 摇粒绒 珊瑚绒 丝绒 雪纺 欧根纱 网纱 蕾丝 缎面 提花 帆布 牛津纺 华夫格 皮革 漆皮 皮草 网布 飞织 草编 藤编 金属 编织绳'.split(' '));
-const fabricAliases = new Map([
-  ['平纹针织','针织'], ['罗纹针织','针织'], ['汗布','针织'], ['丹宁','牛仔'], ['斜纹','斜纹布'], ['棉斜纹','斜纹布'],
-  ['纯棉','棉'], ['全棉','棉'], ['棉质','棉'], ['cotton','棉'],
-  ['聚酯纤维','涤纶'], ['polyester','涤纶'], ['wool','羊毛'],
-  ['锦纶','尼龙'], ['nylon','尼龙'], ['spandex','氨纶'], ['elastane','氨纶'],
-]);
+const {normalizeFabrics} = require('../../miniprogram/shared/garment-fabrics');
 function recognizedFabrics(item, labelText) {
-  const values = [item.fabric, item.material].flat()
-    .filter(v => typeof v === 'string')
-    .flatMap(v => v.split(/[、,，·/；;]/))
-    .map(v => v.trim().replace(/(?:面料|织物|布料)$/, ''));
-  const selected = values.map(v => fabricAliases.get(v.toLowerCase()) || v);
-  for (const value of values) {
-    // A compound such as 棉质针织 describes a visible construction as well as a fibre.
-    for (const texture of visibleTextures) {
-      if (value.endsWith(texture)) selected.push(texture);
-    }
-  }
-  // The recognizer may describe an identifiable texture only in the garment name.
-  if (!selected.some(v => visibleTextures.has(v))) {
+  const selected = normalizeFabrics([].concat(item.fabric || [], item.material || []));
+  if (!selected.length) {
     const name = String(item.name || item.label || '');
-    for (const texture of visibleTextures) if (name.includes(texture)) selected.push(texture);
+    const texture = ['马海毛','长绒毛','圈圈毛','粗针织','细针织','毛绒','针织','牛仔','翻毛皮','漆皮','皮草','蕾丝','雪纺','毛呢','网纱'].find(v=>name.includes(v));
+    if (texture) selected.push(...normalizeFabrics(texture));
   }
-  const evidence = labelText.toLowerCase();
-  // A readable composition may be transcribed without a separate fabric prediction.
-  const components = evidence.replace(/\d+(?:[.,]\d+)?\s*[%％]/g, ' ')
-    .split(/[\s、,，/；;:：]+/).filter(Boolean);
-  for (const component of components) {
-    const name = fabricAliases.get(component) || component;
-    if (choices.fabric.includes(name)) selected.push(name);
-  }
-  return [...new Set(selected.filter(v => choices.fabric.includes(v)))].slice(0,5);
+  const components = labelText.toLowerCase().replace(/\d+(?:[.,]\d+)?\s*[%％]/g, ' ').split(/[\s、,，/；;:：]+/).filter(Boolean);
+  selected.push(...normalizeFabrics(components, false));
+  return [...new Set(selected)].slice(0,5);
 }
 const prompt = [
+  'fabric 只能使用候选表中的 21 种材质，保持名称原样。带 / 的名称是一个完整选项，不能拆分。皮革、牛皮等归为皮质，麂皮归为翻毛皮，真丝归为丝绸/丝光棉。明确识别到候选范围外的材质填其它；无法判断时留空，不把未知当作其它。',
   '识别照片中清晰可见、可以单独录入衣橱的服饰。全身照逐件区分上衣、下装、鞋等，一双鞋算一件。',
   '只判断服饰本身的主色，忽略人物、背景和阴影。季节按款式与可见厚薄推断，可多选。',
   '裤装根据裤长、厚薄给出适穿季节。裤装不填写袖长。',
   '逐件检查 name 名称、category、subcategory、color、seasons（用数组逐项返回，如 ["春季","夏季"]）、fabric 材质或纹理、pattern 图案、fit 版型、length 衣长、sleeve 袖长、thickness 厚薄、style 风格、occasion 适用场景。从附带的选项中选值。fabric、style、occasion 是数组，最多五项，其他外观字段是单个选项。',
-  '从纽扣、织纹、轮廓等可见依据判断。短袖T恤等基础款也要单独检查表面织纹，可辨的平纹针织、罗纹或汗布统一在 fabric 填“针织”。材质优先采用清晰的成分标签。无标签时综合织纹、光泽、垂感、厚薄及款式，从完整 fabric 候选表中推荐最可能的一项。不能仅凭颜色或裤型指定面料，不推测成分比例。鞋包等不适用的衣长、袖长、版型留空。能从款式和厚薄合理估算适穿温度时给 temperature 为摄氏整数数组 [最低,最高]，否则为空。风格、季节、场景是穿搭建议。',
+  '从纽扣、织纹、轮廓等可见依据判断。短袖T恤等基础款也要单独检查表面织纹，可辨的平纹针织、罗纹或汗布统一在 fabric 填“毛线/针织”。材质优先采用清晰的成分标签。无标签时综合织纹、光泽、垂感、厚薄及款式，从完整 fabric 候选表中推荐最可能的一项。不能仅凭颜色或裤型指定面料，不推测成分比例。鞋包等不适用的衣长、袖长、版型留空。能从款式和厚薄合理估算适穿温度时给 temperature 为摄氏整数数组 [最低,最高]，否则为空。风格、季节、场景是穿搭建议。',
   '把该件吊牌或水洗标上实际读到的属性抄入 labelText，没有清晰文字则留空。brand 和 size 仅在标签或清晰标记中读到时填写。尺码优先匹配 sizes，标签上的其他尺码可按原文填写。照片估计的材质只写入 fabric，不写入 labelText。不要猜测购物或个人信息。无法判断的值留空。仅输出 {"items":[...]} 格式的 JSON 对象。',
   '按新版衣物详情字段逐项检查每件单品。name 是可直接保存的简短衣名，用颜色、纹理和款式命名，不在名称中写照片上的方位。color 取所给的标准色系；另在 shade 写照片中可辨的具体中文色名，例如红色系的紫红色。无需细分时留空。',
   'tags 为 0 至 5 个短标签，描述该件可直接看见的细节，如圆领、纽扣门襟、褶裥。不要声称主人常穿或喜爱。styleNote 是“小奇建议”，用一两句话针对该件给出具体配色或搭配建议。购买价格、日期、收纳、穿着次数及每穿成本不从照片推断。',
