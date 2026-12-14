@@ -38,7 +38,7 @@ async function load(){try{
   const card=document.createElement('article');const label=document.createElement('label');label.className='select';
   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.setAttribute('aria-label','选择图片 '+item.filename);
   checkbox.onchange=()=>{checkbox.checked?selected.add(item.filename):selected.delete(item.filename);update()};label.append(checkbox,document.createTextNode('选择此图'));
-  const img=document.createElement('img');img.src='/'+item.filename;img.loading='lazy';img.alt='穿搭参考';
+  const img=document.createElement('img');img.src='/'+item.filename+'?v='+encodeURIComponent(item.version);img.loading='lazy';img.alt='穿搭参考';
   const footer=document.createElement('footer');const link=document.createElement('a');link.textContent='原始穿搭';link.href=item.source_url||'#';link.target='_blank';link.rel='noopener';
   const btn=document.createElement('button');btn.className='delete';btn.textContent='删除图片';btn.onclick=()=>removeImages([item.filename]);
   footer.append(link,btn);card.append(label,img,footer);cards.set(item.filename,card);document.querySelector('#grid').append(card);
@@ -48,6 +48,10 @@ async function load(){try{
 </script>'''
 
 class Handler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if re.fullmatch(r'/page-\d{5}/musinsa-[a-f0-9]{24}\.(jpg|png|webp)',urlparse(self.path).path):
+            self.send_header('Cache-Control','no-store')
+        super().end_headers()
     def __init__(self,*args,root,token,**kwargs):
         self.root=Path(root).resolve();self.token=token
         super().__init__(*args,directory=str(root),**kwargs)
@@ -70,7 +74,8 @@ class Handler(SimpleHTTPRequestHandler):
                     if p.suffix not in ('.jpg','.png','.webp') or p.stem[7:] in deleted:continue
                     if not p.resolve().is_relative_to(self.root):continue
                     r=meta.get(p.name,{})
-                    images.append({'filename':p.relative_to(self.root).as_posix(),'source_url':r.get('source_url')})
+                    stat=p.stat()
+                    images.append({'filename':p.relative_to(self.root).as_posix(),'source_url':r.get('source_url'),'version':f'{stat.st_mtime_ns}-{stat.st_size}'})
                 return self.json_response({'page':page,'images':images})
             except Exception as e:return self.json_response({'error':str(e)},400)
         if url.path in ('/','/index.html') or re.fullmatch(r'/(?:pages/)?gallery-\d{5}\.html',url.path):

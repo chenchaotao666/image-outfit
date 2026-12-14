@@ -11,6 +11,29 @@ gallery=load('gallery','serve-musinsa-gallery.py')
 downloader=load('downloader','download-musinsa-all.py')
 
 class GalleryTests(unittest.TestCase):
+    def test_replaced_images_get_new_urls_and_no_store(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);folder=root/'page-00001';folder.mkdir()
+            name='musinsa-'+image_id('cache-test')+'.jpg';path=folder/name
+            Image.new('RGB',(20,30),'black').save(path)
+            before=path.stat().st_mtime_ns
+            server=gallery.create_server(root,0);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            base=f'http://127.0.0.1:{server.server_port}'
+            try:
+                first=requests.get(base+'/api/images?page=1').json()['images'][0]
+                image=requests.get(base+'/'+first['filename']+'?v='+first['version'])
+                self.assertEqual(image.headers['Cache-Control'],'no-store')
+                Image.new('RGB',(20,30),'white').save(path)
+                os.utime(path,ns=(before+1000000000,before+1000000000))
+                second=requests.get(base+'/api/images?page=1').json()['images'][0]
+                self.assertNotEqual(first['version'],second['version'])
+                replaced=requests.get(base+'/'+second['filename']+'?v='+second['version'])
+                self.assertEqual(replaced.content,path.read_bytes())
+                self.assertNotEqual(image.content,replaced.content)
+                self.assertIn('encodeURIComponent(item.version)',requests.get(base+'/pages/gallery-00001.html').text)
+            finally:server.shutdown();server.server_close();thread.join()
+
     def test_network_eof_waits_then_recovers(self):
         import ssl, urllib.error
         with tempfile.TemporaryDirectory() as temp:

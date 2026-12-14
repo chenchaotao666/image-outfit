@@ -4,7 +4,7 @@ Install: python -m pip install -r scripts/requirements-logo.txt
 Run: python scripts/remove-musinsa-logo.py images/no-logo/page-00001 --apply
 Setup model first: python scripts/setup-logo-model.py (see remove-musinsa-logo.md).
 Original bytes and a resumable report are kept in DIRECTORY/.logo-backup/.
-Only the 1125x1350 MUSINSA layout is supported. Clothing logos are untouched.
+Supports scaled lower-right and upper-right MUSINSA layouts. Clothing logos are untouched.
 """
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-VERSION = 4
+VERSION = 5
 ASSETS = Path(__file__).resolve().parent / 'assets'
 
 
@@ -85,52 +85,95 @@ def smooth_background(image, mask, bounds):
     return True
 
 
+def detect_logo(image, template):
+    """Match known wordmarks near their expected positions, at native resolution."""
+    height, width = image.shape[:2]
+    variants = [
+        (template, (820, 929), (1125, 1350), False),
+        (np.array(Image.open(ASSETS / 'musinsa-logo-thin-mask.png')), (820, 929), (1125, 1350), False),
+        (np.array(Image.open(ASSETS / 'musinsa-logo-top-mask.png')), (540, 25), (700, 840), True),
+    ]
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    best = None
+    for source, (base_x, base_y), (base_w, base_h), top in variants:
+        sx, sy = width / base_w, height / base_h
+        if top:
+            sy = sx
+        scaled = cv2.resize(source, (max(8, round(source.shape[1]*sx)),
+                                    max(8, round(source.shape[0]*sy))))
+        th, tw = scaled.shape
+        expected_x, expected_y = round(base_x*sx), round(base_y*sy)
+        margin = max(4, round(5*sx))
+        x0, y0 = max(0, expected_x-margin), max(0, expected_y-margin)
+        x1, y1 = min(width, expected_x+tw+margin), min(height, expected_y+th+margin)
+        region = gray[y0:y1, x0:x1]
+        if region.shape[0] < th or region.shape[1] < tw:
+            continue
+        scores = cv2.matchTemplate(region, scaled, cv2.TM_CCOEFF_NORMED)
+        _, score, _, location = cv2.minMaxLoc(np.abs(scores))
+        x, y = x0+location[0], y0+location[1]
+        binary = (scaled > 120).astype(np.uint8)*255
+        core = cv2.erode(binary, np.ones((3, 3), np.uint8)) > 0
+        if core.sum() < 10:
+            core = scaled > 220
+        pixels = image[y:y+th, x:x+tw][core]
+        confidence = max(float(np.mean(np.max(pixels, axis=1) < 110)),
+                         float(np.mean(np.min(pixels, axis=1) > 150)))
+        if (score >= 0.55 and confidence >= 0.88) or (score >= 0.4 and confidence >= 0.97):
+            if best is None or score > best[0]:
+                best = (score, confidence, x, y, tw, th, binary)
+    if best is None:
+        raise ValueError('Logo not confidently matched; left unchanged')
+    _, confidence, x, y, tw, th, binary = best
+    mask = np.zeros((height, width), np.uint8)
+    mask[y:y+th, x:x+tw] = binary
+    mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    return mask, (x, y, x+tw, y+th), confidence
+
+
 def repair(data, template, session):
     image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError('Unreadable image')
-    if image.shape[:2] != (1350, 1125):
-        raise ValueError('Unsupported dimensions; expected 1125x1350')
-    # Validate solid black OR white lettering before touching the image.
-    patch = image[929:980, 820:1072]
-    core = cv2.erode(template, np.ones((3, 3), np.uint8)) > 0
-    pixels = patch[core]
-    black = float(np.mean(np.max(pixels, axis=1) < 90))
-    white = float(np.mean(np.min(pixels, axis=1) > 170))
-    confidence = max(black, white)
-    shape_score = abs(float(cv2.matchTemplate(cv2.cvtColor(patch, cv2.COLOR_BGR2GRAY),
-                                              template, cv2.TM_CCOEFF_NORMED)[0, 0]))
-    if confidence < 0.97 or shape_score < 0.5:
-        raise ValueError(f'Logo not confidently matched ({confidence:.3f}); left unchanged')
-    mask = np.zeros(image.shape[:2], np.uint8)
-    mask[929:980, 820:1072] = template
-    # Include antialiasing and JPEG ringing around the letters, not a rectangle.
-    mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    height, width = image.shape[:2]
+    if min(height, width) < 512:
+        raise ValueError('Unsupported dimensions; minimum edge is 512 pixels')
+    mask, (x0, y0, x1, y1), confidence = detect_logo(image, template)
     repaired = image.copy()
-    # Only paste masked pixels from a 512x512 context crop back into the original.
-    if not smooth_background(repaired, mask, (800, 909, 1092, 1000)):
-        # A solid text-area mask avoids glyph-shaped texture artifacts in LaMa.
-        mask[924:985, 815:1077] = 255
-        crop = image[700:1212, 613:1125]
-        crop_mask = mask[700:1212, 613:1125]
-        tensor = crop[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
-        mask_tensor = crop_mask[None, None].astype(np.float32) / 255
+    bounds = (max(0, x0-20), max(0, y0-20), min(width, x1+20), min(height, y1+20))
+    if not smooth_background(repaired, mask, bounds):
+        mask[max(0,y0-5):min(height,y1+5), max(0,x0-5):min(width,x1+5)] = 255
+        # Scale only a local context crop if needed, never the full photograph.
+        size = min(min(height, width), max(512, x1-x0+80, y1-y0+80))
+        left = max(0, min(width-size, (x0+x1-size)//2))
+        upper = max(0, min(height-size, (y0+y1-size)//2))
+        crop = image[upper:upper+size, left:left+size]
+        crop_mask = mask[upper:upper+size, left:left+size]
+        small = cv2.resize(crop, (512, 512))
+        small_mask = cv2.resize(crop_mask, (512, 512), interpolation=cv2.INTER_NEAREST)
+        tensor = small[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
+        mask_tensor = small_mask[None, None].astype(np.float32) / 255
         prediction = session.run(None, {'image': tensor, 'mask': mask_tensor})[0]
         filled = np.clip(prediction[0].transpose(1, 2, 0), 0, 255).astype(np.uint8)[:, :, ::-1]
-        repaired[700:1212, 613:1125][crop_mask > 0] = filled[crop_mask > 0]
-    # Match the complete AI Used mark, so clothing/backgrounds are not mistaken for text.
+        filled = cv2.resize(filled, (size, size))
+        repaired[upper:upper+size, left:left+size][crop_mask > 0] = filled[crop_mask > 0]
+    # AI Used remains restricted to its known lower-left location and exact design.
+    ax0, ax1 = round(40*width/1125), round(190*width/1125)
+    ay0, ay1 = round(1270*height/1350), round(1310*height/1350)
     reference = np.array(Image.open(ASSETS / 'ai-used-reference.png').convert('L'))
-    gray = cv2.cvtColor(image[1270:1310, 40:190], cv2.COLOR_BGR2GRAY)
+    reference = cv2.resize(reference, (ax1-ax0, ay1-ay0))
+    gray = cv2.cvtColor(image[ay0:ay1, ax0:ax1], cv2.COLOR_BGR2GRAY)
     ai_score = float(cv2.matchTemplate(gray, reference, cv2.TM_CCOEFF_NORMED)[0, 0])
     ai_removed = ai_score >= 0.9
     if ai_removed:
         ai_mask = np.zeros(image.shape[:2], np.uint8)
-        ai_mask[1270:1310, 40:190] = np.array(Image.open(ASSETS / 'ai-used-mask.png'))
+        source = np.array(Image.open(ASSETS / 'ai-used-mask.png'))
+        ai_mask[ay0:ay1, ax0:ax1] = cv2.resize(source, (ax1-ax0, ay1-ay0), interpolation=cv2.INTER_NEAREST)
         ai_mask = cv2.dilate(ai_mask, np.ones((5, 5), np.uint8))
-        if not smooth_background(repaired, ai_mask, (30, 1260, 200, 1320)):
+        bounds = (max(0,ax0-10), max(0,ay0-10), min(width,ax1+10), min(height,ay1+10))
+        if not smooth_background(repaired, ai_mask, bounds):
             repaired = cv2.inpaint(repaired, ai_mask, 5, cv2.INPAINT_NS)
         mask = cv2.bitwise_or(mask, ai_mask)
-    # Inpainting must never modify pixels outside the mask before JPEG encoding.
     assert np.array_equal(image[mask == 0], repaired[mask == 0])
     return repaired, confidence, ai_removed
 

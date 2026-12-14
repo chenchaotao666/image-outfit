@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -13,6 +14,39 @@ import time
 
 PROJECT = Path(__file__).resolve().parents[1]
 IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png'}
+
+
+class PageProgress:
+    """One shared console line for every active worker; caller holds the lock."""
+    def __init__(self, stream=None):
+        self.stream = stream if stream is not None else sys.stdout
+        self.active = {}
+        self.previous_width = 0
+
+    def update(self, page, completed, total):
+        self.active[page] = (completed, total)
+        self.render()
+
+    def remove(self, page):
+        self.active.pop(page, None)
+        if self.active:
+            self.render()
+
+    def render(self):
+        text = ' | '.join(f'{page}:{done}/{total}'
+                          for page, (done, total) in sorted(self.active.items()))
+        width = max(1, shutil.get_terminal_size((120, 24)).columns - 1)
+        if len(text) > width:
+            text = text[:max(0, width-3)] + '.' * min(3, width)
+        padding = max(0, min(self.previous_width, width) - len(text))
+        self.stream.write('\r' + text + ' ' * padding)
+        self.stream.flush()
+        self.previous_width = len(text)
+
+    def close(self):
+        if self.previous_width:
+            self.stream.write('\n')
+            self.stream.flush()
 
 
 def page_number(value):
@@ -64,7 +98,7 @@ def main():
     parser.add_argument('--workers', type=int, default=4, help='Concurrent pages (default 4)')
     parser.add_argument('--threads', type=int, default=2, help='Model CPU threads per worker (default 2)')
     parser.add_argument('--limit-per-page', type=int, help='Only process first N images in each selected page')
-    parser.add_argument('--progress-every', type=int, default=1, help='Print every N completed images; errors always printed')
+    parser.add_argument('--progress-every', type=int, default=1, help='Write detailed file progress every N images to the log file')
     parser.add_argument('--apply', action='store_true', help='Back up and overwrite; otherwise generate previews')
     parser.add_argument('--model', type=Path, default=PROJECT / 'models/vision/lama_fp32.onnx')
     args = parser.parse_args()
@@ -88,9 +122,9 @@ def main():
     started = time.monotonic()
     log_path = root / f'.logo-batch-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log'
     log = log_path.open('w', encoding='utf-8')
+    display = PageProgress()
 
     def emit(message):
-        print(message, flush=True)
         log.write(message + '\n')
         log.flush()
 
@@ -118,6 +152,7 @@ def main():
                 if stop.is_set():
                     return
                 emit(f'START {path.name} images={count}')
+                display.update(path.name, 0, count)
                 env = dict(os.environ, PYTHONIOENCODING='utf-8', OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS=str(args.threads))
                 child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                          text=True, encoding='utf-8', errors='replace', env=env,
@@ -137,6 +172,7 @@ def main():
                     completed += 1
                     counters[status] += 1
                     counters['ai_removed'] += int(event.get('ai_removed', False))
+                    display.update(path.name, completed, count)
                     done = counters['processed'] + counters['already_done'] + counters['failed']
                     if done % args.progress_every == 0 or status == 'failed':
                         emit(f'{progress()} | {path.name} {completed}/{count} {status} '
@@ -163,6 +199,8 @@ def main():
                 child.stdout.close()
                 with lock:
                     processes.discard(child)
+            with lock:
+                display.remove(path.name)
 
     emit(f'Mode={"OVERWRITE" if args.apply else "PREVIEW"} root={root} '
          f'pages={len(pages)} images={total} range={pages[0][0].name}..{pages[-1][0].name} '
@@ -201,6 +239,7 @@ def main():
                     terminate_worker(child)
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+        display.close()
         summary = dict(counters, total=total, interrupted=interrupted, elapsed_seconds=round(time.monotonic()-started, 1))
         emit('SUMMARY ' + json.dumps(summary))
         log.close()

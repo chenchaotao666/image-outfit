@@ -53,6 +53,23 @@ class LogoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported dimensions'):
             logo.repair(self.encode(np.zeros((300, 300, 3), np.uint8)), self.template, NoModelNeeded())
 
+    def test_thin_and_scaled_upper_right_logos(self):
+        cases = [('musinsa-logo-thin-mask.png', 1125, 1350, 820, 929),
+                 ('musinsa-logo-top-mask.png', 700, 840, 540, 25),
+                 ('musinsa-logo-top-mask.png', 700, 839, 540, 25),
+                 ('musinsa-logo-top-mask.png', 1050, 1260, 810, 38)]
+        for name, width, height, x, y in cases:
+            source = np.array(Image.open(logo.ASSETS / name))
+            if width == 1050:
+                source = cv2.resize(source, (round(source.shape[1]*1.5), round(source.shape[0]*1.5)))
+            for ink in (0, 255):
+                image = np.full((height, width, 3), 220, np.uint8)
+                image[y:y+source.shape[0], x:x+source.shape[1]][source > 120] = ink
+                fixed, _, ai = logo.repair(self.encode(image), self.template, NoModelNeeded())
+                self.assertEqual(fixed.shape, image.shape)
+                self.assertFalse(ai)
+                self.assertTrue(np.all(fixed == 220), (name, width, height, ink))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,8 @@
 """Batch selection, concurrent overwrite, failure accounting and resumability tests."""
 import importlib.util
 import json
+import os
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -18,6 +20,20 @@ SPEC.loader.exec_module(batch)
 
 
 class BatchTests(unittest.TestCase):
+    def test_progress_refreshes_one_line_and_erases_old_content(self):
+        output = io.StringIO()
+        display = batch.PageProgress(output)
+        display.update('page-00245', 0, 216)
+        display.update('page-00246', 0, 209)
+        display.update('page-00245', 120, 216)
+        display.remove('page-00246')
+        display.close()
+        text = output.getvalue()
+        self.assertEqual(text.count('\n'), 1)
+        self.assertEqual(text.count('\r'), 4)
+        self.assertIn('page-00245:120/216 | page-00246:0/209', text)
+        self.assertTrue(text.split('\r')[-1].startswith('page-00245:120/216 '))
+
     def test_page_range_numeric_order_and_direct_images_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -49,17 +65,28 @@ class BatchTests(unittest.TestCase):
             command = [sys.executable, str(PROJECT / 'scripts/remove-musinsa-logos.py'), str(root),
                        '--start-page', 'page-00002', '--end-page', '3', '--workers', '2', '--threads', '1', '--apply']
             for attempt in range(2):
-                result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', timeout=120)
+                previous_logs = set(root.glob('.logo-batch-*.log'))
+                result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', timeout=120,
+                                        env=dict(os.environ, PYTHONIOENCODING='utf-8'))
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                line = next(line for line in result.stdout.splitlines() if line.startswith('SUMMARY '))
+                self.assertIn('page-00002:2/2', result.stdout)
+                self.assertIn('page-00003:3/3', result.stdout)
+                self.assertNotIn('broken.jpg', result.stdout)
+                self.assertNotIn('SUMMARY', result.stdout)
+                self.assertEqual(result.stderr, '')
+                new_logs = set(root.glob('.logo-batch-*.log')) - previous_logs
+                self.assertEqual(len(new_logs), 1)
+                log_text = new_logs.pop().read_text(encoding='utf-8')
+                line = next(line for line in log_text.splitlines() if line.startswith('SUMMARY '))
                 summary = json.loads(line.removeprefix('SUMMARY '))
                 self.assertEqual(summary['processed'], 4 if attempt == 0 else 0)
                 self.assertEqual(summary['already_done'], 0 if attempt == 0 else 4)
                 self.assertEqual(summary['failed'], 1)
                 self.assertEqual(summary['pages_done'], 2)
                 self.assertEqual(summary['total'], 5)
-                self.assertIn('[5/5 100.0%]', result.stdout)
-                self.assertIn('page-00003', result.stdout)
+                self.assertIn('[5/5 100.0%]', log_text)
+                self.assertIn('broken.jpg', log_text)
+                self.assertIn('Unreadable image', log_text)
             for page in (root / 'page-00002', root / 'page-00003'):
                 report = json.loads((page / '.logo-backup/report.json').read_text())
                 self.assertEqual(set(report), {'a.png', 'b.png'})
