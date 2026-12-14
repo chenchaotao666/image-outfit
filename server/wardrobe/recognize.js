@@ -78,6 +78,25 @@ function invalidOutput() {
 }
 
 async function recognize(data, config, fetchImpl = fetch) {
+  return recognizeItems(data, config, fetchImpl, prompt);
+}
+
+// Reference photos need searchable clothing attributes, without cutout polygons.
+async function recognizeReference(image, config, fetchImpl = fetch) {
+  const {groups} = require('../../miniprogram/packages/wardrobe/utils/garment-catalog');
+  const categories = ['上装','下装','外套','裙装'].map(name => ({name, children:groups[name]}));
+  const instruction = [
+    '只识别画面中同一位主要人物清楚可见的上装、下装、外套、裙装。多人无法确定主体则返回空列表。',
+    '外套与可见内搭分别记录，内搭归上装。连衣裙、连体裤归裙装，不拆成上下装。遮挡看不清时不要猜。',
+    '每件返回 name、category、subcategory、color、shade、seasons、fabric、pattern、fit、length、sleeve、thickness、temperature、style、occasion、tags。',
+    '分类和属性严格使用候选值。color 为单品主色，shade 可写具体色名。seasons、fabric、style、occasion、tags 用数组，每项最多五个值。材质选项中带 / 的名称不可拆分。tags 为可见细节短词。下装不填袖长。未知留空。',
+    '根据单品款式和可见厚薄估算适穿温度，temperature 返回摄氏整数数组 [最低,最高]，无法合理估算时返回空数组。',
+    '只输出 JSON 对象 {"items":[]}，最多六件。'
+  ].join('\n');
+  return recognizeItems({image, categories, catalogVersion:2}, config, fetchImpl, instruction);
+}
+
+async function recognizeItems(data, config, fetchImpl, instruction) {
   const image = validateImage(data?.image);
   const categories = data.categories;
   if (!Array.isArray(categories) || JSON.stringify(categories).length > 20000 ||
@@ -96,7 +115,7 @@ async function recognize(data, config, fetchImpl = fetch) {
         model: config.model, response_format: { type: 'json_object' }, thinking: { type: 'disabled' },
         temperature: 0, max_tokens: 6144,
         messages: [
-          { role: 'system', content: prompt },
+          { role: 'system', content: instruction },
           { role: 'user', content: [
             { type: 'text', text: JSON.stringify({ categories: catalog, colors: palette, seasons: choices.season, sizes:commonSizes, detailFields:recognitionLabels, ...attributeOptions }) },
             { type: 'image_url', image_url: { url: image } }
@@ -138,4 +157,4 @@ async function recognize(data, config, fetchImpl = fetch) {
   })) };
 }
 
-module.exports = { recognize };
+module.exports = { recognize, recognizeReference };

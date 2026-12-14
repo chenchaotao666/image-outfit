@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { recognize } = require('../server/wardrobe/recognize');
+const { recognizeReference } = require('../server/wardrobe/recognize');
 const actions = require('../miniprogram/packages/wardrobe/pages/manager/upload-actions');
 const account = require('../miniprogram/shared/account-api');
 const photo = require('../miniprogram/packages/wardrobe/utils/closet-photo');
@@ -11,6 +12,31 @@ const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
 const categories = [{ name: '内搭', children: ['T恤'] }, { name: '下装', children: ['休闲裤'] }];
 const top = { label: '蓝色上衣', category: '内搭', subcategory: 'T恤', color: '蓝色', seasons: ['夏季'] };
 const pants = { label: '米色长裤', category: '下装', subcategory: '休闲裤', color: '米色', seasons: ['春季', '秋季'] };
+
+test('穿搭照片使用衣橱候选项及详情页温度、多选和标签格式', async () => {
+  const {groups, choices} = require('../miniprogram/packages/wardrobe/utils/garment-catalog');
+  const {items} = await recognizeReference(image, {apiKey:'test', timeout:5000}, async (_, request) => {
+    const {messages} = JSON.parse(request.body);
+    assert.match(messages[0].content, /temperature/);
+    const options = JSON.parse(messages[1].content[0].text);
+    for (const {name, children} of options.categories) assert.deepEqual(children, groups[name]);
+    for (const key of ['fabric','pattern','fit','length','sleeve','thickness','style','occasion'])
+      assert.deepEqual(options[key], choices[key]);
+    assert.deepEqual(options.colors, choices.color);
+    assert.deepEqual(options.seasons, choices.season);
+    const result = [{name:'藏青夹克',category:'外套',subcategory:'夹克',color:'藏青',
+      fabric:['牛仔','其它'],style:['休闲','街头','未定义'],occasion:['日常','旅行'],
+      temperature:[12,22],tags:['翻领','拉链门襟']}, {...pants,sleeve:'长袖',temperature:[30,10]}];
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:result})}}]})};
+  });
+  assert.equal(items[0].temperature,'12°C ~ 22°C');
+  assert.equal(items[0].fabric,'牛仔 · 其它');
+  assert.equal(items[0].style,'休闲 · 街头');
+  assert.equal(items[0].occasion,'日常 · 旅行');
+  assert.deepEqual(items[0].tags,['翻领','拉链门襟']);
+  assert.equal(items[1].sleeve,undefined);
+  assert.equal(items[1].temperature,undefined);
+});
 
 test('album uploads open the form, isolate drafts across swipes and save the batch once', async t => {
   const previous = global.wx;

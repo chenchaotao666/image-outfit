@@ -6,6 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "analyze:outfits": "node scripts/analyze-outfits.cjs",
     "build:color-guide": "node scripts/build-color-guide.cjs",
     "build:season-guide": "node scripts/build-season-guide.cjs",
     "build:wardrobe-plan": "node scripts/build-wardrobe-plan.cjs",
