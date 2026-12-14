@@ -1,14 +1,34 @@
 <include src="../../../../shared/night-navigation.wxml"/>
 <view class="{{darkMode?'night-page':''}}">
-<view wx:if="{{guide && !guide.unknown}}" class="style-guide">
- <view class="style-masthead"><view class="style-eyebrow">{{guide.copy.eyebrow}}</view><view class="style-english">{{guide.copy.english}}</view><view class="style-name">{{guide.label}}</view></view>
- <view wx:if="{{guide.cover}}" class="reference-panel style-cover {{guide.cover.region ? '' : 'standalone-panel'}}" style="{{guide.cover.boxStyle}}"><image src="{{guide.cover.src}}" mode="widthFix" style="{{guide.cover.imageStyle}}"/></view>
- <view wx:else class="style-cover-plain"><view>{{guide.label}}</view><text>{{guide.tagline}}</text></view>
- <view class="style-basis"><view class="style-tagline" wx:if="{{guide.cover && guide.tagline}}">{{guide.tagline}}</view><view class="style-basis-label">{{guide.copy.basisTitle}}</view>{{guide.basis}}</view>
- <view class="style-principles"><view class="principle" wx:for="{{guide.principles}}" wx:key="title"><view>{{item.title}}</view><text>{{item.text}}</text></view><view class="fashion-word">{{guide.copy.fashion}}</view></view>
- <view class="style-look" wx:for="{{guide.looks}}" wx:key="number"><view class="look-number">{{item.number}}</view><view class="look-english">{{guide.copy.lookEnglish}}</view><view wx:if="{{item.image}}" class="reference-panel look-image {{item.image.region ? '' : 'standalone-panel'}}" style="{{item.image.boxStyle}}"><image src="{{item.image.src}}" mode="widthFix" style="{{item.image.imageStyle}}"/></view><view wx:else class="look-placeholder">{{guide.copy.noImage}}</view><view class="look-title">{{item.title}}</view><view class="look-description"><text>{{guide.copy.lookLabel}}：</text>{{item.description}}</view></view>
- <view class="style-image-note">{{guide.copy.imageNote}}</view><view class="style-footer">{{guide.copy.footer}}</view>
-</view>
-<view wx:if="{{guide.unknown}}" class="style-empty"><view>{{copy.unknownTitle}}</view><text>{{copy.unknownText}}</text></view><view wx:if="{{missing}}" class="style-empty">{{copy.missingReport}}</view>
-
+ <view wx:if="{{guide && !guide.unknown}}" class="style-guide">
+  <view class="masthead">
+   <view class="eyebrow">{{guide.copy.eyebrow}}</view>
+   <view class="english">{{guide.copy.english}}</view>
+   <view class="name">{{guide.label}}</view>
+   <view class="tagline">{{guide.tagline}}</view>
+  </view>
+  <view wx:if="{{failed.cover}}" class="retry" bindtap="retryImages">封面加载失败，点击重试</view>
+  <image wx:else webp class="cover" src="{{guide.cover.src}}" mode="aspectFit" data-kind="cover" bindtap="previewImage" binderror="imageFailed"/>
+  <view class="basis"><view class="heading">{{guide.copy.basisTitle}}</view>{{guide.basis}}</view>
+  <view class="principles">
+   <view class="principle" wx:for="{{guide.principles}}" wx:key="title">
+    <view class="heading">{{item.title}}</view>{{item.text}}
+   </view>
+   <view class="fashion">{{guide.copy.fashion}}</view>
+  </view>
+  <view class="look" wx:for="{{guide.looks}}" wx:key="number">
+   <view class="number">{{item.number}}</view>
+   <view class="english">{{guide.copy.lookEnglish}}</view>
+   <view wx:if="{{failed.looks}}" class="retry" bindtap="retryImages">搭配图加载失败，点击重试</view>
+   <view wx:else class="style-look-frame" data-kind="looks" bindtap="previewImage">
+    <image webp mode="scaleToFill" class="style-look-grid" style="{{item.image.imageStyle}}" src="{{item.image.src}}" data-kind="looks" binderror="imageFailed"/>
+   </view>
+   <view class="title">{{item.title}}</view>
+   <view class="description"><text>{{guide.copy.lookLabel}}　</text>{{item.description}}</view>
+  </view>
+  <view class="note">{{guide.copy.imageNote}}</view>
+  <view class="footer">{{guide.copy.footer}}</view>
+ </view>
+ <view wx:elif="{{missing}}" class="empty">{{copy.missingReport}}</view>
+ <view wx:elif="{{guide.unknown}}" class="empty"><view class="heading">{{copy.unknownTitle}}</view>{{copy.unknownText}}</view>
 </view>

@@ -28,21 +28,22 @@ test('report requests use configured prompts with or without provider data',()=>
 
  const live={provider:'Face++'};
  const systemFor=geometry=>payload({...input,geometry},'test').messages[0].content;
- assert.equal(systemFor(live),systemFor({...live,mock:{enabled:true}}));
+ assert.doesNotMatch(systemFor(live),/历史检测资料：/);
+ const mock=systemFor({...live,mock:{enabled:true}});
+ const instructions=text=>text.split('【面部量感】')[1].split('【造型动静建议】')[0].replace(/^.*专用资料：.*$/gm,'');
+ assert.equal(instructions(systemFor(live)),instructions(mock));
+ assert.match(mock,/量感专用资料：null/);
+ assert.match(mock,/曲直感专用资料：null/);
 });
 test('dynamic variables preserve units, missing values and matched evidence without recursive expansion',()=>{
- const r=prompts.render({...input,profile:{age:34,height:175,weight:140},preferences:{style:'{{user.age}}'},geometry:{provider:'Face++',classifications:{face:'圆脸'},raw:{secret:'never-expose'}},apiKey:'never-expose'});
+ const r=prompts.render({...input,profile:{age:34,height:175,weight:140},preferences:{style:'{{user.age}}'},geometry:{provider:'Face++',classifications:{face:'圆形脸'},raw:{secret:'never-expose'}},apiKey:'never-expose'});
  assert.ok(r.details.includes('体重（kg）：70'));
  assert.ok(r.details.includes('身高（cm）：175'));
- const section=r.details.split('【眼镜推荐】')[1].split('【')[0];
- assert.ok(section.includes('脸型："圆脸"'));
- assert.ok(section.includes('下巴形状：null'));
- assert.ok(section.includes('脸型匹配表：'+JSON.stringify(require('../config/llm-prompt/形象DNA/眼镜推荐/眼镜推荐-推荐规则.json'))));
+ assert.doesNotMatch(r.details,/【眼镜推荐】|镜框图库|"glasses"/);
  assert.ok(!r.details.includes('"{{user.age}}"'));
  assert.ok(!r.details.includes('never-expose'));
  const missing=prompts.render({}).details;
  assert.ok(missing.includes('体重（kg）：null'));
- assert.ok(missing.includes('额部、颧部与下颌宽度比：null'));
  assert.ok(missing.includes('脸部分类：null'));
 });
 test('configured output mode selects fixed rule replacement versus model-guided wording',()=>{
@@ -65,7 +66,7 @@ test('repair instructions and conditional business guidance come from configurat
 });
 test('every module resolves its variables and shares the actual program decisions',()=>{
  const preferences={style:'个性鲜明',occasion:'商务通勤',maintenance:'轻松打理'};
- const geometry={provider:'Face++',classifications:{face:'长脸'},raw:{skin:{skin_hue_ha:{skin_hue:2}}},body:{status:'not_provided',metrics:[]},skinRegions:[{id:'forehead',usable:true,detailUsable:false,image:'private-image'}]};
+ const geometry={provider:'Face++',classifications:{face:'长形脸'},raw:{skin:{skin_hue_ha:{skin_hue:2}}},body:{status:'not_provided',metrics:[]},skinRegions:[{id:'forehead',usable:true,detailUsable:false,image:'private-image'}]};
  const rendered=prompts.render({...input,preferences,geometry});
  for(const text of Object.values(rendered))assert.ok(!/\{\{[^{}]+\}\}/.test(text),'unresolved module variable');
  const decision=prefix=>JSON.parse(rendered.details.split('\n').find(line=>line.startsWith(prefix)).slice(prefix.length));
@@ -73,19 +74,21 @@ test('every module resolves its variables and shares the actual program decision
  assert.ok(!rendered.details.includes('程序已匹配的结论：'));
  assert.deepEqual(decision('配色选择规则：'),require('../config/llm-prompt/色彩DNA/色彩类型分析/色彩类型分析-推荐规则.json'));
  assert.deepEqual(decision('衣橱规划规则：'),require('../config/llm-prompt/衣橱规划/衣橱分析/衣橱规划-推荐规则.json'));
- assert.ok(rendered.details.includes('脸型："长脸"'));
+ assert.ok(rendered.details.includes('脸部分类：{"face":"长形脸"}'));
  assert.ok(rendered.details.includes('禁用规则中的set、advice和示例不可作为已生效依据'));
  assert.ok(!rendered.details.includes('private-image'));
- for(const title of ['眉型推荐','身材搭配建议','面部量感','面部曲直感','造型动静建议','个人风格推荐','色彩搭配推荐','四季搭配','发型推荐','TPO场合穿搭','衣橱规划建议'])assert.ok(rendered.details.includes('【'+title+'】'),title);
+ for(const title of ['身材搭配建议','面部量感','面部曲直感','造型动静建议','个人风格推荐','色彩搭配推荐','四季搭配','发型推荐','TPO场合穿搭','衣橱规划建议'])assert.ok(rendered.details.includes('【'+title+'】'),title);
 });
 test('missing data and unclassified policies stay explicit across all module templates',()=>{
  const result=prompts.render({});
  assert.ok(result.details.includes('人体估算数据：null'));
- assert.ok(result.details.includes('"classificationStatus":"styling_reference"'));
+ for(const name of ['面部量感','曲直感']){
+  const rule=require('../config/llm-prompt/风格DNA/面部量感与曲直感/'+name+'-判断规则.json');
+  assert.ok(result.details.includes('判断配置：'+JSON.stringify(rule)));
+  assert.equal(rule.levels.length,5);
+ }
  assert.ok(result.details.includes('"classificationEnabled":false'));
- const browGuide=require('../config/llm-prompt/形象DNA/眉型推荐/眉型推荐-推荐规则.json');
- const section=result.details.split('【眉型推荐】')[1].split('【')[0];
- assert.ok(section.includes('眉型造型指南：'+JSON.stringify(browGuide)));
+ assert.doesNotMatch(result.details,/【眉型推荐】|眉型造型指南|browAdvice|browRecommendation/);
  assert.ok(!result.details.includes('必须返回skinConcerns'));
 });
 
@@ -114,9 +117,11 @@ test('season prompt resolves business names and excludes page-only content',()=>
  assert.ok(section.includes('输出策略："llm_guided"'));
 });
 
-test('file placeholders inject original JSON values without aliasing or filtering',()=>{
+test('file placeholders include judgment rules without client-only personal style copy',()=>{
  const text=prompts.render(input).details;
- const policy=require('../config/llm-prompt/风格DNA/个人风格/个人风格-推荐规则.json');
+ const policy=require('../config/llm-prompt/风格DNA/个人风格/男性个人风格-判断规则.json');
+ const display=require('../config/llm-prompt/风格DNA/个人风格/男性个人风格-展示规则.json');
+ assert.ok(!text.includes(display.styles['稳重绅士'].description));
  assert.ok(text.includes('判断配置：'+JSON.stringify(policy)));
  const score=require('../config/llm-prompt/形象DNA/造型评分/造型评分-评分规则.json');
  assert.ok(text.includes(JSON.stringify(score)));
@@ -165,7 +170,7 @@ test('every configuration placeholder resolves to its exact file value and no ru
   }
  }
  assert.ok(checked>30);
- const body=payload({...input,stylingKnowledge:require('../server/styling/styling-knowledge').load(),stylingContext:{face:'圆脸'},styleJudgment:require('../server/styling/style-judgment').load()},'test');
+ const body=payload({...input,stylingKnowledge:require('../server/styling/styling-knowledge').load(),stylingContext:{face:'圆形脸'},styleJudgment:require('../server/styling/style-judgment').load()},'test');
  const userText=body.messages[1].content.filter(c=>c.type==='text').map(c=>c.text).join('\n');
  assert.ok(!userText.includes('stylingKnowledge'));
  assert.ok(!userText.includes('styleJudgment'));

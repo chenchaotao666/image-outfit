@@ -1,5 +1,6 @@
+const {guides,interpret}=require('./style-interpretation');
 const tpoCopy=require('./tpo-copy-data');
-const faceRules=require('./face-description-data');
+const descriptions=require('./face-description-data');
 const eyewear=require('./eyewear-images');
 const {matchFrames,tiers}=require('./eyewear-match');
 // Reference-led layout. Observations, measurements and missing inputs stay distinct.
@@ -145,24 +146,24 @@ const legacyFrameNames = new Map([
 ]);
 function reportCopy(report){
  const a=report.analysis,d=a.details;
- const {matchField,descriptions,fallback}=faceRules;
- const legacyTiers={'推荐':'最合适','可尝试':'一般','谨慎选择':'不推荐'};
+
+ const legacyTiers={'最合适':'优先试戴','一般':'也可以试试','推荐':'优先试戴','可尝试':'也可以试试'};
  const saved=(d.glasses||[]).filter(g=>typeof g?.name==='string').map(g=>{
   const raw=g.name.trim().replace(/眼镜$/,'');
   const name=legacyFrameNames.get(raw)||raw;
   return {...g,name,tier:legacyTiers[g.tier]||g.tier};
- }).filter(g=>Object.prototype.hasOwnProperty.call(eyewear.images,g.name));
+ }).filter(g=>tiers.includes(g.tier)&&Object.prototype.hasOwnProperty.call(eyewear.images,g.name));
  const face=report.geometry?.provider==='Face++'?report.geometry.classifications?.face:a.face.label;
- const matched=matchFrames(face,eyewear.matches,saved);
- const complete=saved.length===5&&new Set(saved.map(g=>g.name)).size===5&&saved.every((g,i)=>g.tier===tiers[i]);
+ const matched=matchFrames(face,eyewear.matches);
+ const complete=saved.length===tiers.length&&new Set(saved.map(g=>g.name)).size===tiers.length&&saved.every((g,i)=>g.tier===tiers[i]);
  const glasses=(matched||(complete?saved:[])).map(g=>({...g,image:eyewear.images[g.name],
   shape:eyewear.shapes[g.name],displayName:g.name+'眼镜'}));
  const generalEyewear=!matched&&report.mode!=='demo';
- const eyewearRows=['一般','不推荐'].map(tier=>({tier,frames:glasses.filter(frame=>frame.tier===tier)}));
- const label=a.face[matchField];
+ const eyewearRows=['也可以试试'].map(tier=>({tier,frames:glasses.filter(frame=>frame.tier===tier)}));
+ const label=a.face.label;
  const faceText=Object.prototype.hasOwnProperty.call(descriptions,label)
   ?descriptions[label]
-  :brief(a.face[fallback.field]?.[fallback.index],fallback.maxLength);
+  :brief(a.face.observations?.[0],45);
  const skin=report.geometry?.skin?.items||d.skinConcerns?.items||[];
  const names={eyeBags:'眼袋',darkCircles:'黑眼圈',foreheadLines:'抬头纹',crowFeet:'鱼尾纹',glabellaLines:'眉间纹',nasolabialFolds:'法令纹',foreheadPores:'额头毛孔明显',leftCheekPores:'左颊毛孔明显',rightCheekPores:'右颊毛孔明显',chinPores:'下巴毛孔明显',blackheads:'黑头',acne:'痘痘',spots:'斑点'};
  const findings=skin.map(x=>{const name=names[x.id]||x.name;return {id:x.id,status:x.status,text:/Pores$/.test(x.id)?name.replace('明显',x.status==='present'?'明显':x.status==='not_observed'?'不明显':'待确认'):(x.status==='present'?'有':x.status==='not_observed'?'未见明显':'待确认：')+name};});
@@ -186,20 +187,19 @@ function skinAdvanced(report){
 function view(report,groups,wardrobe){
  const a=report.analysis,d=a.details,pref=report.preferences||{},asset=name=>'/assets/report/'+name;
  const select=(key,items)=>({selected:Number.isInteger(d[key])?d[key]:null,items,label:Number.isInteger(d[key])?items[d[key]]:'待补充分析'});
- const volume=select('volume',['大量感','中大量感','中量感','中小量感','小量感']);
- const curve=select('curvature',['直线感','中偏直','直曲居中','中偏曲','曲线感']);
- const dynamics=select('dynamics',['动态','中偏动','动静居中','中偏静','静态']);
- const referenceStyles=[
-  {...volume,key:'volume',heading:'你的面部量感为',garmentTitle:'适合你的服装廓形',garmentItems:['大廓形','中大廓形','中廓形','中小廓形','小廓形'],image:asset('style-tailoring.jpg'),explanation:'量感描述轮廓和五官的视觉分量。'+a.style.summary,suggestion:['挺括、清晰的肩线和适度厚度面料，可以形成有结构的轮廓。','选择有一定结构的外套，内搭适当留白，避免层层堆叠。','从合身肩线、中等厚度面料开始，兼顾轮廓与舒适。','轻结构外套与细腻面料更容易保持轻盈，注意肩线与衣长。','选择轻薄面料与适度的小细节，用合身比例保持清爽。'][volume.selected]||'先从合身剪裁开始，补充清晰正脸照后细化建议。'},
-  {...curve,key:'curvature',heading:'你的面部曲直感为',garmentTitle:'适合你的服装线条',garmentItems:curve.items,image:asset('style-shirts.jpg'),explanation:curve.selected===null?'这份报告没有曲直感判断。新版分析会结合面部可见轮廓，单独生成线条建议。':'曲直感用于选择领口、剪裁和纹理，不是人格判断。'+d.styleReason,suggestion:curve.selected===null?'可以先比较直线领口与柔和弧线领口，再决定更喜欢的整体效果。':curve.selected<2?'优先比较利落剪裁、直线领口和清晰几何纹理，保持线条连贯。':curve.selected>2?'尝试柔和领口、适度垂坠和细腻纹理，让服装线条与轮廓呼应。':'在直线剪裁中加入柔和面料，兼顾利落与自然。'},
-  {...dynamics,key:'dynamics',heading:'你的造型动静为',garmentTitle:'适合你的服装款式',garmentItems:['复杂个性','偏个性','适中','偏简约','简约经典'],image:asset('style-dynamics.png'),explanation:'造型动静关注图案、对比和细节的活跃程度。'+d.styleReason,suggestion:dynamics.selected===null?'先保持一处视觉重点，补充照片后再细化。':dynamics.selected<2?'用一件有设计感的单品作为重点，其余单品保持呼应，避免多个重点相互争抢。':dynamics.selected>2?'以纯色、低对比纹理和整齐线条为主，用少量配饰完成整体。':'用纯色基础款搭配一件纹理或设计单品，让整体有层次又不过分繁复。'}
- ];
+ const images={volume:'style-tailoring.jpg',curvature:'style-shirts.jpg',dynamics:'style-dynamics.png'};
+ const referenceStyles=Object.entries(guides).map(([key,guide])=>{
+  const saved=report.judgmentAudit?.dimensions?.find(x=>x.id===key)?.result;
+  const selected=saved===null||Number.isInteger(saved)?saved:d[key];
+  return {key,selected,heading:guide.heading,garmentTitle:guide.garmentTitle,image:asset(images[key]),
+   items:guide.levels.map(l=>l.label),garmentItems:guide.levels.map(l=>l.garmentLabel),
+   ...interpret(guide,selected,report.profile?.gender)};
+ });
  const referenceColors=[
   {...select('lightness',['高明度','中高明度','中明度','中低明度','低明度']),key:'lightness',heading:'你的面部明度为',image:asset('color-lightness.png'),text:'明度影响服装颜色的深浅选择。'+a.color.summary},
   {...select('chroma',['高纯度','中高纯度','中纯度','中低纯度','低纯度']),key:'chroma',heading:'你的面部纯度为',image:asset('color-chroma.png'),text:'纯度影响色彩的鲜明或柔和程度。'+a.color.summary},
   {key:'temperature',heading:'你的面部冷暖倾向为',items:['偏暖','中性','偏冷'],selected:({warm:0,neutral:1,cool:2})[d.temperature]===undefined?null:({warm:0,neutral:1,cool:2})[d.temperature],label:({warm:'偏暖建议',neutral:'中性建议',cool:'偏冷建议'})[d.temperature]||'待自然光复核',image:asset('color-temperature.png'),text:d.temperature==='unknown'?'本次光线不足以判断冷暖。建议在均匀自然光下，分别用偏暖与偏冷衣料靠近面部比较，避免将灯光偏色当成肤色。':a.color.summary}
  ];
- for(const item of referenceStyles)if(d.scaleEvidence&&d.scaleEvidence[item.key])item.explanation+=' 本次依据：'+d.scaleEvidence[item.key];
  for(const item of referenceColors)if(d.scaleEvidence&&d.scaleEvidence[item.key])item.text+=' 本次依据：'+d.scaleEvidence[item.key];
  const measuredBody=Object.fromEntries(Object.entries(report.manualMeasurements||{}).filter(([key,value])=>BODY_FIELDS.some(([id])=>id===key)&&typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=300));
  const bodyRows=bodyMeasurements(report,measuredBody);
@@ -207,16 +207,10 @@ function view(report,groups,wardrobe){
  const measuredGroups=groups.filter(g=>g.status!=='demo'&&g.rows.length).length;
  const completion={count:measuredGroups,total:9,percent:Math.round(measuredGroups/9*100),example:report.mode==='demo',label:report.mode==='demo'?'示例报告':'面部项目覆盖率'};
 
- const styleCombination={source:'根据本报告的量感、曲直与动静建议组合，试穿后调整。',rows:referenceStyles.map(x=>({key:x.key,label:x.garmentTitle,value:x.selected===null?'待补充':x.garmentItems[x.selected],advice:x.suggestion})),note:'量感用于比较面料与轮廓的视觉分量；曲直用于选择线条，不决定衣服大小；动静用于安排细节数量。肩线、衣长与松量仍以实际身形和舒适度为准。'};
+
  const catalog=require('../../../shared/guides/style-catalog');
  const overview=[{label:'脸型倾向',value:a.face.label,note:({low:'可信度较低',medium:'可信度中等',high:'可信度较高',unknown:'可信度未知'})[a.face.confidence]+' · 照片视觉估计',chapter:0},{label:'风格方向',value:catalog.names(report)[catalog.index(report)],note:'结合照片与偏好，属于穿搭建议',chapter:1},{label:'配色方向',value:a.color.label,note:referenceColors[2].label+' · 以实物试色复核',chapter:2}];
- for(const item of referenceStyles){
-  if(item.key==='volume')Object.assign(item,require('./style-interpretation').volumeInterpretation(item.selected,item.label,d.scaleEvidence?.volume,report.mode==='demo'));
-  else if(item.key==='curvature')Object.assign(item,require('./style-interpretation').curvatureInterpretation(item.selected,item.label,d.scaleEvidence?.curvature,report.mode==='demo'));
-  else item.explanation=item.selected===null?'补充清晰照片后，可进一步细化建议。':'你的'+({curvature:'轮廓线条',dynamics:'造型风格'})[item.key]+'偏向「'+item.label+'」。'+(d.scaleEvidence?.[item.key]||'');
-  const decision=report.judgmentAudit?.dimensions?.find(x=>x.id===item.key);
-  if(decision){item.explanation=decision.explanation;item.suggestion=decision.recommendation;if(decision.heading)item.heading=decision.heading;if(decision.garmentTitle)item.garmentTitle=decision.garmentTitle;if(Number.isInteger(decision.result)){item.selected=decision.result;item.label=decision.label||item.items[decision.result];if(decision.garmentLabel){item.garmentItems=[...item.garmentItems];item.garmentItems[decision.result]=decision.garmentLabel;}}else if(decision.result===null){item.selected=null;item.label='暂待判断';item.garmentTitle='可以尝试的服装方向';}}
- }
+ const styleCombination={source:'根据本报告的量感、曲直与动静建议组合，试穿后调整。',rows:referenceStyles.map(x=>({key:x.key,label:x.garmentTitle,value:x.selected===null?'待补充':x.garmentItems[x.selected],advice:x.suggestion})),note:'量感用于比较服装廓形和细节大小；曲直用于选择线条，不决定衣服大小；动静用于安排细节数量。肩线、衣长与松量仍以实际身形和舒适度为准。'};
  const colorMeaning={lightness:'明度描述颜色的深浅，需要结合皮肤、头发与眼部的明暗关系。',chroma:'纯度描述颜色偏鲜明还是偏柔和，与肤色深浅不同。',temperature:'照片光线偏黄或偏蓝，不等于本人的色彩冷暖。'};
  const colorAdvice={lightness:'可以在同一光线下比较浅色、中等深浅和深色上装，观察面部细节是否清楚。',chroma:'可以比较同色系的柔和色与鲜明色，先小面积试穿，再按喜好调整。',temperature:'在均匀自然光下，分别用偏暖与偏冷衣料靠近面部比较。'};
  for(const item of referenceColors){

@@ -1,3 +1,31 @@
-page{background:#fff;color:#333}.style-guide{padding:0 0 30rpx;background:#fff}.style-masthead{text-align:center;padding:220rpx 30rpx 24rpx}.style-eyebrow{font-size:22rpx;letter-spacing:5rpx;color:#777}.style-english{font:italic 40rpx Georgia,serif;margin:18rpx 0}.style-name{font-size:40rpx;font-weight:600;letter-spacing:6rpx}.style-tagline{font-size:22rpx;color:#999;letter-spacing:3rpx;margin-top:18rpx}.reference-panel{position:relative;width:620rpx;margin:0 auto;overflow:hidden;background:#fff}.reference-panel image{position:absolute;left:0;display:block;width:620rpx;max-width:none}.style-basis{margin:50rpx 42rpx 44rpx;color:#999;font-size:25rpx;line-height:2.05}.style-basis-label{font-size:24rpx;font-weight:600;color:#555;margin-bottom:14rpx}.style-principles{margin:0 42rpx;border:1rpx solid #aaa;padding:30rpx 30rpx 0}.principle{margin-bottom:22rpx;font-size:24rpx;line-height:2;color:#999}.principle>view{font-size:25rpx;color:#444;font-weight:600}.fashion-word{font:100rpx Georgia,serif;text-align:center;line-height:1.05;margin:10rpx -20rpx -3rpx;color:#555}.style-look{padding-top:100rpx}.look-number{text-align:center;font:italic 88rpx Georgia,serif;line-height:1.1}.look-english{text-align:center;font:italic 30rpx Georgia,serif;color:#888;letter-spacing:2rpx;margin:12rpx 0 42rpx}.look-title{text-align:center;margin:35rpx 40rpx 65rpx;font-size:26rpx;font-weight:700;line-height:1.7}.look-description{margin:0 42rpx;font-size:25rpx;line-height:2.2;color:#999}.look-description text{color:#444;font-weight:700}.style-image-note{margin:100rpx 42rpx 40rpx;color:#aaa;font-size:22rpx;line-height:1.9}.style-footer{border-top:1rpx solid #ddd;margin:0 42rpx;padding:45rpx 0;text-align:center;font:44rpx Georgia,serif;letter-spacing:5rpx}.style-cover-plain{margin:50rpx 42rpx;padding:100rpx 20rpx;text-align:center;background:#f5f4ef;font:50rpx Georgia,serif}.style-cover-plain text{display:block;font-size:24rpx;margin-top:24rpx}.look-placeholder{text-align:center;margin:0 65rpx;background:#f5f4ef;padding:90rpx 20rpx;color:#999;font-size:30rpx}.style-empty{padding:130rpx 45rpx;color:#999;line-height:2;font-size:28rpx}.style-empty>view{font-size:36rpx;color:#333;margin-bottom:20rpx}
-
-.standalone-panel image{position:static;width:100%;height:auto}
+page,.style-guide{background:#fff;color:#28282a}
+.style-guide{padding:0 44rpx 60rpx}
+.masthead{text-align:center;padding:84rpx 0 42rpx}
+.eyebrow{font-size:22rpx;letter-spacing:5rpx;color:#727273}
+.english,.number,.fashion,.footer{font-family:Georgia,'Times New Roman',serif;text-align:center}
+.english{font-size:36rpx;font-style:italic;letter-spacing:1rpx;margin:20rpx 0}
+.name{font-size:52rpx;line-height:1.5;font-weight:600;letter-spacing:6rpx}
+.tagline{font-size:25rpx;letter-spacing:2rpx;color:#6d6d70;margin-top:12rpx}
+.cover,.style-look-frame{width:662rpx;height:662rpx;display:block}
+.cover{background:#f6f5f3}
+.basis,.principle,.description,.empty{font-size:27rpx;line-height:1.92;color:#59595c}
+.basis{margin:42rpx 0 50rpx}
+.heading,.description text{font-size:28rpx;font-weight:600;color:#262629}
+.heading{margin-bottom:6rpx}
+.principles{border:1rpx solid #969699;padding:34rpx 34rpx 0}
+.principle+.principle{margin-top:24rpx}
+.fashion{font-size:105rpx;line-height:1.04;letter-spacing:4rpx;margin:24rpx -28rpx 0}
+.look{padding-top:104rpx}
+.number{font-size:94rpx;font-style:italic;line-height:1}
+.look .english{font-size:30rpx;margin:14rpx 0 42rpx;letter-spacing:3rpx}
+.style-look-frame{position:relative;overflow:hidden;background:#fff}
+/* 两列三行的搭配合图，宽高和偏移均以单套搭配的方形容器为准。 */
+.style-look-grid{position:absolute;display:block;width:200%;height:300%;max-width:none;max-height:none;padding:0;border-radius:0}
+.title{font-size:30rpx;font-weight:600;text-align:center;line-height:1.6;margin:32rpx 0}
+.note{font-size:23rpx;line-height:1.8;color:#757578;margin:84rpx 0 32rpx}
+.footer{border-top:1rpx solid #d4d4d4;padding-top:36rpx;font-size:40rpx;letter-spacing:6rpx}
+.empty{padding:120rpx 48rpx;text-align:center}
+.retry{padding:64rpx 16rpx;text-align:center;font-size:25rpx;color:#17636a;background:#eff9fa}
+.night-page .style-guide{color:#f6f6f6;background:#1c1d20}
+.night-page .basis,.night-page .description,.night-page .principle,.night-page .note,.night-page .tagline,.night-page .eyebrow{color:#ceced0}
+.night-page .heading,.night-page .description text{color:#fff}

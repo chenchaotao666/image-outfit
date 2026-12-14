@@ -16,7 +16,7 @@ function image(data){
  return data;
 }
 function request(input){
- if(!input||input.consent!==true)throw new ApiError('CONSENT_REQUIRED','请先同意 Face++ 照片检测和 DeepSeek 穿搭分析');
+ if(!input||input.consent!==true)throw new ApiError('CONSENT_REQUIRED','请先同意 Face++ 照片检测、OpenAI 正脸分析和 DeepSeek 穿搭分析');
  const profile=input.profile;if(!profile||typeof profile!=='object')throw new ApiError('INVALID_PROFILE','请填写基本资料');
  const error=validate(profile);if(error)throw new ApiError('INVALID_PROFILE',error);
  if(!input.images||!input.images.face)throw new ApiError('IMAGE_REQUIRED','请先选择一张清晰的正脸照片');

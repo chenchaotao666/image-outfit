@@ -1,0 +1,79 @@
+{
+  "version": "3.4.0",
+  "id": "volume",
+  "ruleId": "volume-evidence-required",
+  "sourceIds": [
+    "usu-principles",
+    "kaotype-official"
+  ],
+  "guidelineId": "volume-is-not-a-measured-standard",
+  "inputFields": [
+    "face",
+    "brows",
+    "eyes",
+    "nose",
+    "lips",
+    "chin"
+  ],
+  "logic": "优先观察正脸照片，检测数据只用于复核。面部量感指眉、眼、鼻、唇相对整张脸的大小及其分布共同形成的视觉分量。先看不同部位的相对尺度，如眉的粗细、眼宽和鼻宽相对脸宽的比例、唇的宽度与厚度。仅在有依据时用轮廓、五官占比和留白辅助解释。综合多个部位的方向与偏离程度，说明主导依据和反向特征如何影响整体。",
+  "reason": "暂时无法确定面部量感。请补充能看清眉、眼、鼻、唇及完整轮廓的正脸照。",
+  "recommendation": "试穿同一尺码的合身款和宽松款，比较肩线、衣长和活动空间。",
+  "limits": "面部量感可用来比较服装廓形与细节的视觉分量。尺码、肩线、衣长和松量需结合身形与活动需求选择。",
+  "heading": "你的面部量感为",
+  "garmentTitle": "适合你的服装廓形",
+  "explanationTemplate": "根据正脸照片，你的{dimension}偏向「{label}」。{evidence}",
+  "evidenceRules": [
+    "相对整张脸观察各部位的视觉大小、分布及留白。局部测量比例仅作辅助，不自设阈值。",
+    "同一部位的分类、比例与留白相互印证，不重复计票。不把圆润、棱角、妆容或光影当作大小依据。",
+    "先判断整体偏大、适中或偏小。多个部位方向一致且程度明显才选两端。方向明确但程度较轻或有部分抵消时选过渡档。特征冲突且无法判断整体，或证据不足以区分相邻档时返回 null 并说明原因。",
+    "至少两个部位清晰可见，眼、鼻、唇为主，眉毛为辅。两端档位至少有两个主要部位方向一致且明显。"
+  ],
+  "display": {
+    "analysis": "你的面部量感属于{label}。{meaning}",
+    "clothing": "推荐你尝试{garmentLabel}。{recommendation}",
+    "fitNote": "以上廓形供试穿参考。肩线和衣长可按你的身形调整，穿着舒适、活动自如就好。",
+    "pending": "待补充"
+  },
+  "levels": [
+    {
+      "value": 0,
+      "label": "大量感",
+      "criterion": "多个主要部位相对脸部明显偏大，其他特征对整体分量影响较小。",
+      "garmentLabel": "大廓形",
+      "meaning": "五官较为醒目，整体给人鲜明大气的印象。",
+      "recommendation": "选择长款外套，以宽翻领或大格纹呼应五官的分量。"
+    },
+    {
+      "value": 1,
+      "label": "中大量感",
+      "criterion": "多个部位略偏大，或明显偏大的特征被部分抵消，整体仍偏大。",
+      "garmentLabel": "中大廓形",
+      "meaning": "五官较突出，面部仍有适度留白，整体观感大方自然。",
+      "recommendation": "试试稍宽的翻领、中长外套和疏朗的格纹。"
+    },
+    {
+      "value": 2,
+      "label": "中量感",
+      "criterion": "多数主要部位大小适中，或大小特征相互平衡且有依据判断整体适中。不得作为缺数据默认值。",
+      "garmentLabel": "中廓形",
+      "meaning": "五官与面部留白比例协调，整体自然耐看。",
+      "recommendation": "选择自然肩线的常规外套，搭配宽度适中的翻领。"
+    },
+    {
+      "value": 3,
+      "label": "中小量感",
+      "criterion": "多个部位略偏小，或明显偏小的特征被部分抵消，整体仍偏小。",
+      "garmentLabel": "中小廓形",
+      "meaning": "五官整体偏小巧，局部仍有亮点，观感轻盈。",
+      "recommendation": "选合肩的短外套，搭配稍窄的翻领或细格纹。"
+    },
+    {
+      "value": 4,
+      "label": "小量感",
+      "criterion": "多个主要部位相对脸部明显偏小，其他特征对整体分量影响较小。",
+      "garmentLabel": "小廓形",
+      "meaning": "五官相对小巧，面部留白舒展，整体显得轻盈。",
+      "recommendation": "短款合肩外套搭配小领尖、细条纹，更显利落。"
+    }
+  ]
+}

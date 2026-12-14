@@ -1,5 +1,8 @@
 // Shared presentation rules. All numeric anatomy comes only from geometry.
+const {displayReportFaces}=require('../../../shared/face-type');
 const {sample}=require('../../../shared/sample-report');
+const recommendBrows=require('./recommend-brows');
+const browRules=require('./brow-rule-data');
 const reference=require('./report-reference');
 const assessment=require('./report-assessment');
 const colorGuide=require('./color-guide');
@@ -7,13 +10,14 @@ const catalog=require('../../../shared/guides/style-catalog');
 const wardrobeModel=require('../../../shared/guides/wardrobe-plan');
 // Preserve the model's observations; never infer a face class from display ratios.
 function browRecommendationView(report){
- const a=report.analysis||{},face=a.face||{},d=a.details||{},r=d.browRecommendation;
+ const a=report.analysis||{},face=a.face||{},d=a.details||{};
+ const r=report.geometry?.provider==='Face++'?recommendBrows(report.geometry,browRules):d.browRecommendation;
  const observations=(face.observations||[]).filter(x=>typeof x==='string'&&x.trim());
  const advice=(d.browAdvice||'').trim();
  const steps=advice.split(/[。；;\n]+/).map(x=>x.trim()).filter(Boolean);
  // Only an explicit positive recommendation may supply a name in legacy reports.
  const match=advice.match(/^(?:建议|推荐|保持|保留|选择|尝试)(?:自然的)?(自然平直眉形|自然平直眉|平直眉形|平直眉|剑眉|弯眉|自然眉形)/);
- return {faceLabel:(face.label||report.face||'脸型待评估').trim(),observations,
+ return {ruleBased:r?.source==='rules',adjustment:r?.adjustment||'',faceLabel:(face.label||report.face||'脸型待评估').trim(),observations,
   source:report.mode==='demo'?'示例描述 · 非本人分析':report.geometry?.provider==='Face++'?'Face++ 面部特征分析':'AI 照片观察',
   name:r?r.name:match?match[1]:'自然眉型整理',
   reason:r?r.reason:'此报告未单独记录推荐理由，以下保留原始整理建议。',
@@ -50,6 +54,7 @@ function geometryGroups(report,g,metrics){
  });
 }
 function view(report){
+ report=displayReportFaces(report);
  const a=report.analysis,d=a.details,g=report.geometry||{metrics:[],status:'unavailable',reason:'旧报告未包含测量数据'};
  const metrics=Array.isArray(g.metrics)&&g.status!=='unavailable'?g.metrics.filter(m=>m&&Number.isFinite(m.value)&&m.source==='geometry'&&(m.status==null||m.status==='available')&&g.groups?.[m.group]?.status!=='unavailable'):[];
  const groups=reference.faceGroups(report,geometryGroups(report,g,metrics));
@@ -60,9 +65,12 @@ function view(report){
  const wardrobePlan=wardrobeModel.view(report),{wardrobe,total}=wardrobePlan;
  const women=report.profile.gender==='女',index=catalog.index(report),names=catalog.names(report);
  const legacyWomen=women&&!catalog.hasWomenStyle(report);
- const radar=names.map((name,i)=>({name,selected:i===index}));
+ const {radar,story:styleStory}=require('./style-radar').presentation(report,names,index);
  const art=women?'/assets/report/women/':'/assets/report/';
+ const browRecommendation=browRecommendationView(report);
  const illustrations={portrait:women?art+'portrait.jpg':art+'portrait-complete.png',body:women?art+'body.jpg':art+'body-measurement.png',brow:women?art+'brow.jpg':art+'brow-detail.png',browFace:women?art+'portrait.jpg':'/packages/analysis/assets/brow-face.png'};
+ const browPlan=[...Object.values(browRules['原眉画法']),browRules['默认方案']].find(plan=>plan['推荐眉型']===browRecommendation.name);
+ if(browPlan) illustrations.brow='/packages/analysis/assets/'+browPlan['示意图'];
  for(const key of ['base','color','classic','fashion'])illustrations[key]=art+'wardrobe-'+key+'.jpg';
  const scaleCards=['volume','dynamics','lightness','chroma'].map(key=>({key,items:scales[key],selected:d[key],label:d[key]===null?'未评估':scales[key][d[key]]}));
  const bmiValue=report.profile.weight/Math.pow(report.profile.height/100,2);
@@ -76,8 +84,9 @@ function view(report){
  const hairstyles=gallery([['hair-side','露额侧分','观察分缝位置与额头露出比例。'],['hair-soft','柔和中分','观察刘海弧度与两侧层次。'],['hair-back','利落后梳','观察发根支撑与侧面收整。'],['hair-texture','自然碎发','观察轻盈刘海与顶部纹理。']]);
  const palette=a.color.palette;
  const colorRecipe=palette.slice(0,3).map((c,i)=>({...c,role:['主色 · 上装或外套','辅助色 · 裤装或内搭','点缀色 · 鞋包配饰'][i],share:[60,30,10][i]}));
- const styleGuides=[{title:'量感，说的是视觉分量',text:'看一件衣服时，先看廓形和面料厚薄。挺括西装更有结构，轻薄衬衫更轻盈；用合身的肩线找到平衡。',image:women?art+'clothes-volume.jpg':asset('style-tailoring'),labels:['挺括轮廓','适度结构','面料纹理']},{title:'动静，说的是造型的活跃程度',text:'纯色和整齐线条显得安静；图案、纹理和层次更活跃。先选一处做重点，再让其他单品配合。',image:women?art+'clothes-dynamics.jpg':asset('style-shirts'),labels:['细密纹理','干净纯色','醒目图案']}];
- const styleStories=scaleCards.slice(0,2).map((card,i)=>({...card,...styleGuides[i],heading:i===0?'面部量感与服装廓形':'造型动静与服装细节',meaning:i===0?'量感描述面部线条带来的视觉分量，可作为选择服装廓形和面料的参考。':'动静描述造型给人的视觉节奏，可通过图案、材质和配饰调节。',suggestion:card.selected===null?'先从合身剪裁与小面积细节开始，试穿后再调整。':(i===0?['试试挺括面料与清晰肩线，用有结构的廓形呼应视觉分量。','用适度挺括的外套建立轮廓，内搭保留轻盈感。','从中等厚度面料、合身肩线开始，兼顾结构与舒适。','选择轻结构外套与细腻面料，减少过厚、过大的堆叠。','用轻薄面料和简洁小细节保持轻盈，注意单品比例。']:['可以尝试醒目图案或层次感，让一件单品成为重点。','适当加入纹理与配饰，其他单品保持简洁。','用纯色基础款搭配一件纹理单品，平衡安静与活跃。','优先细密纹理与低对比配色，细节保持克制。','从纯色、整齐线条与简洁配饰开始，突出干净感。'])[card.selected]}));
- return {styleGuideCopy:(require('../../../shared/guides/style-guide')?.copy||{actionHeading:'已为你规划风格着装示范',actionLabel:'点击查看你的风格解析'}),colorGuide:colorGuide.view(report),browRecommendation:browRecommendationView(report),...assessment.view(report),...reference.view(report,groups,wardrobe),measurementSummary,faceTitle:(report.face||a.face.label).trim(),groups,wardrobe,total,radar,scaleCards,styleStories,bmi,bmiBand,pref,looks,occasionGallery:occasions,hairstyles,colorRecipe,styleGuides,...(women?require('./women-report').view(report):{}),women,illustrations,legacyWomen,showReference:women||report.profile.gender==='男',primaryStyle:names[index]||'待补充分析',personalStyleEvidence:legacyWomen?null:report.personalStyleAudit||null,...wardrobePlan,skin:d.features.find(x=>x.id==='skin'),metricCount:metrics.length,temperature:{warm:'偏暖建议',cool:'偏冷建议',neutral:'中性建议',unknown:'暂不判断冷暖'}[d.temperature],outfits:d.outfits.map((o,i)=>({...o,id:i,items:[{name:'上装',value:o.top},{name:'下装',value:o.bottom},{name:'外套',value:o.layer},{name:'鞋履',value:o.shoes},{name:'配饰',value:o.accessory}]}))};
+ const styleGuides=[{title:'量感，说的是视觉分量',text:'试穿不同廓形，比较衣身宽度、翻领和图案与面部的比例。',image:women?art+'clothes-volume.jpg':asset('style-tailoring'),labels:['翻领宽度','图案大小','配饰大小']},{title:'动静，说的是造型的活跃程度',text:'纯色和整齐线条显得安静；图案、纹理和层次更活跃。先选一处做重点，再让其他单品配合。',image:women?art+'clothes-dynamics.jpg':asset('style-shirts'),labels:['细密纹理','干净纯色','醒目图案']}];
+ const {guides,interpret}=require('./style-interpretation');
+ const styleStories=scaleCards.slice(0,2).map((card,i)=>({...card,...styleGuides[i],heading:i===0?'面部量感与服装廓形':'造型动静与服装细节',meaning:i===0?'面部量感描述五官相对整张脸的大小和分布带来的视觉分量。':'动静描述造型给人的视觉节奏，可通过图案、材质和配饰调节。',suggestion:interpret(guides[card.key],card.selected,report.profile.gender).suggestion}));
+ return {styleGuideCopy:(require('../../../shared/guides/style-guide')?.copy||{actionHeading:'已为你规划风格着装示范',actionLabel:'点击查看你的风格解析'}),colorGuide:colorGuide.view(report),browRecommendation,...assessment.view(report),...reference.view(report,groups,wardrobe),measurementSummary,faceTitle:(report.face||a.face.label).trim(),groups,wardrobe,total,radar,styleStory,scaleCards,styleStories,bmi,bmiBand,pref,looks,occasionGallery:occasions,hairstyles,colorRecipe,styleGuides,...(women?require('./women-report').view(report):{}),women,illustrations,legacyWomen,showReference:women||report.profile.gender==='男',primaryStyle:names[index]||'待补充分析',personalStyleEvidence:legacyWomen?null:report.personalStyleAudit||null,...wardrobePlan,skin:d.features.find(x=>x.id==='skin'),metricCount:metrics.length,temperature:{warm:'偏暖建议',cool:'偏冷建议',neutral:'中性建议',unknown:'暂不判断冷暖'}[d.temperature],outfits:d.outfits.map((o,i)=>({...o,id:i,items:[{name:'上装',value:o.top},{name:'下装',value:o.bottom},{name:'外套',value:o.layer},{name:'鞋履',value:o.shoes},{name:'配饰',value:o.accessory}]}))};
 }
 module.exports={view,sample,styleNames,scales,browRecommendationView};

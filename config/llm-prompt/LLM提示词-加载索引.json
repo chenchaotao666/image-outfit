@@ -1,11 +1,10 @@
 {
-  "version": "report-prompts-17",
+  "version": "report-prompts-25",
   "system": "报告总则-LLM提示词.txt",
   "output": "报告输出结构-LLM提示词.txt",
   "details": [
     "用户资料-LLM提示词.txt",
     "报告分项结构-LLM提示词.txt",
-    "形象DNA/眉型推荐/眉型推荐-LLM提示词.txt",
     "形象DNA/身材搭配/身材搭配-LLM提示词.txt",
     "风格DNA/面部量感与曲直感/面部量感-LLM提示词.txt",
     "风格DNA/面部量感与曲直感/曲直感-LLM提示词.txt",
@@ -14,7 +13,6 @@
     "风格DNA/风格着装建议/风格着装建议-LLM提示词.txt",
     "色彩DNA/面部色彩属性/面部色彩属性-LLM提示词.txt",
     "色彩DNA/色彩搭配/配色推荐-LLM提示词.txt",
-    "形象DNA/眼镜推荐/眼镜推荐-LLM提示词.txt",
     "发型/发型推荐/发型推荐-LLM提示词.txt",
     "季节搭配/四季搭配/四季搭配-LLM提示词.txt",
     "TPO场合形象/场合穿搭/场合穿搭-LLM提示词.txt",
@@ -32,11 +30,11 @@
     "maxTokens": 6000,
     "v2MaxTokens": 10000
   },
-  "judgmentInstruction": "volume、curvature按配置outputMode=llm_guided及levels进行造型参考判断，输出0至4档位和具体事实依据；只有相关信息不足时输出null，不能无条件留空。dynamics按检测特征与配置档位生成造型建议，不按偏好匹配。不得编造检测事实、权重、测量阈值或人格推论。",
+  "judgmentInstruction": "volume、curvature优先看正脸照片，检测指标辅助，Mock 模式仅用当前正脸照，按levels进行造型参考判断，输出0至4档位和具体事实依据；只有相关信息不足时输出null，不能无条件留空。dynamics根据本次正脸照片的视觉对比、重点和线条变化独立推荐，不按检测分类或偏好匹配。不得编造检测事实、权重、测量阈值或人格推论。",
   "knowledgeInstruction": "这是项目编辑的搭配建议，不是检测标准。按适用条件使用，文案简短。不得改写检测分类、估算数值或编造科学来源。",
   "women": {
     "policies": {
-      "个人风格-推荐规则.json": "女性个人风格-推荐规则.json",
+      "男性个人风格-判断规则.json": "女性个人风格-判断规则.json",
       "衣橱规划-推荐规则.json": "女性衣橱规划-推荐规则.json"
     },
     "details": "妆容/女性穿搭与妆容-LLM提示词.txt"

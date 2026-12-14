@@ -1,6 +1,7 @@
 {
   "description": "AI 穿搭分析 · 录屏参考实现",
   "miniprogramRoot": "miniprogram/",
+  "packOptions": {"ignore":[{"type":"folder","value":"packages/style-guide/assets"}]},
   "compileType": "miniprogram",
   "appid": "touristappid",
   "projectname": "AI穿搭分析",

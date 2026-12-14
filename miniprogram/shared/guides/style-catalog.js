@@ -16,4 +16,13 @@ function index(report) {
  return Number.isInteger(value) && names(report)[value] ? value : null;
 }
 
-module.exports = {womenCatalog, hasWomenStyle, names, index};
+function validScores(scores, count, primary, secondary) {
+ if (!Array.isArray(scores) || scores.length !== count || !Number.isInteger(primary)) return false;
+ for (const score of scores) if (!Number.isInteger(score) || score < 0 || score > 100) return false;
+ const rest = scores.filter((_, i) => i !== primary);
+ const second = Math.max(...rest);
+ return scores[primary] > second &&
+   (secondary == null || (Number.isInteger(secondary) && scores[secondary] === second));
+}
+
+module.exports = {womenCatalog, hasWomenStyle, names, index, validScores};

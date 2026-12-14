@@ -1,7 +1,7 @@
 {
   "navigationBarTitleText": "AI 穿搭分析",
   "navigationStyle": "custom",
-  "navigationBarTextStyle": "white",
-  "backgroundColor": "#04060b",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#faf9f6",
   "disableScroll": true
 }

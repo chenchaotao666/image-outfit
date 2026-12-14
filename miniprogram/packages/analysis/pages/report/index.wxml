@@ -5,7 +5,7 @@
  <scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="report-tabs" enable-flex><view class="tabs-track"><view wx:for="{{tabs}}" wx:key="*this" class="report-tab {{active === index ? 'active' : ''}}" data-index="{{index}}" bindtap="tab">{{item}}</view></view></scroll-view>
 
  <view wx:if="{{report.mode === 'ai'}}">
-  <view class="report-disclaimer"><text class="demo-label">DeepSeek AI 分析</text><text>穿搭参考 · 非精确测量</text></view>
+  <view class="report-disclaimer"><text class="demo-label">AI 分析</text><text>穿搭参考 · 非精确测量</text></view>
   <view class="report-card"><view class="card-banner">{{sections[active].title}}</view><view class="report-inner">
    <view class="ai-summary">{{sections[active].summary}}</view>
    <view wx:for="{{sections[active].palette}}" wx:key="hex" class="ai-palette"><view class="ai-swatch" style="background:{{item.hex}}"></view><view><view class="section-title">{{item.name}}</view><view class="notice">{{item.usage}}</view></view></view>
@@ -16,10 +16,10 @@
  <view wx:if="{{report.mode !== 'ai'}}" class="report-disclaimer"><text class="demo-label">示例报告</text><text>数据仅展示报告样式，不代表真实检测结果</text></view>
  <view wx:if="{{report.mode !== 'ai' && active === 0}}" class="report-card">
   <view class="card-banner">你的面部及体型数据</view>
-  <view class="report-inner"><view class="report-heading">你的脸型类型为「{{report.face}}」</view><view class="report-subtitle">拍照光线角度对结果有一定影响</view>
+  <view class="report-inner"><view class="report-heading">你的脸型类型为「{{report.face}}」</view>
    <view class="face-chart"><view class="chart-grid"></view><image class="face-image" src="/assets/face.jpg" mode="aspectFit"/><view class="face-tag age">年龄：{{report.profile.age}}</view><view class="face-tag gender-tag">性别：{{report.profile.gender}}</view><view class="face-tag weight">体重：{{report.profile.weight}}kg</view><view class="face-tag height">身高：{{report.profile.height}}cm</view></view>
    <view class="insight"><view class="muted">你的脸型类型为「{{report.face}}」</view><view>整体给人一种智秀感，有一定的亲和力。</view></view>
-   <view class="report-heading space-heading">你的面部数据</view><view class="report-subtitle">拍照光线角度对结果有一定影响</view>
+   <view class="report-heading space-heading">你的面部数据</view>
    <view class="metric-intro">AI检测您的「三庭」结果如下 <text class="tiny-demo">示例</text></view>
    <view class="proportion"><view>上庭<text>0.34</text></view><view>中庭<text>0.35</text></view><view>下庭<text>0.31</text></view></view>
    <view wx:for="{{facial}}" wx:key="name" class="metric-row"><text>{{item.name}}</text><text>{{item.value}}</text></view>

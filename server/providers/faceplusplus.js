@@ -1,6 +1,8 @@
 const {ApiError,image:validateImage}=require('../contract');
+const {faceTypes}=require('../../miniprogram/shared/face-type');
 const BASE='https://api-cn.faceplusplus.com/facepp/v1/';
-const labels={pointed_face:'瓜子脸',oval_face:'椭圆脸',round_face:'圆脸',square_face:'方脸',long_face:'长脸',diamond_face:'菱形脸',heart_face:'心形脸',big_eyes:'大眼',small_eyes:'小眼',normal_eyes:'标准眼型',bushy_eyebrows:'粗眉',thin_eyebrows:'细眉',normal_eyebrows:'标准眉',normal_nose:'标准鼻',big_nose:'宽鼻',small_nose:'小鼻',normal_lip:'标准唇',thick_lip:'厚唇',thin_lip:'薄唇',sharp_jaw:'尖下巴',round_jaw:'圆下巴',square_jaw:'方下巴'};
+const eyebrowName=require('../../miniprogram/shared/eyebrow-type');
+const labels={round_eyes:'圆眼',thin_eyes:'细长眼',thin_nose:'窄鼻',thick_nose:'宽鼻',big_eyes:'大眼',small_eyes:'小眼',normal_eyes:'标准眼型',normal_nose:'标准鼻',big_nose:'宽鼻',small_nose:'小鼻',normal_lip:'标准唇',thick_lip:'厚唇',thin_lip:'薄唇',sharp_jaw:'尖下巴',round_jaw:'圆下巴',square_jaw:'方下巴'};
 const label=(value)=>labels[value]||'暂未识别分类';
 const get=(o,path)=>path.split('.').reduce((v,k)=>v?.[k],o);
 const groups=['thirds','fiveEyes','outline','triangle','brows','eyes','nose','lips','chin'];
@@ -34,8 +36,9 @@ function adapt(features,skin){
   const code=r.three_parts[part]?.[prefix+'_result'];geometry.classifications[part]=code===prefix+'_long'?name+'偏长':code===prefix+'_short'?name+'偏短':code===prefix+'_normal'?name+'标准':'暂未识别分类';
  }
  for(const [name,path,unit]of [['右外眼角留白距离','one_eye.righteye_empty_length'],['右外眼角留白占比','one_eye.righteye_empty_ratio','ratio'],['内眼角间距','three_eye.eyein_length'],['内眼角间距占比','three_eye.eyein_ratio','ratio'],['左外眼角留白距离','five_eye.lefteye_empty_length'],['左外眼角留白占比','five_eye.lefteye_empty_ratio','ratio']])metric('fiveEyes',name,'five_eyes.'+path,unit);
- geometry.classifications.face=label(r.face.face_type);
- for(const [id,path]of [['brows','eyebrow.eyebrow_type'],['eyes','eyes.eyes_type'],['nose','nose.nose_type'],['lips','mouth.mouth_type'],['chin','jaw.jaw_type']])geometry.classifications[id]=label(get(r,path));
+ geometry.classifications.face=faceTypes[r.face.face_type] || '暂未识别分类';
+ geometry.classifications.brows=eyebrowName(r.eyebrow.eyebrow_type);
+ for(const [id,path]of [['eyes','eyes.eyes_type'],['nose','nose.nose_type'],['lips','mouth.mouth_type'],['chin','jaw.jaw_type']])geometry.classifications[id]=label(get(r,path));
  geometry.classifications.thirds=['one_part','two_part','three_part'].map(k=>geometry.classifications[k]);
  geometry.classifications.fiveEyes=[['one_eye.righteye_empty_result','righteye_empty','右眼外侧'],['three_eye.eyein_result','eyein','内眼角间距'],['five_eye.lefteye_empty_result','lefteye_empty','左眼外侧']].map(([path,prefix,name])=>{const c=get(r.five_eyes,path);return c===prefix+'_short'?name+'偏窄':c===prefix+'_long'?name+'偏宽':c===prefix+'_normal'?name+'适中':'暂未识别分类';});
  geometry.ratios={fiveEyes:r.five_eyes.eyes_ratio,outline:r.face.ABD_ratio};

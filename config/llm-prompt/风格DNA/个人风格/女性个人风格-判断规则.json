@@ -1,0 +1,81 @@
+{
+  "version": "women-style-1",
+  "sourceIds": [
+    "usu-principles",
+    "usu-elements"
+  ],
+  "logic": "结合正脸可见的五官与轮廓，按 criterion 选择最贴合整体的风格，用 distinguish 区分相近方向。量感、曲直和动静只作观察依据，不按档位计分。年龄、性别和身材不得作为主风格证据。",
+  "rules": [
+    {
+      "id": "women-style-0",
+      "index": 0,
+      "label": "甜酷风格",
+      "criterion": "轮廓或眉形利落，眼唇有圆润细节，直曲反差形成视觉重点。",
+      "distinguish": "与少年风格相比，柔和细节更突出；与前卫个性相比，重点在刚柔对照而非强烈转折。"
+    },
+    {
+      "id": "women-style-1",
+      "index": 1,
+      "label": "少年风格",
+      "criterion": "五官轻巧，眉眼或颌缘有简洁直线，轮廓清爽。",
+      "distinguish": "与少女风格相比，直线多于圆弧；与甜酷风格相比，整体线条更统一。"
+    },
+    {
+      "id": "women-style-2",
+      "index": 2,
+      "label": "简约知性",
+      "criterion": "轮廓清楚，五官比例均衡，线条有秩序，局部变化克制。",
+      "distinguish": "与温柔优雅相比，直线支撑更明显；与自然风格相比，线条更规整集中。"
+    },
+    {
+      "id": "women-style-3",
+      "index": 3,
+      "label": "前卫个性",
+      "criterion": "多处方向变化、鲜明的形态对比或不规则转折相互强化。",
+      "distinguish": "与霸气御姐相比，视觉节奏更活跃；与甜酷风格相比，转折和反差更突出。"
+    },
+    {
+      "id": "women-style-4",
+      "index": 4,
+      "label": "霸气御姐",
+      "criterion": "面部视觉分量充足，眉眼与颧颌具有连贯、有力度的轮廓。",
+      "distinguish": "与前卫个性相比，整体结构比局部反差突出；与浪漫妩媚相比，直向线条更明显。"
+    },
+    {
+      "id": "women-style-5",
+      "index": 5,
+      "label": "浪漫妩媚",
+      "criterion": "五官饱满醒目，眉眼、鼻唇与面部外缘有舒展的曲线呼应。",
+      "distinguish": "与温柔优雅相比，视觉分量及起伏更明显；与少女风格相比，曲线更舒展。"
+    },
+    {
+      "id": "women-style-6",
+      "index": 6,
+      "label": "自然风格",
+      "criterion": "面部轮廓舒展，直线与曲线过渡自然，五官分布松弛而均衡。",
+      "distinguish": "与温柔优雅相比，柔和弧线并不主导；与简约知性相比，轮廓更松弛。"
+    },
+    {
+      "id": "women-style-7",
+      "index": 7,
+      "label": "温柔优雅",
+      "criterion": "眼睑、唇缘或颧颌有连贯的柔和弧线，量感适中或偏轻，节奏平稳。",
+      "distinguish": "与自然风格相比，圆润转折在多处呼应；与浪漫妩媚相比，起伏更舒缓；与少女风格相比，视觉变化更少。"
+    },
+    {
+      "id": "women-style-8",
+      "index": 8,
+      "label": "少女风格",
+      "criterion": "五官轻巧，眼唇轮廓圆润，局部弧线和小幅起伏形成活泼的视觉节奏。",
+      "distinguish": "与少年风格相比，圆弧多于直线；与温柔优雅相比，细节变化更集中。"
+    }
+  ],
+  "fallback": {
+    "index": null,
+    "label": "待补充分析",
+    "reason": "本次缺少可支持风格推荐的检测依据。"
+  },
+  "limits": "九类名称只描述着装方向，不能据此判断年龄、性格或身份。",
+  "outputMode": "llm_guided",
+  "matchVersion": "visual-1"
+}

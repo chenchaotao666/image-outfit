@@ -1,0 +1,78 @@
+{
+  "version": "3.3.0",
+  "id": "curvature",
+  "ruleId": "curvature-evidence-required",
+  "sourceIds": [
+    "usu-elements",
+    "kaotype-official"
+  ],
+  "guidelineId": "separate-observation-from-advice",
+  "inputFields": [
+    "face",
+    "brows",
+    "eyes",
+    "nose",
+    "lips",
+    "chin"
+  ],
+  "logic": "优先观察正脸照片，检测数据只用于复核。先区分外轮廓的形状与五官的实际线条，再综合判断整体曲直。脸型和下巴属于同组，不能用外轮廓替代五官。比较各处线条的明显程度、连续性和过渡，避免按分类数量投票。",
+  "reason": "现有线条依据不足，请补充能看清下颌、眉眼和唇缘的正脸照。",
+  "recommendation": "可以分别试穿清晰领口与柔和领口，结合实际效果和喜好选择。",
+  "limits": "仅作造型参考。大小、粗细、厚薄、长短和走向不代表曲直。角度不等于曲率，不自设角度阈值或权重。",
+  "heading": "你的面部曲直感为",
+  "garmentTitle": "适合你的服装剪裁",
+  "explanationTemplate": "根据正脸照片，你的{dimension}偏向「{label}」。{evidence}",
+  "evidenceRules": [
+    "观察照片中的外轮廓和五官线条。脸型、下巴形态、内眦角、嘴角角度和眉毛挑度均无法代替实际线条。",
+    "整体定档须看清外轮廓和至少一个五官线条。可由更明显的一组主导，解释反向线条。轮廓比例和实际转折要分开观察。",
+    "两组同向但程度有限时选过渡档。两端档位需要外轮廓与至少两个五官同向且明显。居中须有平衡或线条适中的依据。",
+    "仅有脸型和下巴时，即使方向一致也只描述局部倾向，整体返回 null。高宽比只表示相对宽高，额颧颌比例只说明横向收放。它们和角度都不能直接证明弧度、棱角或骨骼强弱。"
+  ],
+  "display": {
+    "analysis": "你的面部曲直感属于{label}。{meaning}",
+    "clothing": "适合你的服装剪裁为{garmentLabel}。{recommendation}",
+    "pending": "待补充"
+  },
+  "levels": [
+    {
+      "value": 0,
+      "label": "直线感",
+      "criterion": "外轮廓和至少两个五官均明显偏直，无明显反向特征。",
+      "garmentLabel": "直线感",
+      "meaning": "轮廓转折清晰，五官线条利落，整体观感鲜明。",
+      "recommendation": "尖领衬衫与平直门襟能呼应清晰的面部线条。"
+    },
+    {
+      "value": 1,
+      "label": "中偏直",
+      "criterion": "整体偏直，程度较轻或有局部弧线缓和，仍能说明直线主导。",
+      "garmentLabel": "中偏直",
+      "meaning": "整体线条偏直，局部弧线让转折更自然。",
+      "recommendation": "用直线翻领搭配柔软的圆领内搭，保留利落感。"
+    },
+    {
+      "value": 2,
+      "label": "直曲居中",
+      "criterion": "外轮廓与五官线条均较适中，或直曲特征有明确的平衡依据。缺失数据不得默认居中。",
+      "garmentLabel": "直曲居中",
+      "meaning": "面部线条直曲协调，既有清晰转折，也有柔和过渡。",
+      "recommendation": "用直身外套搭配圆领内搭，兼顾清晰与柔和。"
+    },
+    {
+      "value": 3,
+      "label": "中偏曲",
+      "criterion": "整体偏曲，程度较轻或有局部清晰转折，仍能说明曲线主导。",
+      "garmentLabel": "中偏曲",
+      "meaning": "面部线条整体柔和，流畅的弧线中仍有清晰的转折。",
+      "recommendation": "柔软的翻领配合简洁的门襟，兼顾柔和与利落。"
+    },
+    {
+      "value": 4,
+      "label": "曲线感",
+      "criterion": "外轮廓和至少两个五官均明显偏曲，无明显反向特征。",
+      "garmentLabel": "曲线感",
+      "meaning": "轮廓与五官线条圆润流畅，整体给人柔和的印象。",
+      "recommendation": "试试圆领针织衫、弧形下摆和自然垂坠的面料。"
+    }
+  ]
+}

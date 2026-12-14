@@ -2,8 +2,9 @@ const {userData}=require('./user-data');
 const {openDatabase,digest,secret}=require('./database');
 const {ApiError,request}=require('./contract');
 const {analyze}=require('./providers/deepseek');
-function createApi(config,model=analyze,database=openDatabase(config.databaseFile||':memory:')){
- const jobs=require('./analysis/jobs').createJobs(model,config,undefined,undefined,(owner,report)=>database.saveReport(owner,report));
+function createApi(config,model,database=openDatabase(config.databaseFile||':memory:')){
+ const faceStyleModel=model ? undefined : require('./providers/openai-face-style').analyzeFaceStyle;
+ const jobs=require('./analysis/jobs').createJobs(model||analyze,config,undefined,undefined,(owner,report)=>database.saveReport(owner,report),faceStyleModel);
  const ageInProgress=new Set();
  const {generateTryOn}=require('./providers/openai-try-on');
  const fittings=require('./wardrobe/try-on').tryOnJobs(database,input=>generateTryOn(input,config.openAIImage || {}));
@@ -14,8 +15,9 @@ function createApi(config,model=analyze,database=openDatabase(config.databaseFil
  try{
   const host=req.headers.host||'';const origin=req.headers.origin;
   if(origin&&new URL(origin).host!==host)throw new ApiError('FORBIDDEN','不允许跨站请求',403);
+  if(await require('./styling/style-images').serveStyleImage(req,res,pathname))return true;
   if(await require('./wardrobe/reference-routes').serve(req,res,pathname,config,database.references,body,send,database.products))return true;
-  if(pathname==='/api/capabilities'&&req.method==='GET'){send(res,200,{ready:Boolean(config.apiKey&&(config.faceMock?.enabled||(config.faceApiKey&&config.faceApiSecret))),model:config.model,faceMode:config.faceMock?.enabled?'mock':'live'});return true;}
+  if(pathname==='/api/capabilities'&&req.method==='GET'){send(res,200,{ready:Boolean(config.apiKey&&(!faceStyleModel||config.openAIVision?.apiKey)&&(config.faceMock?.enabled||(config.faceApiKey&&config.faceApiSecret))),model:config.model,faceMode:config.faceMock?.enabled?'mock':'live'});return true;}
   if(pathname==='/api/session'&&req.method==='POST'){
    const data=await body(req);
    if(!data||typeof data!=='object'||Array.isArray(data))throw new ApiError('INVALID_DATA','登录参数不正确');

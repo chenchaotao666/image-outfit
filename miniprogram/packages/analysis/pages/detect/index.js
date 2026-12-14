@@ -73,7 +73,7 @@ themedPage({
     if(this.data.stage==='analyzing'||this.consentOpen)return;
     const pending=api.pending();if(pending){this.control={stopped:false};this.setData({stage:'analyzing',real:true,scanText:'正在恢复已有任务…',error:''});api.resume(pending,s=>this.updateStage(s),this.control).then(r=>this.finish(r)).catch(e=>{if(!this.disposed)this.setData({stage:'body',error:e.message});});return;}
     this.consentOpen=true;
-    wx.showModal({title:'照片分析授权',content:'将正脸照和所选全身照发送至 Face++ 进行面部、皮肤和人体关键点检测；将照片及填写的资料发送至 DeepSeek 生成穿搭建议。服务不将照片写入磁盘，报告与基本资料保存在你的账号中，可在“我的报告”里删除。标注预览图仅保存在本机；Face++ 与 DeepSeek 的数据处理分别以其服务政策为准。是否继续？',confirmText:'同意分析',success:async res=>{
+    wx.showModal({title:'照片分析授权',content:'将正脸照和所选全身照发送至 Face++ 进行面部、皮肤和人体关键点检测；将正脸照发送至 OpenAI 判断面部量感、曲直感和造型动静；将照片、这三项结果及填写的资料发送至 DeepSeek 生成穿搭建议。服务不将照片写入磁盘，报告与基本资料保存在你的账号中，可在“我的报告”里删除。标注预览图仅保存在本机；Face++、OpenAI 与 DeepSeek 的数据处理分别以其服务政策为准。是否继续？',confirmText:'同意分析',success:async res=>{
       this.consentOpen=false;if(!res.confirm)return;
       this.setData({stage:'analyzing',real:true,error:'',scanText:'正在分析照片，请稍候…'});
       this.control={stopped:false};

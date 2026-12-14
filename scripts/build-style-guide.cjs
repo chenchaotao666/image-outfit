@@ -1,21 +1,104 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),folder=path.join(root,'config/llm-prompt/风格DNA/风格解析');
 const read=name=>JSON.parse(fs.readFileSync(path.join(folder,name+'.json'),'utf8'));
-const data={rules:read('风格解析-展示规则'),copy:read('风格解析-界面文案'),library:read('风格解析-图片库')};
-data.women=read('女性风格解析-展示规则');
-const women=JSON.parse(fs.readFileSync(path.join(root,'config/llm-prompt/风格DNA/个人风格/女性个人风格-推荐规则.json'),'utf8'));
-data.women.version=women.version;
-const personal=JSON.parse(fs.readFileSync(path.join(root,'config/llm-prompt/风格DNA/个人风格/个人风格-推荐规则.json'),'utf8'));
-if(data.rules.styles.length!==6)throw Error('须配置六类风格');
-const ids=new Set(data.library.images.map(x=>x.id));
-if(ids.size!==data.library.images.length)throw Error('重复图片ID');
-for(const p of personal.rules){const s=data.rules.styles.find(s=>s.index===p.index);if(!s||s.label!==p.label||s.looks.length!==6||s.looks.some(l=>!ids.has(l.imageId)||!l.title||!l.description))throw Error('风格方案不完整 '+p.label);}
-for(const rule of women.rules){
- const style=data.women.styles.find(s=>s.index===rule.index);
- if(!style||style.label!==rule.label||!style.looks.length||style.looks.some(l=>!data.library.images.some(a=>a.id===l.imageId&&a.gender==='女')))throw Error('女性风格示范不完整 '+rule.label);
+const women=read('../个人风格/女性个人风格-判断规则');
+const personal=read('../个人风格/男性个人风格-判断规则');
+const detailPath=path.join(folder,'../个人风格/风格展示详情');
+function buildStyles(gender,policy){
+ const files=fs.readdirSync(path.join(detailPath,gender)).filter(file=>file.endsWith('.json'));
+ if(files.length!==policy.rules.length)throw Error(gender+'性风格配置数量不符');
+ const styles=policy.rules.map(({index,label},position)=>{
+  const style=read('../个人风格/风格展示详情/'+gender+'/'+label);
+  const key=(gender==='女'?'w':'m')+index;
+  if(index!==position||style.gender!==gender||style.index!==index||style.label!==label||!style.tagline?.trim())
+   throw Error('风格编号、性别或名称不一致 '+label);
+  if(style.principles?.length!==4||style.principles.some(p=>!p.title?.trim()||!p.text?.trim())||
+     style.looks?.length!==6||style.looks.some(l=>!l.title?.trim()||!l.description?.trim())||
+     style.looks.map(l=>l.cell).sort().join(',')!=='0,1,2,3,4,5')throw Error('风格示范不完整 '+label);
+  for(const [field,kind] of [['cover','cover'],['sheet','looks']]){
+   if(style[field]!=='../图片/'+key+'-'+kind+'.png')throw Error('风格图片不对应 '+label);
+   const png=fs.readFileSync(path.join(detailPath,gender,style[field]));
+   const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+   if(png.readUInt32BE(0)!==0x89504e47||w<1024||(field==='cover'?w!==h:w*3!==h*2))
+    throw Error('图片格式或比例错误 '+style[field]);
+  }
+  style.thumbnail='/packages/analysis/assets/style-covers/'+key+'.webp';
+  style.localCover='/packages/style-guide/illustrations/'+key+'-cover.webp';
+  style.localSheet='/packages/style-guide/illustrations/'+key+'-looks.webp';
+  for(const file of [style.thumbnail,style.localCover,style.localSheet]){
+   const bytes=fs.readFileSync(path.join(root,'miniprogram',file));
+   if(bytes.toString('ascii',8,12)!=='WEBP')throw Error('无效风格图片 '+file);
+  }
+  return style;
+ });
+ return {version:policy.version,styles};
 }
-for(const a of [data.library.cover,...data.library.images]){if(!a.src.startsWith('/packages/style-guide/assets/')||a.src.includes('..')||!fs.existsSync(path.join(root,'miniprogram',a.src))||!a.source||!a.rights||(a.region&&(a.width!==620||!Number.isFinite(a.height)||a.height<=0||!Number.isFinite(a.top)||a.top<0)))throw Error('风格图片无效');}
-const output='// Generated from config/llm-prompt/风格DNA/风格解析.\nmodule.exports='+JSON.stringify(data,null,2)+';\n';
+const data={rules:buildStyles('男',personal),women:buildStyles('女',women),copy:read('风格解析-界面文案')};
+// Build display data for both new and saved reports from the same rules.
+function buildFaceGuide(name,file){
+ const base='../'+(name==='造型动静'?'造型动静':'面部量感与曲直感')+'/'+name;
+ const rule=read(base+(name==='造型动静'?'-推荐规则':'-判断规则'));
+ const copy=read(base+'-展示文案');
+ if(copy.levels.length!==5)throw Error(name+'需要五档男女文案');
+ const {display,heading,garmentTitle}=rule;
+ const reason=rule.fallback?.explanation||rule.reason;
+ const recommendation=rule.fallback?.recommendation||rule.recommendation;
+ const levels=rule.levels.map(({value,label,garmentLabel,meaning,recommendation},i)=>{
+  const row=copy.levels[i];
+  if(row.value!==value||row.label!==label)throw Error(name+'展示文案档位不一致 '+label);
+  return {value,label,garmentLabel,meaning,recommendation,male:row.male,female:row.female};
+ });
+ if(levels.length!==5 || levels.some((l,i)=>l.value!==i||!l.label||!l.garmentLabel||[l,l.male,l.female].some(c=>!c?.meaning?.trim()||!c.recommendation?.trim())))
+  throw Error(name+'五档解析或穿搭建议不完整');
+ if(!display?.analysis?.includes('{label}') || !display.analysis.includes('{meaning}') ||
+    !display.clothing?.includes('{garmentLabel}') || !display.clothing.includes('{recommendation}') ||
+    !display.pending || !reason || !recommendation || !heading || !garmentTitle)throw Error(name+'展示模板不完整');
+ const output={display,reason,heading,garmentTitle,recommendation,levels};
+ const dest=path.join(root,'miniprogram/packages/analysis/utils',file);
+ const source='// Generated by scripts/build-style-guide.cjs\nmodule.exports='+JSON.stringify(output,null,2)+';\n';
+ if(process.argv.includes('--check')){
+  if(!fs.existsSync(dest)||fs.readFileSync(dest,'utf8')!==source)throw Error('请运行 build:style-guide 更新'+name+'文案');
+ }else fs.writeFileSync(dest,source);
+}
+buildFaceGuide('面部量感','volume-guide-data.js');
+buildFaceGuide('曲直感','curvature-guide-data.js');
+buildFaceGuide('造型动静','dynamics-guide-data.js');
+
+const {guides}=require('../miniprogram/packages/analysis/utils/style-interpretation');
+const output='// Generated by scripts/build-style-guide.cjs.\nmodule.exports='+JSON.stringify(data,null,2)+';\n';
 const target=path.join(root,'miniprogram/shared/guides/style-guide-data.js');
 if(process.argv.includes('--check')){if(!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==output)throw Error('请运行build:style-guide');}else fs.writeFileSync(target,output);
 console.log('Style guide configuration validated.');
+
+const radar={
+ 男:read('../个人风格/男性个人风格-展示规则'),
+ 女:read('../个人风格/女性个人风格-展示规则')
+};
+for(const [gender,catalog] of [['男',personal],['女',women]]){
+ const display=radar[gender],{styles}=display;
+ for(const key of ['title','subtitle','legend','prefix','suffix','secondary']){
+  if(!display?.[key]?.trim())throw Error(gender+'版个人风格缺少文案 '+key);
+ }
+ if(Object.keys(styles).length!==catalog.rules.length)throw Error(gender+'版个人风格数量不符');
+ for(const [key,guide] of Object.entries(guides)){
+  const phrases=display.facePhrases?.[key];
+  if(!Array.isArray(phrases)||phrases.length!==guide.levels.length||phrases.some(p=>!p?.trim()))
+   throw Error(gender+'版个人风格缺少五档解析 '+key);
+ }
+ for(const {label,features,distinguish} of catalog.rules){
+  const item=styles[label];
+  if(!item?.description?.trim()||!distinguish?.trim())throw Error(label+'缺少解析或区分依据');
+  if(catalog.matchVersion==='visual-1')continue;
+  item.features=features;
+  for(const [key,guide] of Object.entries(guides)){
+   const list=features?.[key];
+   if(!Array.isArray(list)||!list.length||list.some(v=>!guide.levels.some(l=>l.label===v)))
+    throw Error(label+'档位无效 '+key);
+  }
+ }
+}
+const radarPath=path.join(root,'miniprogram/packages/analysis/utils/style-radar-data.js');
+const radarSource='// Generated by scripts/build-style-guide.cjs\nmodule.exports='+JSON.stringify(radar,null,2)+';\n';
+if(process.argv.includes('--check')){
+ if(!fs.existsSync(radarPath)||fs.readFileSync(radarPath,'utf8')!==radarSource)throw Error('请运行 build:style-guide 更新个人风格解析');
+}else fs.writeFileSync(radarPath,radarSource);

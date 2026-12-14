@@ -26,7 +26,10 @@ test('job uses replay detection but still runs the LLM and records mock provenan
   called++;assert.equal(input.geometry.mock.enabled,true);assert.deepEqual(input.preferences,{});
   const analysis=require('../miniprogram/packages/analysis/utils/report-v2').sample().analysis;
   analysis.details.styleIndex=2;analysis.details.styleReason='瓜子脸轮廓与粗眉、大眼共同作为本次造型推荐依据。';
-  analysis.details.dynamics=1;analysis.details.scaleEvidence={dynamics:'根据本次五官的视觉重点推荐少量设计细节。'};
+  analysis.details.photoStyle={volume:{eyes:'中',nose:'中'},curvature:{outline:'曲',eyes:'曲'}};
+  analysis.details.volume=2;
+  analysis.details.curvature=3;
+  analysis.details.dynamics=1;analysis.details.scaleEvidence={volume:'眼鼻视觉大小适中。',curvature:'下颌与眼睑弧线柔和。',dynamics:'眉眼相对突出，唇部对比适中，适合局部设计。'};
   return analysis;
  },config);
  const owner={},job=jobs.create({profile:{gender:'男',age:34,height:175,weight:140},preferences:{style:'简洁耐看',occasion:'日常休闲'},images:{face:'not-sent'}},owner,'mock-test-1234');
@@ -39,4 +42,6 @@ test('job uses replay detection but still runs the LLM and records mock provenan
  assert.equal(current.report.analysis.details.styleIndex,2);
  assert.equal(current.report.personalStyleAudit.result,'儒雅精致');
  assert.equal(current.report.analysis.details.dynamics,1);
+ assert.deepEqual(current.report.judgmentAudit.dimensions.slice(0,2).map(d=>d.result),[2,3]);
+ assert.ok(current.report.judgmentAudit.dimensions.every(d=>d.basis==='face_photo'&&!d.facts.length&&!d.metricIds.length));
 });

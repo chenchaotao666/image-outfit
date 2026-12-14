@@ -1,51 +1,75 @@
 {
-  "version": "2.0.0",
+  "version": "5.8.3",
   "dimension": "dynamics",
-  "heading": "你的造型动静建议为",
-  "garmentTitle": "可以尝试的服装款式",
+  "outputMode": "llm_guided",
+  "heading": "你的面部动静感为",
+  "garmentTitle": "适合你的服装款式",
+  "definition": "造型动静描述穿搭中图案、层次和装饰的丰富程度。根据正脸的视觉变化推荐试穿方向。",
   "sourceIds": [
     "usu-principles",
     "usu-elements"
   ],
   "guidelineId": "proportion-and-focus",
-  "logic": "根据Face++检测特征及量感、曲直分析，推荐服装的视觉重点与细节丰富程度。综合突出特征与协调需求，不能用默认偏好映射结果。",
-  "limits": "这是基于检测特征提出的造型方案，不是面部动静测量或性格判断。",
-  "fallback": {
-    "result": null,
-    "explanation": "本次缺少支持造型动静建议的检测依据。",
-    "recommendation": "先比较简洁与局部细节两种搭配方案。"
+  "theory": {
+    "supported": "服装设计中的视觉重点、节奏和平衡可通过色彩、线条、纹理与重复安排来表现。",
+    "hypothesis": "用服装细节的丰富程度呼应面部视觉变化，是本项目的搭配假设。下列五档组合用于统一推荐口径，尚无独立验证证明其为最佳搭配。"
   },
-  "outputMode": "llm_guided",
+  "logic": "从整张脸的视觉节奏判断。观察眉眼、鼻唇与颧颌的起伏是否互相强化，最后参考对比和焦点。五官的大小、深浅与清晰度均不能单独定档。",
+  "limits": "仅供试穿参考。五官大小、线条曲直和单处深浅不能直接决定动静，不据此推断性格或情绪。",
   "levels": [
     {
       "value": 0,
       "label": "动态",
-      "criterion": "可用较强视觉重点呼应多项突出特征",
-      "recommendation": "用一件醒目图案或结构单品建立重点。"
+      "criterion": "浓重的眉眼与有力的轮廓形成强烈呼应，视觉张力突出。例如眉形宽厚深黑，颧颌宽而转折清楚。",
+      "garmentLabel": "复杂个性",
+      "meaning": "面部明暗与线条变化丰富，视觉重点鲜明。",
+      "recommendation": "以醒目图案为主，搭配一处呼应色。"
     },
     {
       "value": 1,
       "label": "中偏动",
-      "criterion": "以一处突出细节呼应特征，其他部分克制",
-      "recommendation": "用局部纹理或配饰增加变化。"
+      "criterion": "眉眼形态醒目且有其他变化呼应。例如眉峰与颧骨线条鲜明，或深眉与圆眼、饱满唇形形成对比。",
+      "garmentLabel": "偏个性",
+      "meaning": "面部有较突出的视觉重点，其他区域相对平稳。",
+      "recommendation": "在纯色搭配中加入一处撞色或纹理。"
     },
     {
       "value": 2,
       "label": "动静居中",
-      "criterion": "有明确混合特征，可兼顾简洁与局部变化",
-      "recommendation": "以基础款搭配一件纹理单品。"
+      "criterion": "明显的动态特征与平缓区域影响相当。仅五官清楚或分布均衡不足以判居中。",
+      "garmentLabel": "适中",
+      "meaning": "面部对比与线条变化协调，视觉重点适中。",
+      "recommendation": "用一件有纹理的单品搭配纯色基础款。"
     },
     {
       "value": 3,
       "label": "中偏静",
-      "criterion": "以简洁线条为主，少量细节呼应五官",
-      "recommendation": "以简洁线条为主，增加少量细纹。"
+      "criterion": "整体舒缓，有一处明显改变局部走势的转折，例如眉尾上挑。",
+      "garmentLabel": "偏简约",
+      "meaning": "面部变化较舒缓，局部略有起伏。",
+      "recommendation": "以纯色为主，只在领口或袖口保留细节。"
     },
     {
       "value": 4,
       "label": "静态",
-      "criterion": "轻盈细腻特征适合低对比、少装饰方向",
-      "recommendation": "选择纯色和细腻面料，以合身比例突出细节。"
+      "criterion": "眉眼走势平顺，鼻唇过渡连贯。自然眉弧、唇峰和下颌收窄不影响整体平稳。",
+      "garmentLabel": "简约经典",
+      "meaning": "面部过渡平缓，视觉重点分布均匀。",
+      "recommendation": "优先选择纯色、低对比的搭配，减少装饰。"
     }
-  ]
+  ],
+  "fallback": {
+    "result": null,
+    "explanation": "缺少清晰的面部对比、视觉重点或线条变化依据，暂时无法推荐造型动静。",
+    "recommendation": "先比较简洁与局部细节两种搭配方案。"
+  },
+  "display": {
+    "analysis": "你的面部动静感属于{label}。{meaning}",
+    "clothing": "你适合{garmentLabel}的服装款式。{recommendation}",
+    "pending": "待补充",
+    "clothingByLabel": {
+      "适中": "你适合繁简程度{garmentLabel}的服装款式。{recommendation}",
+      "复杂个性": "你适合设计丰富、风格鲜明的「{garmentLabel}」款式。{recommendation}"
+    }
+  }
 }

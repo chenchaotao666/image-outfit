@@ -45,7 +45,7 @@
   </view>
   <view wx:if="{{stage === 'body'}}" class="body-modal">
     <view class="body-card"><view class="muted">温馨提示</view><view class="section-title">提高检测准确度</view><view class="notice">单人正面站直，头顶和脚底完整入镜<text>
-</text>双臂略离身体，四周留白；不上传则按身高比例估算</view><image wx:if="{{bodyPhoto}}" src="{{bodyPhoto}}" mode="aspectFit" class="body-preview"/><image wx:else class="body-photo-guide" src="../../assets/capture/body-photo.png" mode="aspectFit" /><button class="primary" bindtap="body" hover-class="tap-pressed">{{bodyPhoto ? '重新选择全身照' : '上传（正面全身照）'}}</button><button class="primary start-analysis" bindtap="analyze" hover-class="tap-pressed">{{bodyPhoto ? '开始 AI 分析' : '跳过全身照，开始 AI 分析'}}</button><button class="back-link" bindtap="demo" hover-class="tap-pressed">仅体验示例报告（不上传）</button><view class="demo-disclosure">照片由 Face++ 检测面部、皮肤与人体关键点，DeepSeek 生成穿搭建议</view><button class="back-link" bindtap="back" hover-class="tap-pressed">修改基本信息</button></view>
+</text>双臂略离身体，四周留白；不上传则按身高比例估算</view><image wx:if="{{bodyPhoto}}" src="{{bodyPhoto}}" mode="aspectFit" class="body-preview"/><image wx:else class="body-photo-guide" src="../../assets/capture/body-photo.png" mode="aspectFit" /><button class="primary" bindtap="body" hover-class="tap-pressed">{{bodyPhoto ? '重新选择全身照' : '上传（正面全身照）'}}</button><button class="primary start-analysis" bindtap="analyze" hover-class="tap-pressed">{{bodyPhoto ? '开始 AI 分析' : '跳过全身照，开始 AI 分析'}}</button><button class="back-link" bindtap="demo" hover-class="tap-pressed">仅体验示例报告（不上传）</button><view class="demo-disclosure">照片由 Face++ 检测面部、皮肤与人体关键点，OpenAI 分析正脸风格，DeepSeek 生成穿搭建议</view><button class="back-link" bindtap="back" hover-class="tap-pressed">修改基本信息</button></view>
   </view>
   <view wx:if="{{stage === 'analyzing'}}" class="analyzing-panel {{real && analysisStage === 'styling' ? 'color-phase' : ''}}">
     <view class="scan-heading">{{real && analysisStage === 'styling' ? 'AI 色彩与穿搭分析' : 'AI 形象分析'}}<view class="eyebrow">IMAGE · STYLE · COLOR</view></view>
@@ -70,7 +70,7 @@
       <view class="precautions-copy">在自然光下正视镜头，让面部完整入镜。可以直接拍摄，也可以从相册选择原图。</view>
       <view class="precaution-item">想看身形和版型建议，可以再补充一张全身照。</view>
       <view class="notice-label">照片与隐私</view>
-      <view class="privacy-note">真实分析在授权后将正脸照和所选全身照发送给 Face++，照片和资料发送给 DeepSeek。真实分析报告保存在账号中，标注照片仅保存在本机。请仅选择你有权使用的照片。</view>
+      <view class="privacy-note">真实分析在授权后将正脸照和所选全身照发送给 Face++，正脸照发送给 OpenAI，照片、资料及风格结果发送给 DeepSeek。真实分析报告保存在账号中，标注照片仅保存在本机。请仅选择你有权使用的照片。</view>
       <button class="primary" bindtap="acknowledge" hover-class="tap-pressed">已阅读，继续</button>
       <button class="example-start" bindtap="tryExample" hover-class="tap-pressed">用示例照片体验</button>
     </view>

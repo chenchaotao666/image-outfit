@@ -1,3 +1,5 @@
+const {curvatureEvidence}=require('./curvature-evidence');
+const {volumeEvidence}=require('./volume-evidence');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../config/llm-prompt');
 function load(){
@@ -47,6 +49,7 @@ function load(){
  if(!p||![p.temperature,p.repairTemperature].every(x=>typeof x==='number'&&x>=0&&x<=2)||![p.maxTokens,p.v2MaxTokens].every(x=>Number.isInteger(x)&&x>0))throw Error('LLM生成参数无效');
  for(const key of ['task','cropTemplate','judgmentInstruction','knowledgeInstruction'])if(typeof config[key]!=='string'||!config[key].trim())throw Error('缺少LLM配置 '+key);
  const output=read(config.output),core=config.details.map(read).join('');
+ const faceModules=config.details.filter(name=>/^风格DNA\/(面部量感与曲直感|造型动静)\//.test(name));
  let womenCore=core;
  for(const [original,replacement] of Object.entries(config.women.policies)){
   if(!resolveFile(replacement))throw Error('缺少女性推荐配置 '+replacement);
@@ -62,7 +65,9 @@ function load(){
   const skinRaw=geometry.provider==='Face++'?geometry.raw?.skin:null;
   const skinColor=skinRaw?pick(skinRaw,['skin_color','skintone_ita','skin_hue_ha']):null;
   const bodyReference=require('../../miniprogram/packages/analysis/utils/report-reference').bodyMeasurements({profile}).filter(row=>row.source==='身高比例参考');
-  const context={profile:{age:profile.age,height:profile.height,weight:profile.weight,gender:profile.gender},geometry:{ratios:geometry.ratios,skinColor,skinAge:skinRaw?.skin_age,bodyReference,classifications:geometry.classifications,metrics:geometry.metrics,skin:geometry.skin,groups:geometry.groups,body:geometry.body?pick(geometry.body,['status','reason','metrics','heightCm','calibration']):null},hasBodyPhoto:!!input.images?.body,provider:geometry.provider||null};
+  const curve=curvatureEvidence(geometry);
+  const curveInput=curve && pick(curve,['angles','proportions']);
+  const context={profile:{age:profile.age,height:profile.height,weight:profile.weight,gender:profile.gender},geometry:{curvatureEvidence:curveInput,volumeEvidence:volumeEvidence(geometry),ratios:geometry.ratios,skinColor,skinAge:skinRaw?.skin_age,bodyReference,classifications:geometry.classifications,metrics:geometry.metrics,skin:geometry.skin,groups:geometry.groups,body:geometry.body?pick(geometry.body,['status','reason','metrics','heightCm','calibration']):null},hasBodyPhoto:!!input.images?.body,provider:geometry.provider||null};
   const values={...fileValues};
   for(const [name,v] of Object.entries(variables)){
    if(v.fields&&(!Array.isArray(v.fields)||!v.fields.length||v.fields.some(key=>typeof key!=='string'||!/^\w+$/.test(key)||['__proto__','prototype','constructor'].includes(key))))throw Error('变量字段筛选无效 '+name);
@@ -72,7 +77,11 @@ function load(){
    values[name]=value??null;
   }
   const render=text=>text.replace(/\{\{([^{}]+)\}\}/g,(_,key)=>JSON.stringify(values[key]));
-  return {system:render(result.system),details:render(profile.gender==='女'?womenCore:result.details),repair:render(result.repair),repairUser:render(result.repairUser)};
+  let details=profile.gender==='女'?womenCore:result.details;
+  if(input.faceStyle){
+   for(const name of faceModules)details=details.replace(files[name],'');
+  }
+  return {system:render(result.system),details:render(details),repair:render(result.repair),repairUser:render(result.repairUser)};
  };
  result.crop=crop=>config.cropTemplate.replaceAll('{{name}}',crop.name).replaceAll('{{id}}',crop.id);
  return result;

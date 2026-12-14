@@ -40,16 +40,27 @@ test('a new female job preserves its own style, evidence, makeup and wardrobe th
  assert.equal(vm.wardrobe.reduce((sum,g)=>sum+g.percent,0),100);
 });
 
-test('old female indexes remain unknown and missing makeup stays explicit',()=>{
+test('旧女性报告不按三项推算风格，不沿用旧编号或补造妆容',()=>{
  const r=preview('women');delete r.versions;delete r.analysis.details.makeup;
  r.personalStyleAudit={index:0,result:'稳重绅士',reason:'旧版本依据'};
  const vm=view(r);
  assert.equal(vm.legacyWomen,true);assert.equal(vm.primaryStyle,'待补充分析');
- assert.ok(!vm.radar.some(x=>x.selected));assert.equal(vm.personalStyleEvidence,null);
+ assert.deepEqual(vm.radar.filter(x=>x.selected).map(x=>x.name),[]);assert.equal(vm.personalStyleEvidence,null);
  assert.equal(vm.makeup,null);assert.equal(vm.makeupGallery.length,4);
  assert.equal(vm.wardrobePlan.facts.length,0);
  const male=view(preview('men'));
  assert.equal(male.radar.length,6);assert.equal(male.women,false);
+});
+
+test('旧报告即使三项完整也不伪造女性风格和解析',()=>{
+ const r=preview('women');delete r.versions;
+ r.judgmentAudit={dimensions:['volume','curvature','dynamics'].map(id=>({id,result:1}))};
+ const original=structuredClone(r);
+ const vm=view(r);
+ assert.equal(vm.styleStory,null);
+ assert.ok(vm.radar.every(axis=>!axis.selected && axis.matches===undefined));
+ assert.equal(require('../miniprogram/shared/guides/style-guide').view(r).unknown,true);
+ assert.deepEqual(r,original);
 });
 
 test('the guides open the saved report or the selected unsaved preview',async t=>{

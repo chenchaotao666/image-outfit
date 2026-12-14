@@ -1,4 +1,3 @@
-page { background:#04060b; }
-.launch { position:fixed; inset:0; overflow:hidden; }
-.launch image { width:100%; height:100%; }
-.launch button { position:absolute; bottom:12%; left:10%; width:80%; padding:20rpx; color:#fff; background:#123238; border-radius:44rpx; }
+page { background:#faf9f6; }
+.launch { min-height:100vh; display:flex; align-items:center; justify-content:center; color:#69655e; font-size:26rpx; }
+.launch button { padding:20rpx 36rpx; color:#fff; background:#123238; border-radius:44rpx; }

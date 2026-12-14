@@ -17,6 +17,14 @@
       "path": "geometry.classifications",
       "provider": "Face++"
     },
+    "face.geometry.curvatureEvidence": {
+      "path": "geometry.curvatureEvidence",
+      "provider": "Face++"
+    },
+    "face.geometry.volumeEvidence": {
+      "path": "geometry.volumeEvidence",
+      "provider": "Face++"
+    },
     "face.geometry.metrics": {
       "path": "geometry.metrics"
     },

@@ -6,10 +6,10 @@
  <scroll-view enhanced show-scrollbar="{{false}}" scroll-x class="v2-tabs" scroll-into-view="tab-{{active}}"><view class="v2-tab-track"><view wx:for="{{tabs}}" wx:key="*this" id="tab-{{index}}" class="v2-tab {{active === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="tab">{{item}}</view></view></scroll-view>
  <view wx:if="{{report.mode === 'demo'}}" class="report-mode"><text>{{report.mode === 'demo' ? 'V2 示例报告 · 非本人检测' : 'AI 个人报告 · V2'}}</text><text>{{report.date}}</text></view>
  <view class="chapter" id="chapter-0"><view class="chapter-title">你的面部及体型数据</view><view class="chapter-body">
-  <view class="hero-title">你的脸型类型为「{{vm.faceTitle}}」</view><view class="caption">拍照光线角度对结果有一定影响</view>
+  <view class="hero-title">你的脸型类型为「{{vm.faceTitle}}」</view>
   <view class="face-board"><image src="{{vm.illustrations.portrait}}" mode="aspectFit"/><view class="profile-pill p-age">年龄：{{report.profile.age}}</view><view class="profile-pill p-sex">性别：{{report.profile.gender}}</view><view class="profile-pill p-weight">体重：{{report.profile.weight}}kg</view><view class="profile-pill p-height">身高：{{report.profile.height}}cm</view></view>
   <view class="quote hero-quote"><view>你的脸型类型为「<text class="strong">{{vm.faceTitle}}</text>」</view><view class="strong">{{vm.copy.face}}</view></view>
-  <view class="section-heading feature-heading">你的面部数据</view><view class="caption">拍照光线角度对结果有一定影响</view>
+  <view class="section-heading feature-heading">你的面部数据</view>
   <view class="face-section-space"></view>
   <view wx:for="{{vm.groups}}" wx:key="id" class="measurement">
    <view class="row-head"><view class="measurement-heading">AI检测你的「<text>{{item.short}}</text>」结果如下</view></view>
@@ -24,7 +24,7 @@
     <view class="recommendation-heading" wx:else>脸型适合「<text class="strong">眼镜</text>」推荐如下</view>
     <view wx:if="{{vm.copy.glasses.length}}" class="glasses-panel" data-kind="glasses" bindtap="detail">
      <view class="eyewear-hero">
-      <view>最合适：</view>
+      <view>优先试戴：</view>
       <view class="eyewear-product">
        <view class="eyewear-disc">
         <image class="eyewear-backdrop" src="/packages/analysis/assets/eyewear-disc.svg" mode="aspectFit" aria-hidden="true"/>
@@ -32,6 +32,7 @@
        </view>
        <text>{{vm.copy.glasses[0].displayName}}</text>
       </view>
+      <view wx:if="{{!vm.copy.generalEyewear}}" class="eyewear-reason">{{vm.copy.glasses[0].reason}}</view>
      </view>
      <view class="eyewear-options">
       <view wx:for="{{vm.copy.eyewearRows}}" wx:key="tier" wx:for-item="row" class="eyewear-row">
@@ -45,16 +46,17 @@
       </view>
      </view>
     </view>
-    <view wx:else class="caption">这份报告的脸型与镜框资料不足，重新检测后可查看完整推荐。</view>
+    <view wx:else class="caption">试戴时先选宽度接近脸宽的镜框，确认鼻托贴合、镜腿不夹脸，微笑时下框缘不碰脸颊。</view>
    </view>
    <view wx:if="{{item.id === 'brows'}}" class="inline-recommendation">
     <view class="recommendation-heading">脸型适合「<text class="strong">眉型</text>」推荐如下</view>
     <view class="brow-panel" bindtap="browReason">
-     <view class="gold-label">{{report.mode === 'demo' ? '示例脸型特点：' : '你的脸型特点：'}}</view>
+     <view class="gold-label">{{vm.browRecommendation.adjustment ? '按脸型画眉：' : (report.mode === 'demo' ? '示例脸型特点：' : '你的脸型特点：')}}</view>
      <view class="brow-feature">
       <image class="brow-art" src="{{vm.illustrations.browFace}}" mode="aspectFit"/>
       <view class="brow-content"><view class="brow-name">{{vm.browRecommendation.faceLabel}}</view>
-       <text wx:for="{{vm.copy.browFaceLines}}" wx:key="*this">{{item}}</text>
+       <text wx:if="{{vm.browRecommendation.adjustment}}">{{vm.browRecommendation.adjustment}}</text>
+       <block wx:else><text wx:for="{{vm.copy.browFaceLines}}" wx:key="*this">{{item}}</text></block>
       </view>
      </view>
      <view class="gold-label">推荐尝试的妆容眉型：</view>
@@ -75,7 +77,7 @@
    <view class="body-copy" wx:for="{{report.analysis.body.recommendations}}" wx:key="*this">{{item}}</view>
   </view>
   <view class="assessment-section" id="score-section"><view class="section-heading feature-heading">{{vm.stylingScore.complete ? '你的造型评分为' + vm.stylingScore.total + '分' : '你的造型评分 · 待补充'}}</view><view class="caption">{{vm.stylingScore.config.copy.caption}}</view>
-  <view wx:if="{{vm.stylingScore.complete}}" class="score-meter"><canvas canvas-id="completion" id="completion" style="width:{{chartWidth}}px;height:{{chartHeight * 0.58}}px"></canvas><view class="score-value">{{vm.stylingScore.complete ? vm.stylingScore.total : '待补充'}}<text>{{vm.stylingScore.label}}</text></view></view><view wx:if="{{vm.stylingScore.complete}}" class="score-bands"><text wx:for="{{vm.stylingScore.config.bands}}" wx:key="min">{{item.min}}–{{item.max}} {{item.label}}</text></view><view class="micro center">{{vm.stylingScore.config.copy.boundary}}</view>
+  <view wx:if="{{vm.stylingScore.complete}}" class="score-meter"><canvas canvas-id="completion" id="completion" style="width:{{chartWidth}}px;height:{{chartHeight * 0.58}}px"></canvas><view class="score-value">{{vm.stylingScore.total}}<text>满分 100</text></view></view><view class="micro center">{{vm.stylingScore.config.copy.boundary}}</view>
   <view class="score-breakdown compact-hidden"><view wx:for="{{vm.stylingScore.rows}}" wx:key="id" class="score-row"><view><text>{{item.name}}</text><text>{{item.score === null ? '待补充' : item.score + ' / ' + item.weight}}</text></view><view class="score-track"><view style="width:{{item.score === null ? 0 : item.score / item.weight * 100}}%"></view></view></view></view><view wx:if="{{!vm.stylingScore.complete}}" class="unavailable">已获得 {{vm.stylingScore.count}} / 5 项评价。{{vm.stylingScore.count ? '部分项目证据不足，点击下方查看具体原因。' : '本次报告未返回可用评分，请查看原因后再补充。'}}</view><button class="small-link" bindtap="scoreDetails" hover-class="tap-pressed">查看评分依据与改善建议 <text class="nav-chevron" aria-hidden="true"></text></button></view>
   <view class="chapter-takeaway">
    <view class="floating-label">形象提升建议</view>
@@ -87,8 +89,26 @@
  </view></view>
 
  <view class="chapter" id="chapter-1"><view class="chapter-title">你的面部及服装单品属性</view><view class="chapter-body style-chapter">
-  <view wx:for="{{vm.referenceStyles}}" wx:key="key" class="style-story"><view class="row-head story-head"><view>Ⅰ {{item.heading}}「{{item.label}}」</view><button class="explain" data-tip="{{item.key}}" bindtap="tip" hover-class="tap-pressed">ⓘ</button></view><image src="{{item.faceImage || '/assets/report/style-faces.jpg'}}" mode="aspectFit" class="scale-art"/><view class="scale-strip"><view wx:for="{{item.items}}" wx:for-item="option" wx:for-index="n" wx:key="*this" class="{{item.selected === n ? 'selected' : ''}}">{{option}}</view></view><view class="body-copy">{{item.explanation}}</view><view class="row-head"><view class="story-subheading">Ⅰ {{item.garmentTitle}}「{{item.selected === null ? '待补充' : item.garmentItems[item.selected]}}」</view><button class="explain" data-tip="{{item.key}}-clothes" bindtap="tip" hover-class="tap-pressed">ⓘ</button></view><image src="{{item.image}}" mode="aspectFit" class="garment-examples"/><view class="scale-strip garment-scale"><view wx:for="{{item.garmentItems}}" wx:for-item="option" wx:for-index="n" wx:key="*this" class="{{item.selected === n ? 'selected' : ''}}">{{option}}</view></view><view class="body-copy">{{item.suggestion}}</view></view>
-  <view class="section-heading feature-heading">推荐你尝试的个人风格「{{vm.primaryStyle}}」</view><view class="caption">根据面部检测特征综合推荐</view><canvas canvas-id="radar" id="radar" style="width:{{chartWidth}}px;height:{{chartHeight}}px" class="chart"></canvas><view class="caption">风格方向示意 · 不表示评分或匹配概率</view><view wx:if="{{vm.personalStyleEvidence}}" class="quote">{{vm.personalStyleEvidence.reason}}<view>{{vm.personalStyleEvidence.advice}}</view></view><view wx:elif="{{vm.legacyWomen}}" class="quote">这份报告生成于女性风格分析上线前。重新分析可查看对应的风格方向与依据。</view><view wx:else class="quote">{{vm.copy.style}}<view wx:if="{{report.mode !== 'demo'}}" class="caption">此旧报告未保存规则记录，重新分析可查看可追溯依据。</view></view><view wx:if="{{!vm.legacyWomen}}" class="action-card" bindtap="openStyleGuide"><view>{{vm.styleGuideCopy.actionHeading}}</view><text>{{vm.styleGuideCopy.actionLabel}}</text><view class="action-watermark watermark-style">◕</view></view>
+  <view wx:for="{{vm.referenceStyles}}" wx:key="key" class="style-story"><view class="row-head story-head"><view>Ⅰ {{item.heading}}「{{item.label}}」</view><button class="explain" data-tip="{{item.key}}" bindtap="tip" hover-class="tap-pressed">ⓘ</button></view><image src="{{item.faceImage || '/assets/report/style-faces.jpg'}}" mode="aspectFit" class="scale-art"/><view class="scale-strip"><view wx:for="{{item.items}}" wx:for-item="option" wx:for-index="n" wx:key="*this" class="{{item.selected === n ? 'selected' : ''}}">{{option}}</view></view><view wx:if="{{item.analysisCopy}}" class="body-copy volume-copy">{{item.analysisCopy.before}}<text class="volume-key">{{item.analysisCopy.highlight}}</text>{{item.analysisCopy.after}}</view>
+  <view wx:elif="{{item.explanation}}" class="body-copy">{{item.explanation}}</view>
+  <view class="row-head"><view class="story-subheading">Ⅰ {{item.garmentTitle}}「{{item.selected === null ? item.label : item.garmentItems[item.selected]}}」</view><button class="explain" data-tip="{{item.key}}-clothes" bindtap="tip" hover-class="tap-pressed">ⓘ</button></view><image src="{{item.image}}" mode="aspectFit" class="garment-examples"/><view class="scale-strip garment-scale"><view wx:for="{{item.garmentItems}}" wx:for-item="option" wx:for-index="n" wx:key="*this" class="{{item.selected === n ? 'selected' : ''}}">{{option}}</view></view><view class="body-copy"><block wx:if="{{item.clothingCopy}}">{{item.clothingCopy.before}}<text class="volume-key">{{item.clothingCopy.highlight}}</text>{{item.clothingCopy.after}}</block><block wx:else>{{item.suggestion}}</block></view>
+  <view wx:if="{{item.fitNote}}" class="volume-fit">{{item.fitNote}}</view></view>
+  <view wx:if="{{vm.styleStory}}" class="personal-style">
+   <view class="section-heading">{{vm.styleStory.title}}「{{vm.styleStory.label}}」</view>
+   <view wx:if="{{vm.styleStory.secondary}}" class="caption strong">{{vm.styleStory.secondary}}</view>
+   <block wx:if="{{vm.styleStory.complete}}">
+    <view class="caption">{{vm.styleStory.subtitle}}</view>
+    <canvas canvas-id="radar" id="radar" style="width:{{chartWidth}}px;height:{{chartHeight}}px" class="chart"></canvas>
+    <view class="radar-legend">{{vm.styleStory.legend}}</view>
+   </block>
+   <view class="quote">{{vm.styleStory.before}}<text class="strong">{{vm.styleStory.label}}</text>{{vm.styleStory.after}}</view>
+  </view>
+  <view wx:else>
+   <view class="section-heading feature-heading">个人风格待补充分析</view>
+   <view wx:if="{{vm.legacyWomen}}" class="quote">原报告未保存女性风格分析结果。用清晰的正脸照重新分析后，可查看风格推荐和依据。</view>
+   <view wx:else class="quote">当前资料不足以推荐主风格，请补充清晰的正脸照片后重新分析。</view>
+  </view>
+  <view wx:if="{{vm.styleStory && vm.styleStory.canOpenGuide}}" class="action-card style-action" bindtap="openStyleGuide" hover-class="tap-pressed" role="button"><view>{{vm.styleGuideCopy.actionHeading}}</view><text>{{vm.styleGuideCopy.actionLabel}}</text><image class="style-action-photo" mode="aspectFill" webp lazy-load src="{{vm.styleStory.cover}}"/><view class="style-action-fade"></view></view>
  </view></view>
 
  <view class="chapter" id="chapter-2"><view class="chapter-title">你的面部色彩属性</view><view class="chapter-body">

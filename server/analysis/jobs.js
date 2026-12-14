@@ -1,5 +1,5 @@
 const crypto=require('node:crypto');const {detect,applyDetection}=require('../providers/faceplusplus');const {ApiError}=require('../contract');
-function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config),bodyVision=require('../providers/body-measurements').detectBody,saveReport){
+function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config),bodyVision=require('../providers/body-measurements').detectBody,saveReport,faceStyleModel){
  const jobs=new Map();let count=0,start=Date.now(),active=0;
  function cleanup(){for(const [id,j]of jobs)if(Date.now()-j.created>30*60000){j.controller.abort();jobs.delete(id);}}
  const cleanupTimer=setInterval(cleanup,60000);cleanupTimer.unref();
@@ -8,7 +8,7 @@ function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config
  function create(input,owner,key){
   cleanup();if(typeof key!=='string'||!/^[-a-zA-Z0-9]{8,100}$/.test(key))throw new ApiError('INVALID_KEY','请求标识无效');
   const prior=[...jobs.values()].find(j=>j.owner===owner&&j.key===key);if(prior)return publicJob(prior);
-  if(!config.apiKey)throw new ApiError('NOT_CONFIGURED','分析服务尚未就绪',503);
+  if(!config.apiKey||(faceStyleModel&&!config.openAIVision?.apiKey))throw new ApiError('NOT_CONFIGURED','分析服务尚未就绪',503);
   if(Date.now()-start>3600000){start=Date.now();count=0;}
   if(active>=2||count>=30||jobs.size>=100)throw new ApiError('BUSY','分析任务较多，请稍后再试',429);
   const job={id:crypto.randomUUID(),owner,key,created:Date.now(),status:'running',stage:'geometry',controller:new AbortController()};jobs.set(job.id,job);active++;count++;
@@ -26,16 +26,29 @@ function createJobs(model,config,vision=(face,signal)=>detect(face,signal,config
    input.skinCrops=input.geometry.skinCrops||[];delete input.geometry.skinCrops;
    input.skinAnalysisVersion='skin-concerns-1';
    job.stage='styling';input.reportVersion=2;
+   if(faceStyleModel){
+    input.faceStyle=await faceStyleModel(input.images.face,input.profile.gender,config.openAIVision,job.controller.signal);
+    input.styleCandidates=personalStyle.candidates(personalPolicy,input.faceStyle,
+      input.images.body?input.geometry.body:null,input.profile.height);
+    if(job.controller.signal.aborted)return;
+   }
    input.stylingContext=knowledge.context(input);
    const analysis=applyDetection(await model(input,config,job.controller.signal),input.geometry);if(job.controller.signal.aborted)return;
-   if(input.geometry.mock?.enabled)analysis.warnings.unshift('Face Mock模式：脸部与皮肤数据来自已保存报告，不是本次照片的新检测；穿搭建议仍由LLM生成。');
+   if(input.faceStyle)require('../providers/openai-face-style').applyFaceStyle(analysis.details,input.faceStyle.results);
+   if(input.geometry.mock?.enabled)analysis.warnings.unshift('Face Mock模式：脸部与皮肤数据来自已保存报告，不是本次照片的新检测；面部量感、曲直感与造型动静依据本次正脸照判断。');
    const recommendationAudit=knowledge.apply(analysis,input.stylingKnowledge,input.stylingContext);
    require('../styling/eyewear').apply(analysis,input.geometry);
-   const judgmentAudit=judgment.apply(analysis,input.geometry,input.styleJudgment,input.preferences);
-   const personalStyleAudit=personalStyle.apply(analysis,input.geometry,personalPolicy);
+   require('../styling/brows').apply(analysis,input.geometry);
+   const judgmentAudit=judgment.apply(analysis,input.geometry,input.styleJudgment,{hasFacePhoto:!!input.images.face,faceStyle:input.faceStyle});
+   const personalStyleAudit=personalStyle.apply(analysis,input.geometry,personalPolicy,input.styleCandidates);
    const colorAudit=colorAssessment.apply(analysis,colorPolicy,input.geometry);
    job.stage='validating';
    job.report={id:'ai-'+job.id,schemaVersion:2,mode:'ai',createdAt:new Date().toISOString(),date:new Date().toLocaleDateString('zh-CN'),provider:input.geometry.provider==='Face++'?'Face++ + DeepSeek':'DeepSeek',model:config.model,profile:{...input.profile,weight:input.profile.weight/2},preferences:input.preferences,face:analysis.face.label,style:analysis.style.keywords.join(' · '),summary:analysis.summary,analysis,geometry:input.geometry,versions:{rules:'styling-1',geometry:input.geometry.version||'unknown',prompt:require('../styling/styling-prompts').config.version,promptHash:require('../styling/styling-prompts').hash}};
+   if(input.faceStyle){
+    job.report.provider+=' + OpenAI';
+    job.report.versions.faceStyleModel=input.faceStyle.model;
+    job.report.versions.faceStylePlan=input.faceStyle.plan;
+   }
    if(photoEvidence)job.report.photoEvidence=photoEvidence;
    if(bodyPreview)job.report.photoEvidence={...(job.report.photoEvidence||{}),body:{photo:bodyPreview}};
    job.report.photoInputs={face:!!input.images.face,body:!!input.images.body};

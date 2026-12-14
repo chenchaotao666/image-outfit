@@ -1,0 +1,87 @@
+{
+  "version": "2.0.0",
+  "sourceIds": ["usu-principles", "usu-elements"],
+  "logic": "综合量感、曲直和动静三项。features 每个维度内任选一档即符合该项。依据候选与实际视觉特征比较相近风格。年龄、性别和身材不得作为主风格证据。",
+  "rules": [
+    {
+      "id": "personal-style-0",
+      "index": 0,
+      "label": "稳重绅士",
+      "criterion": "轮廓端正清晰，有一定视觉分量，眉眼与下颌走势平稳。",
+      "distinguish": "与欧美冷峻相比，转折较缓；与儒雅精致相比，结构感更强。",
+      "features": {
+        "volume": ["大量感", "中大量感", "中量感"],
+        "curvature": ["直线感", "中偏直", "直曲居中"],
+        "dynamics": ["中偏静", "静态"]
+      }
+    },
+    {
+      "id": "personal-style-1",
+      "index": 1,
+      "label": "潮流前卫",
+      "criterion": "眉眼、鼻唇或轮廓形成多个鲜明重点，视觉节奏活跃。",
+      "distinguish": "与欧美冷峻相比，更强调多处反差；与阳光少年相比，五官存在感更强。",
+      "features": {
+        "volume": ["大量感", "中大量感", "中量感"],
+        "curvature": ["直线感", "中偏直", "直曲居中"],
+        "dynamics": ["动态", "中偏动"]
+      }
+    },
+    {
+      "id": "personal-style-2",
+      "index": 2,
+      "label": "儒雅精致",
+      "criterion": "清晰轮廓中带柔和弧线，五官转折细腻，整体平缓协调。",
+      "distinguish": "与稳重绅士相比，线条更柔和；与随性自然相比，局部轮廓更细致规整。",
+      "features": {
+        "volume": ["中大量感", "中量感", "中小量感"],
+        "curvature": ["直曲居中", "中偏曲", "曲线感"],
+        "dynamics": ["中偏静", "静态"]
+      }
+    },
+    {
+      "id": "personal-style-3",
+      "index": 3,
+      "label": "阳光少年",
+      "criterion": "五官相对轻盈，眉眼有清晰的局部变化，整体轻快或动静均衡。",
+      "distinguish": "与潮流前卫相比，分量更轻；与随性自然相比，局部动势更突出。",
+      "features": {
+        "volume": ["中小量感", "小量感"],
+        "curvature": ["中偏直", "直曲居中", "中偏曲"],
+        "dynamics": ["动态", "中偏动", "动静居中"]
+      }
+    },
+    {
+      "id": "personal-style-4",
+      "index": 4,
+      "label": "欧美冷峻",
+      "criterion": "直向线条与颧颌转折突出，眉眼和面部外缘有明确的结构呼应。",
+      "distinguish": "与稳重绅士相比，轮廓转折更鲜明；与潮流前卫相比，直向结构更统一。",
+      "features": {
+        "volume": ["大量感", "中大量感"],
+        "curvature": ["直线感", "中偏直"],
+        "dynamics": ["中偏动", "动静居中"]
+      }
+    },
+    {
+      "id": "personal-style-5",
+      "index": 5,
+      "label": "随性自然",
+      "criterion": "五官与脸幅比例协调，轮廓舒展，曲直和视觉重点分布均衡。",
+      "distinguish": "与儒雅精致相比，线条更舒展；与阳光少年相比，视觉节奏更平稳。",
+      "features": {
+        "volume": ["中大量感", "中量感", "中小量感"],
+        "curvature": ["中偏直", "直曲居中", "中偏曲"],
+        "dynamics": ["动静居中", "中偏静"]
+      }
+    }
+  ],
+  "fallback": {
+    "index": null,
+    "label": "待补充分析",
+    "reason": "本次缺少可支持风格推荐的检测依据。"
+  },
+  "limits": "六类是项目造型建议标签，不是身份、性格、年龄或地域判断；规则描述属于造型经验，不是Face++直接检测结果。",
+  "outputMode": "llm_guided",
+  "matchVersion": "traits-1"
+}

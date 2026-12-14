@@ -1,3 +1,4 @@
-<view class="launch"><image src="/assets/home-hero.webp" mode="aspectFill" />
+<view class="launch">
   <button wx:if="{{failed}}" bindtap="enterWorkspace" hover-class="tap-pressed">主页面加载失败，点击重试</button>
+  <text wx:else>正在打开首页…</text>
 </view>

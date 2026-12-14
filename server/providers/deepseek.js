@@ -3,7 +3,7 @@ const {parseReport}=require('../analysis/report-json');
 const prompts=require('../styling/styling-prompts');
 function payload(input,model){
  const rendered=prompts.render(input);
- const content=[{type:'text',text:JSON.stringify({task:prompts.config.task,profile:{...input.profile,weightKg:input.profile.weight/2},geometry:input.geometry?.provider==='Face++'?{...input.geometry,raw:undefined}:input.geometry,photoOrder:input.images.body?['正脸照','全身照']:['正脸照'],hasBodyPhoto:!!input.images.body})},{type:'image_url',image_url:{url:input.images.face,detail:'high'}}];
+ const content=[{type:'text',text:JSON.stringify({task:prompts.config.task,faceStyle:input.faceStyle?.results,styleCandidates:input.styleCandidates,profile:{...input.profile,weightKg:input.profile.weight/2},geometry:input.geometry?.provider==='Face++'?{...input.geometry,raw:undefined}:input.geometry,photoOrder:input.images.body?['正脸照','全身照']:['正脸照'],hasBodyPhoto:!!input.images.body})},{type:'image_url',image_url:{url:input.images.face,detail:'high'}}];
  if(input.images.body)content.push({type:'image_url',image_url:{url:input.images.body,detail:'high'}});
  for(const crop of input.skinCrops||[]){content.push({type:'text',text:prompts.crop(crop)},{type:'image_url',image_url:{url:crop.image,detail:'high'}});}
  const repair=input.reportRepair?rendered.repair:'';
@@ -26,10 +26,11 @@ async function analyzeOnce(input,config,signal,fetchImpl=fetch){
   throw error;
  }
  try{
+ if(input.faceStyle)require('./openai-face-style').applyFaceStyle(parsed.details,input.faceStyle.results);
  require('./faceplusplus').applyDetection(parsed,input.geometry);
  const normalized=result(parsed,!!input.images.body);
  if(input.geometry?.status==='unavailable'&&['medium','high'].includes(normalized.face.confidence))normalized.face.confidence='low';
- if(input.reportVersion===2)normalized.details=require('../analysis/details').validate(parsed.details,{gender:input.profile.gender,geometry:input.geometry,quality:normalized.quality,requirePhotoColor:true,requireSkinConcerns:input.skinAnalysisVersion==='skin-concerns-1'});
+ if(input.reportVersion===2)normalized.details=require('../analysis/details').validate(parsed.details,{styleCandidates:input.styleCandidates,gender:input.profile.gender,geometry:input.geometry,quality:normalized.quality,requirePhotoColor:true,requireStyleScores:true,requireSkinConcerns:input.skinAnalysisVersion==='skin-concerns-1'});
  return normalized;
  }catch(error){
   if(error.code==='INVALID_MODEL_OUTPUT'&&choice.message.content.length<=60000)Object.defineProperty(error,'repairText',{value:choice.message.content});

@@ -5,33 +5,39 @@ test('saved reports match concrete frames by measured face without mutating stor
  const old=[{tier:'推荐',name:'略带圆角的方形框'},{tier:'可尝试',name:'合适宽度的镜框'},{tier:'谨慎选择',name:'夹脸或碰脸颊的框'}];
  r.analysis.details.glasses=old;
  const card=view(r).copy;
- assert.deepEqual(card.glasses.map(g=>g.displayName),['椭圆框眼镜','方框眼镜','圆框眼镜','半框眼镜','倒梯形框眼镜']);
- assert.deepEqual(card.glasses.map(g=>g.image),['oval.png','square.png','round.png','half-rim.png','trapezoid.png']
+ assert.deepEqual(card.glasses.map(g=>g.displayName),['椭圆框眼镜','方框眼镜','圆框眼镜']);
+ assert.deepEqual(card.glasses.map(g=>g.image),['oval.png','square.png','round.png']
   .map(file=>'/packages/analysis/assets/eyewear/'+file));
- assert.deepEqual(card.eyewearRows.map(row=>row.frames.map(g=>g.shape)),[['square','round'],['half-rim','trapezoid']]);
+ assert.deepEqual(card.eyewearRows.map(row=>row.frames.map(g=>g.shape)),[['square','round']]);
  assert.equal(r.analysis.details.glasses,old);
  r.geometry.classifications.face='暂未识别分类';
  assert.deepEqual(view(r).copy.glasses,[]);
  assert.equal(view(r).copy.generalEyewear,true);
 });
-test('each face row produces the same five distinct illustrated recommendations in the report and the backend',()=>{
+test('each face row produces the same three distinct illustrated recommendations in the report and the backend',()=>{
  const rules=require('../config/llm-prompt/形象DNA/眼镜推荐/眼镜推荐-推荐规则.json');
  const eyewear=require('../server/styling/eyewear');
  for(const [face,row] of Object.entries(rules)){
   const r=sample();r.geometry=structuredClone(require('../config/mock/Face检测数据.json').geometry);
   r.geometry.classifications.face=face;
   eyewear.apply(r.analysis,r.geometry);
-  const saved=validate(r.analysis.details).glasses;
-  assert.deepEqual(saved.map(g=>g.name).sort(),['椭圆框','方框','圆框','半框','倒梯形框'].sort());
-  assert.deepEqual(saved.map(g=>g.name),[row['最合适'],...row['一般'],...row['不推荐']]);
+  const saved=r.analysis.details.glasses;
+  assert.equal(new Set(saved.map(g=>g.name)).size,3);
+  assert.deepEqual(saved.map(g=>g.name),[row['优先试戴'],...row['也可以试试']]);
+  assert.equal(saved[0].reason,row['推荐理由']);
   const card=view(r).copy;
+  assert.equal(card.glasses[0].reason,row['推荐理由']);
   assert.deepEqual(card.glasses.map(g=>g.name),saved.map(g=>g.name));
   assert.ok(card.glasses.every(g=>g.shape&&g.image&&g.reason));
-  assert.deepEqual(card.eyewearRows.map(row=>row.frames.length),[2,2]);
+  assert.deepEqual(card.eyewearRows.map(row=>row.frames.length),[2]);
  }
  const d=sample().analysis.details;
- assert.throws(()=>validate({...d,glasses:d.glasses.slice(0,3)}),{code:'INVALID_MODEL_OUTPUT'});
- assert.throws(()=>validate({...d,glasses:d.glasses.map(g=>({...g,name:'圆框'}))}),{code:'INVALID_MODEL_OUTPUT'});
+ delete d.glasses;
+ assert.equal(validate(d).glasses,undefined);
+ assert.equal(validate({...d,glasses:"unexpected model output"}).glasses,undefined);
+ const analysis={details:{glasses:["unexpected"]}};
+ eyewear.apply(analysis,{provider:"Face++",classifications:{}});
+ assert.deepEqual(analysis.details.glasses,[]);
 });
 test('V2 details enforce every feature, bounded scales and complete seasons',()=>{
  const d=sample().analysis.details;assert.equal(validate(d).features.length,6);

@@ -6,9 +6,19 @@ const source = 'config/llm-prompt/形象DNA/眼镜推荐/眼镜推荐-镜框图�
 const {frames} = JSON.parse(fs.readFileSync(path.join(root, source), 'utf8'));
 const matches = require('../config/llm-prompt/形象DNA/眼镜推荐/眼镜推荐-推荐规则.json');
 const {frameOrder} = require('../miniprogram/packages/analysis/utils/eyewear-match');
+const {faceTypes} = require('../miniprogram/shared/face-type');
+const labels = Object.values(faceTypes);
+const missing = labels.filter(label => !Object.hasOwn(matches, label));
+const extra = Object.keys(matches).filter(label => !labels.includes(label));
+if (missing.length || extra.length) {
+  throw Error('眼镜推荐与脸型分类不一致：缺少 ' + (missing.join('、') || '无') + '；多出 ' + (extra.join('、') || '无'));
+}
 for (const [face, rule] of Object.entries(matches)) {
   const names = frameOrder(rule);
-  if (rule['一般'].length !== 2 || rule['不推荐'].length !== 2 || new Set(names).size !== 5 ||
+  if (typeof rule['推荐理由'] !== 'string' || !rule['推荐理由'].trim() || rule['推荐理由'].length > 500) {
+    throw Error('首选镜框的推荐理由无效 ' + face);
+  }
+  if (rule['也可以试试'].length !== 2 || new Set(names).size !== 3 ||
       names.some(name => typeof name !== 'string' || !Object.hasOwn(frames, name))) throw Error('脸型与镜框配置无效 ' + face);
 }
 const images = {};

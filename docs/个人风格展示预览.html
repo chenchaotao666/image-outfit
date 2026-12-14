@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人风格 · 穿搭图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f4;color:#27282b;font:16px/1.8 system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:24px;background:#fff;border-bottom:1px solid #ddd;padding:12px}
+select{font:inherit;padding:6px 14px;background:white;border:1px solid #bbb;border-radius:5px}
+main{margin:auto;max-width:650px;background:white;padding:40px 6%}
+@media(min-width:720px){main{padding:55px}}h1,h2,header,footer{text-align:center}h1{margin:8px 0;font-size:32px}h2{font-size:19px}
+i{font:italic 24px Georgia,serif}p{margin:5px 0 20px;color:#515459}img{display:block;width:100%}
+aside{margin:40px 0;padding:24px 24px 0;border:1px solid #aaa}footer{font:clamp(42px,11vw,88px) Georgia,serif}
+figure{margin:68px 0 12px;text-align:center}figure i{display:block;font-size:54px}small{display:block;font:italic 18px Georgia,serif;margin:8px 0 25px}
+a{display:block;overflow:hidden;position:relative;aspect-ratio:1}a img{position:absolute;width:200%;height:300%}
+</style>
+<nav><strong>风格图鉴</strong><select aria-label="切换风格"></select></nav>
+<main></main>
+<script>const module={exports:{}}</script>
+<script src="../miniprogram/shared/guides/style-guide-data.js"></script>
+<script>
+const data=module.exports, menu=document.querySelector('select'),main=document.querySelector('main');
+const root='../config/llm-prompt/风格DNA/个人风格/风格展示详情/';
+const styles=[...data.women.styles,...data.rules.styles];
+for(const style of styles)menu.add(new Option(style.gender+' · '+style.label,style.label));
+function add(parent,tag,text){
+ const el=document.createElement(tag);
+ if(text)el.textContent=text;
+ parent.append(el);
+ return el;
+}
+function picture(parent,file,alt,left,top){
+ const a=add(parent,'a');a.href=root+file;a.target='_blank';
+ const img=add(a,'img');img.alt=alt;img.src=a.href;
+ if(left==null){img.style.cssText='position:static;width:100%;height:auto';return}
+ img.style.left=left+'%';img.style.top=top+'%';
+}
+function show(){
+ const s=styles.find(x=>x.label===menu.value);
+ main.replaceChildren();
+ const head=add(main,'header');
+ add(head,'i',data.copy.english);add(head,'h1',s.label);add(head,'p',s.tagline);
+ picture(main,s.gender+'/'+s.cover,s.label+'封面');
+ const box=add(main,'aside');
+ for(const p of s.principles){add(box,'strong',p.title);add(box,'p',p.text)}
+ add(box,'footer','FASHION');
+ s.looks.forEach(({cell,title,description},i)=>{
+  const f=add(main,'figure');add(f,'i',i+1);add(f,'small','TOTAL LOOK');
+  picture(f,s.gender+'/'+s.sheet,title,(512-(s.splitX??512))/512*100-(cell%2)*100,-Math.floor(cell/2)*100);
+  add(f,'h2',title);add(main,'p',description);
+ });
+ add(main,'p',data.copy.imageNote);
+ window.scrollTo(0,0);
+}
+menu.value='浪漫妩媚';menu.onchange=show;show();
+</script>
+</html>
