@@ -12,23 +12,29 @@ const directory = path.join(root, 'images/no-logo');
 const output = path.join(directory, 'outfits.json');
 const analysisVersion = 2; // Includes wearable temperature in the reference prompt.
 
-function scan(page) {
-  const files = [];
-  for (const folder of fs.readdirSync(directory, {withFileTypes:true})) {
+function* scanPages(directory, page, selectedFolders) {
+  const folders = fs.readdirSync(directory, {withFileTypes:true}).sort((a,b) => a.name.localeCompare(b.name));
+  for (const folder of folders) {
     if (!folder.isDirectory() || !/^page-\d+$/.test(folder.name)) continue;
+    if (selectedFolders && !selectedFolders.has(folder.name)) continue;
     if (page && Number(folder.name.slice(5)) !== page) continue;
+    const files = [];
     const dir = path.join(directory, folder.name);
     const manifest = path.join(dir, 'downloads.json');
     const sources = new Map((fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest,'utf8')).images : [])
       .map(row => [row.filename, row]));
     for (const file of fs.readdirSync(dir, {withFileTypes:true})) {
       if (!file.isFile() || !/\.(jpe?g|png)$/i.test(file.name)) continue;
-      const imagePath = 'images/no-logo/' + folder.name + '/' + file.name;
+      const imagePath = path.relative(root, path.join(dir, file.name)).split(path.sep).join('/');
       const {snap_id, media_id, source_url} = sources.get(file.name) || {};
       files.push({imagePath, snap_id, media_id, source_url});
     }
+    yield* files.sort((a,b) => a.imagePath.localeCompare(b.imagePath));
   }
-  return files.sort((a,b) => a.imagePath.localeCompare(b.imagePath));
+}
+
+function scan(page) {
+  return [...scanPages(directory, page)];
 }
 
 function reference(items) {
@@ -70,7 +76,7 @@ async function run(args, settings, target = output, files = scan(args.page)) {
       const bytes = fs.readFileSync(path.join(root, file.imagePath));
       const sha256 = createHash('sha256').update(bytes).digest('hex');
       const prior = rows.get(file.imagePath);
-      if (prior?.sha256 === sha256 && prior.model === settings.model &&
+      if (prior?.sha256 === sha256 && (prior.model === settings.model || prior.model === 'codex-chat') &&
           prior.analysisVersion === analysisVersion && !prior.error) continue;
       count++;
       const row = {...file, sha256, model:settings.model, analysisVersion};
@@ -85,9 +91,7 @@ async function run(args, settings, target = output, files = scan(args.page)) {
         process.exitCode = 1;
       }
       rows.set(file.imagePath, row);
-      const sorted = [...rows.values()].sort((a,b) => a.imagePath.localeCompare(b.imagePath));
-      fs.writeFileSync(target + '.tmp', JSON.stringify(sorted, null, 2) + '\n');
-      fs.renameSync(target + '.tmp', target);
+      saveRows(target, rows);
       console.log(file.imagePath, row.error || row.title);
     }
   }
@@ -134,4 +138,10 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => {console.error(error.message); process.exitCode = 1;});
-module.exports = {reference, scan, run, parseOptions};
+function saveRows(target, rows) {
+  const sorted = [...rows.values()].sort((a,b) => a.imagePath.localeCompare(b.imagePath));
+  fs.writeFileSync(target + '.tmp', JSON.stringify(sorted, null, 2) + '\n');
+  fs.renameSync(target + '.tmp', target);
+}
+
+module.exports = {reference, scan, scanPages, run, parseOptions, analysisVersion, saveRows, root, output};

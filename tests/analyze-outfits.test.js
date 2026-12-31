@@ -2,6 +2,33 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {DatabaseSync} = require('node:sqlite');
 const {reference} = require('../scripts/analyze-outfits.cjs');
+const {record} = require('../scripts/分析图片信息/analyze-outfits-chat.cjs');
+
+test('对话分析校验照片、复用单品格式并保护已有记录', () => {
+  const imagePath = 'fixture.jpg';
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'outfit-'));
+  try {
+    fs.writeFileSync(require('node:path').join(dir,imagePath), 'photo');
+    const sha256 = require('node:crypto').createHash('sha256').update('photo').digest('hex');
+    const files = [{imagePath, snap_id:'123'}], rows = new Map();
+    const save = row => record([row], files, rows, dir);
+    const row = {imagePath, sha256, items:[{...top, temperature:[10,20]},bottom]};
+    assert.throws(() => save({...row, sha256:'changed'}), /变化/);
+    assert.throws(() => save({...row, items:[{...top,category:'鞋'}]}), /分类/);
+    save(row);
+    const result = rows.get(imagePath);
+    assert.equal(result.model,'codex-chat');
+    assert.equal(result.snap_id,'123');
+    assert.equal(result.pairable,true);
+    assert.equal(result.items[0].temperature,'10°C ~ 20°C');
+    assert.throws(() => save(row), /已分析/);
+    result.model = 'deepseek-flash';
+    assert.throws(() => save(row), /已分析/);
+  } finally {
+    fs.rmSync(dir, {recursive:true});
+  }
+});
 const {library, recommendations} = require('../server/wardrobe/reference-library');
 
 const top = {category:'上装', subcategory:'卫衣', label:'黑色卫衣', color:'黑色', seasons:['秋季']};

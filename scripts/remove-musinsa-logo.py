@@ -1,10 +1,10 @@
 """Remove the fixed MUSINSA overlay locally; preview by default, --apply overwrites.
 
 Install: python -m pip install -r scripts/requirements-logo.txt
-Run: python scripts/remove-musinsa-logo.py images/no-logo/page-00001 --apply
+Run: python scripts/remove-musinsa-logo.py images/musinsa/page-00001 --apply
 Setup model first: python scripts/setup-logo-model.py (see remove-musinsa-logo.md).
-Original bytes and a resumable report are kept in DIRECTORY/.logo-backup/.
-Supports scaled lower-right and upper-right MUSINSA layouts. Clothing logos are untouched.
+For the project gallery, backups and previews live under images/musinsa-data/PAGE/.
+Supports scaled lower-right, upper-left and upper-right MUSINSA layouts.
 """
 import argparse
 import hashlib
@@ -17,8 +17,15 @@ import cv2
 import numpy as np
 from PIL import Image
 
-VERSION = 5
+VERSION = 6
 ASSETS = Path(__file__).resolve().parent / 'assets'
+GALLERY = ASSETS.parents[1] / 'images/musinsa'
+
+
+def work_directory(root):
+    if root.parent == GALLERY and root.name.startswith('page-'):
+        return GALLERY.with_name('musinsa-data') / root.name
+    return root
 
 
 def page_lock(root):
@@ -88,11 +95,29 @@ def smooth_background(image, mask, bounds):
 def detect_logo(image, template):
     """Match known wordmarks near their expected positions, at native resolution."""
     height, width = image.shape[:2]
+    thin = np.array(Image.open(ASSETS / 'musinsa-logo-thin-mask.png'))
+    corner = np.array(Image.open(ASSETS / 'musinsa-logo-top-mask.png'))
+    standard = np.array(Image.open(ASSETS / 'musinsa-standard-mask.png'))
     variants = [
+        (standard, (25, 20), (700, 1050), True),
         (template, (820, 929), (1125, 1350), False),
-        (np.array(Image.open(ASSETS / 'musinsa-logo-thin-mask.png')), (820, 929), (1125, 1350), False),
-        (np.array(Image.open(ASSETS / 'musinsa-logo-top-mask.png')), (540, 25), (700, 840), True),
+        (thin, (820, 929), (1125, 1350), False),
+        (corner, (540, 25), (700, 840), True),
+        (corner, (25, 25), (700, 1050), True),
     ]
+    # Older 2:3 portraits use different baselines and letter spacing.
+    if abs(height / width - 1.5) < .02:
+        letters = thin[7:48, 6:249]
+        portrait = cv2.resize(letters, (142, 24))
+        wide = cv2.resize(letters, (146, 25))
+        legacy = np.zeros_like(portrait)
+        for left, right, start, stop in [(0,42,0,23), (51,82,29,46), (89,115,51,66),
+                                         (122,128,71,75), (137,169,81,100),
+                                         (177,202,105,120), (205,243,121,142)]:
+            legacy[:,start:stop] = cv2.resize(letters[:,left:right], (stop-start,24))
+        for source, x, y in [(portrait,517,776), (wide,521,777), (wide,521,919),
+                             (legacy,518,776), (legacy,480,776)]:
+            variants.append((source, (x,y), (700,1050), False))
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     best = None
     for source, (base_x, base_y), (base_w, base_h), top in variants:
@@ -111,6 +136,8 @@ def detect_logo(image, template):
             continue
         scores = cv2.matchTemplate(region, scaled, cv2.TM_CCOEFF_NORMED)
         _, score, _, location = cv2.minMaxLoc(np.abs(scores))
+        if score < (0.65 if source is standard else 0.4):
+            continue
         x, y = x0+location[0], y0+location[1]
         binary = (scaled > 120).astype(np.uint8)*255
         core = cv2.erode(binary, np.ones((3, 3), np.uint8)) > 0
@@ -123,7 +150,7 @@ def detect_logo(image, template):
             if best is None or score > best[0]:
                 best = (score, confidence, x, y, tw, th, binary)
     if best is None:
-        raise ValueError('Logo not confidently matched; left unchanged')
+        return None
     _, confidence, x, y, tw, th, binary = best
     mask = np.zeros((height, width), np.uint8)
     mask[y:y+th, x:x+tw] = binary
@@ -131,15 +158,38 @@ def detect_logo(image, template):
     return mask, (x, y, x+tw, y+th), confidence
 
 
-def repair(data, template, session):
-    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise ValueError('Unreadable image')
+def detect_ai(image):
+    """Match either localized badge independently, anchored at the bottom edge."""
     height, width = image.shape[:2]
-    if min(height, width) < 512:
-        raise ValueError('Unsupported dimensions; minimum edge is 512 pixels')
-    mask, (x0, y0, x1, y1), confidence = detect_logo(image, template)
-    repaired = image.copy()
+    scale = width / 1125
+    x, y = round(40*scale), height-round(80*scale)
+    w, h = round(150*scale), round(40*scale)
+    margin = max(4, round(7*scale))
+    left, top = max(0,x-margin), max(0,y-margin)
+    gray = cv2.cvtColor(image[top:y+h+margin, left:x+w+margin], cv2.COLOR_BGR2GRAY)
+    best = None
+    for name in ('ai-used', 'ai-korean'):
+        source = np.array(Image.open(ASSETS / (name+'-mask.png')).convert('L'))
+        scaled = cv2.resize(source, (w,h), interpolation=cv2.INTER_AREA)
+        scores = cv2.matchTemplate(gray, scaled, cv2.TM_CCOEFF_NORMED)
+        _, score, _, (dx,dy) = cv2.minMaxLoc(np.abs(scores))
+        if score < .78 or (best and score <= best[0]):
+            continue
+        patch = gray[dy:dy+h, dx:dx+w]
+        if abs(np.mean(patch[scaled > 160])-np.mean(patch[scaled < 30])) < 12:
+            continue
+        best = score, left+dx, top+dy, scaled
+    if best is None:
+        return None
+    score, x, y, scaled = best
+    mask = np.zeros((height,width), np.uint8)
+    mask[y:y+h,x:x+w] = (scaled > 40).astype(np.uint8)*255
+    return cv2.dilate(mask, np.ones((5,5),np.uint8)), (x,y,x+w,y+h), score
+
+
+def fill_wordmark(image, repaired, mask, box, session):
+    height, width = image.shape[:2]
+    x0, y0, x1, y1 = box
     bounds = (max(0, x0-20), max(0, y0-20), min(width, x1+20), min(height, y1+20))
     if not smooth_background(repaired, mask, bounds):
         mask[max(0,y0-5):min(height,y1+5), max(0,x0-5):min(width,x1+5)] = 255
@@ -157,30 +207,38 @@ def repair(data, template, session):
         filled = np.clip(prediction[0].transpose(1, 2, 0), 0, 255).astype(np.uint8)[:, :, ::-1]
         filled = cv2.resize(filled, (size, size))
         repaired[upper:upper+size, left:left+size][crop_mask > 0] = filled[crop_mask > 0]
-    # AI Used remains restricted to its known lower-left location and exact design.
-    ax0, ax1 = round(40*width/1125), round(190*width/1125)
-    ay0, ay1 = round(1270*height/1350), round(1310*height/1350)
-    reference = np.array(Image.open(ASSETS / 'ai-used-reference.png').convert('L'))
-    reference = cv2.resize(reference, (ax1-ax0, ay1-ay0))
-    gray = cv2.cvtColor(image[ay0:ay1, ax0:ax1], cv2.COLOR_BGR2GRAY)
-    ai_score = float(cv2.matchTemplate(gray, reference, cv2.TM_CCOEFF_NORMED)[0, 0])
-    ai_removed = ai_score >= 0.9
-    if ai_removed:
-        ai_mask = np.zeros(image.shape[:2], np.uint8)
-        source = np.array(Image.open(ASSETS / 'ai-used-mask.png'))
-        ai_mask[ay0:ay1, ax0:ax1] = cv2.resize(source, (ax1-ax0, ay1-ay0), interpolation=cv2.INTER_NEAREST)
-        ai_mask = cv2.dilate(ai_mask, np.ones((5, 5), np.uint8))
+
+
+def repair(data, template, session):
+    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError('Unreadable image')
+    height, width = image.shape[:2]
+    if min(height, width) < 512:
+        raise ValueError('Unsupported dimensions; minimum edge is 512 pixels')
+    logo = detect_logo(image, template)
+    ai = detect_ai(image)
+    if not logo and not ai:
+        raise ValueError('Logo not confidently matched; left unchanged')
+    repaired = image.copy()
+    if logo:
+        mask, box, confidence = logo
+        fill_wordmark(image, repaired, mask, box, session)
+    else:
+        mask, confidence = np.zeros((height,width), np.uint8), ai[2]
+    if ai:
+        ai_mask, (ax0,ay0,ax1,ay1), _ = ai
         bounds = (max(0,ax0-10), max(0,ay0-10), min(width,ax1+10), min(height,ay1+10))
         if not smooth_background(repaired, ai_mask, bounds):
             repaired = cv2.inpaint(repaired, ai_mask, 5, cv2.INPAINT_NS)
         mask = cv2.bitwise_or(mask, ai_mask)
     assert np.array_equal(image[mask == 0], repaired[mask == 0])
-    return repaired, confidence, ai_removed
+    return repaired, confidence, ai is not None
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('directory', nargs='?', default='images/no-logo/page-00001')
+    parser.add_argument('directory', nargs='?', default=GALLERY / 'page-00001')
     parser.add_argument('--apply', action='store_true', help='Back up and overwrite originals')
     parser.add_argument('--limit', type=int, help='Process at most this many images')
     parser.add_argument('--threads', type=int, default=4, help='CPU threads per model session')
@@ -200,11 +258,13 @@ def main():
     if not root.is_dir():
         parser.error(f'Not a directory: {root}')
     try:
-        lock_handle = page_lock(root)
+        work = work_directory(root)
+        work.mkdir(parents=True, exist_ok=True)
+        lock_handle = page_lock(work)
     except ValueError as exc:
         parser.error(str(exc))
-    backup = root / '.logo-backup'
-    preview = root / '.logo-preview'
+    backup = work / '.logo-backup'
+    preview = work / '.logo-preview'
     report_path = backup / 'report.json'
     report = json.loads(report_path.read_text('utf-8')) if report_path.exists() else {}
     template_path = Path(__file__).resolve().parent / 'assets/musinsa-logo-mask.png'

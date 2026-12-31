@@ -1,5 +1,9 @@
 # 穿搭照片分析
 
+[Codex 对话分析使用说明](./分析图片信息/README.md)
+
+## DeepSeek 接口分析
+
 在项目根目录运行。脚本读取项目的 `.env`，使用现有 DeepSeek 识别接口，每张未缓存的图片单独发送并按接口用量计费。只扫描 `images/no-logo/page-数字/` 直属的 JPG、JPEG 和 PNG。只写入 `images/no-logo/outfits.json`，不修改照片或数据库。
 
 PowerShell 中推荐直接用 Node，避免 npm.ps1 吞掉参数名。也可用 npm.cmd run analyze:outfits -- --page 1 --limit 10。

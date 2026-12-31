@@ -120,7 +120,9 @@ def main():
     processes = set()
     counters = dict(processed=0, already_done=0, failed=0, ai_removed=0, pages_done=0, pages_failed=0)
     started = time.monotonic()
-    log_path = root / f'.logo-batch-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log'
+    log_dir = root.with_name('musinsa-data') if root == PROJECT / 'images/musinsa' else root
+    log_dir.mkdir(exist_ok=True)
+    log_path = log_dir / f'.logo-batch-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.log'
     log = log_path.open('w', encoding='utf-8')
     display = PageProgress()
 

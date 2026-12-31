@@ -82,9 +82,13 @@ async function recognize(data, config, fetchImpl = fetch) {
 }
 
 // Reference photos need searchable clothing attributes, without cutout polygons.
-async function recognizeReference(image, config, fetchImpl = fetch) {
+function referenceCatalog() {
   const {groups} = require('../../miniprogram/packages/wardrobe/utils/garment-catalog');
-  const categories = ['上装','下装','外套','裙装'].map(name => ({name, children:groups[name]}));
+  return ['上装','下装','外套','裙装'].map(name => ({name, children:groups[name]}));
+}
+
+async function recognizeReference(image, config, fetchImpl = fetch) {
+  const categories = referenceCatalog();
   const instruction = [
     '只识别画面中同一位主要人物清楚可见的上装、下装、外套、裙装。多人无法确定主体则返回空列表。',
     '外套与可见内搭分别记录，内搭归上装。连衣裙、连体裤归裙装，不拆成上下装。遮挡看不清时不要猜。',
@@ -133,6 +137,10 @@ async function recognizeItems(data, config, fetchImpl, instruction) {
     if (choice?.finish_reason !== 'stop') throw invalidOutput();
     items = JSON.parse(choice.message.content).items;
   } catch { throw invalidOutput(); }
+  return normalizeItems(items, catalog, palette, data.catalogVersion);
+}
+
+function normalizeItems(items, catalog, palette, version) {
   if (!Array.isArray(items) || items.length > 6) throw invalidOutput();
   return { items: pairShoes(items.map(item => {
     const name = validName(item?.name) ? item.name : item?.label;
@@ -140,7 +148,7 @@ async function recognizeItems(data, config, fetchImpl, instruction) {
     const category = catalog.find(c => c.name === item.category);
     const visual = visualAttributes(item);
     if (['下装','鞋','鞋子','包','包包','配饰'].includes(category?.name)) delete visual.sleeve;
-    const color = data.catalogVersion === 2 && item.color === '米色' ? '米白' : item.color;
+    const color = version === 2 && item.color === '米色' ? '米白' : item.color;
     if (palette.includes(color) && typeof item.shade === 'string') {
       const name = item.shade.trim();
       if (name !== color && /^[\u3400-\u9fff]{1,8}(?:色|红|蓝|白|黑|灰|绿|黄|紫|棕|粉|橙)$/.test(name))
@@ -157,4 +165,8 @@ async function recognizeItems(data, config, fetchImpl, instruction) {
   })) };
 }
 
-module.exports = { recognize, recognizeReference };
+function normalizeReference(items) {
+  return normalizeItems(items, referenceCatalog(), choices.color, 2).items;
+}
+
+module.exports = { recognize, recognizeReference, normalizeReference, referenceCatalog };
